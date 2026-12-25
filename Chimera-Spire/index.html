@@ -105,9 +105,9 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 /* KiloTick themes: Dark is the framework default; a game's own look is data-theme="game". Never set --good --bad --warn --info --special here. */
 /* Chimera Spire: dusk plum panels, brass accent. The canvas reads its swatches from here too. */
 [data-theme="game"]{--bg:#0f1118;--panel:#171a26;--card:#1f2434;--hover:#2b3248;--border:#313a54;--border-strong:#4c587c;--fg:#f3f0e6;--muted:#a9b0c6;--accent:#e9b44c}
-:root{--cinder:#e8623d;--moss:#6fa354;--gale:#6bb7d6;--bog:#a478c9;--spark:#f0d24a;--thorn:#3fa88f;--dawn:#f3d9b8;--stone:#8d93a8;--stone2:#5d637a;--ink:#14161f}
-[data-cb="protan"],[data-cb="deutan"]{--cinder:#c04e28;--moss:#99ac0b;--gale:#64bbff;--bog:#9072e4;--spark:#f2d140;--thorn:#3ccda7;--dawn:#fdedcd;--stone:#938397}
-[data-cb="tritan"]{--cinder:#ef4e23;--moss:#9bae45;--gale:#2accef;--bog:#ee73e7;--spark:#f0d24a;--thorn:#22936d;--dawn:#c3fae9;--stone:#916985}
+:root{--cinder:#e8623d;--moss:#6fa354;--gale:#6bb7d6;--bog:#a478c9;--spark:#f0d24a;--thorn:#3fa88f;--dawn:#f3d9b8;--tide:#cf4258;--stilt:#5b7be6;--mist:#a5e3d3;--ore:#a97a50;--ribbon:#f291c4;--stone:#8d93a8;--stone2:#5d637a;--ink:#14161f}
+[data-cb="protan"],[data-cb="deutan"]{--cinder:#c04e28;--moss:#99ac0b;--gale:#64bbff;--bog:#9072e4;--spark:#f2d140;--thorn:#3ccda7;--dawn:#fdedcd;--tide:#8c3a55;--stilt:#4566e8;--mist:#d3eefb;--ore:#7d6636;--ribbon:#f3b0dd;--stone:#938397}
+[data-cb="tritan"]{--cinder:#ef4e23;--moss:#9bae45;--gale:#2accef;--bog:#ee73e7;--spark:#f0d24a;--thorn:#22936d;--dawn:#c3fae9;--tide:#b02a42;--stilt:#5877b8;--mist:#d6f4ee;--ore:#8d6e5e;--ribbon:#ffa3c2;--stone:#916985}
 /* game first: one slim line of numbers, the picture, one row of buttons. Everything else is in a closed panel */
 :root{--gap:6px}
 .pane[data-pane="main"]{background:var(--bg);border-radius:var(--radius);overflow:hidden}
@@ -122,7 +122,7 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .pane[data-pane="bar"] .drs i{color:var(--accent)}
 .pane[data-pane="bar"] .prim{flex:0 0 calc(112px*var(--fs));border:2px solid var(--accent)}
 .act{display:flex;gap:5px;flex:0 0 calc(156px*var(--fs))}.act button{flex:1}.act .rdy{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.drs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
+.drs{display:flex;gap:5px;flex:1;min-width:0}
 .drs b{max-width:100%;text-align:center}
 .drs .on{border-color:var(--accent);background:var(--hover)}
 .csTabs{display:flex;gap:4px;flex:1}
@@ -194,6 +194,9 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .pane .cal{min-height:32px;padding:1px 9px;border-color:var(--border);font-size:calc(13px*var(--fs));font-weight:600;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;text-align:left;line-height:1.2}.pane .cal[hidden]{display:none}
 .cal b{font-weight:700}.cal span{color:var(--muted)}.pane .cal.now{border:2px solid var(--accent)}.cal.now span{color:var(--fg)}
 @media(max-width:900px){.pane .cal{padding:1px 6px;font-size:calc(12px*var(--fs));min-height:36px;gap:2px 7px}}
+.drs button{flex:1 1 0}.drs .rs{flex-grow:.72}
+@media(max-width:480px){.pane[data-pane="bar"] .drs{gap:3px}.pane[data-pane="bar"] .drs button{padding:2px 1px}.pane[data-pane="bar"] .drs b{font-size:calc(11px*var(--fs));letter-spacing:-.02em;white-space:nowrap}.pane[data-pane="bar"] .drs i{font-size:calc(11px*var(--fs));white-space:nowrap}}
+.csKinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.csKind{border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--card);text-align:center}.csKind canvas{width:88px;height:72px}.csKind b,.csKind small{display:block}.csKind small{color:var(--muted)}.csKind.off{border-style:dashed}
 </style>
 </head>
 <body>
@@ -257,7 +260,7 @@ const N={
     yard: {name:'Kept hands',  base:3, grow:2,   max:3,  tip:'start each dynasty with one more auto-drill'},
     match:{name:'Matchmaker',  base:5, grow:1,   max:1,  tip:'two pens train, climb and fuse by themselves, keeping the traits you mark'},
     steward:{name:'Steward',   base:6, grow:1,   max:1,  tip:'buys ranch upgrades by itself, cheapest first'},
-    trail:{name:'Far trails',  base:9, grow:2.5, max:2,  tip:'a new kind of wild monster finds the ranch'},
+    trail:{name:'Far trails',  base:9, grow:2.5, max:3,  tip:'a new kind of wild monster finds the ranch'},
     sight:{name:'Omen reader', base:4, grow:2,   max:2,  tip:'one more omen to choose from'},
     niche:{name:'New niche',   base:7, grow:3,   max:2,  tip:'your first monster carries one more heirloom'},
     night:{name:'Night watch', base:8, grow:1,   max:1,  tip:'the ranch works at full speed while you are away, not half'},
@@ -271,7 +274,7 @@ const N={
     pen: {name:'New pen',       base:40, grow:2.6, max:3,  tip:'room for one more monster'},
     auto:{name:'Auto-climb',    base:60, grow:1,   max:1,  tip:'trained monsters enter the spire themselves'},
   },
-  path:{gen:3,pure:.055,pureMax:15,weave:.1,weaveSlot:4,meals:4,meal:.6,younger:10,hungryPass:.04,warden:.03,grow:.55,lesson:.0015,teach:15,lone:8}, // the four ways to lead a bloodline
+  path:{gen:3,pure:.055,pureMax:15,weave:.1,weaveSlot:4,weaveMax:7,meals:4,meal:.6,younger:10,hungryPass:.04,warden:.03,grow:.55,lesson:.0015,teach:15,lone:8}, // the four ways to lead a bloodline
   old:{ash:.5,ashPow:1.5,twin:.35,learn:1.4,gen:.01,genMax:40,gate:.78,cup:.8,home:1.3,apart:10},      // the old bloods
   root:{first:50,hands:4,from:22,per:3,end:25,young:.45,peak:.85,old:1.5,coach:.06,weave:.09,pure:.03,bandPay:2,mason:[2.1,1.75,1.45,1.2,1]}, // the way down. A depth is as strong as floor 22 + 3 per depth
   loom:{knot:8,cut:4,wind:3,dye:4,graft:15,stone:30,stoneGrow:2,stones:3},
@@ -284,15 +287,31 @@ const N={
 const ST=['pow','grd','spd','vit'],SN={pow:'Power',grd:'Guard',spd:'Speed',vit:'Vigour',rest:'Rest'};
 // learn = how fast it gains each stat. front/back make the fused name.
 const KIND={
-  cinder:{front:'Cinder',back:'cub', learn:{pow:1.35,grd:.85,spd:1,vit:.8},  trait:'kindled'},
-  moss:  {front:'Moss',  back:'back',learn:{pow:.8,grd:1.35,spd:.8,vit:1.05},trait:'rooted'},
-  gale:  {front:'Gale',  back:'wisp',learn:{pow:1,grd:.8,spd:1.35,vit:.85},  trait:'slip'},
-  bog:   {front:'Bog',   back:'maw', learn:{pow:.85,grd:1,spd:.8,vit:1.35},  trait:'wind'},
-  spark: {front:'Spark', back:'hare',learn:{pow:1.15,grd:.75,spd:1.25,vit:.9},trait:'static'},   // the last two need Far trails
-  thorn: {front:'Thorn', back:'root',learn:{pow:.8,grd:1.2,spd:.75,vit:1.25}, trait:'venom'},
-  dawn:  {front:'Dawn',  back:'born',learn:{pow:1.15,grd:1.15,spd:1.15,vit:1.15},trait:'dawn'},   // only after the First Beast
+  cinder:{front:'Cinder',back:'cub', learn:{pow:1.35,grd:.85,spd:1,vit:.8},  trait:'kindled',way:'a brawler that rushes in'},
+  moss:  {front:'Moss',  back:'back',learn:{pow:.8,grd:1.35,spd:.8,vit:1.05},trait:'rooted',way:'sturdy, and good at pushing'},
+  gale:  {front:'Gale',  back:'wisp',learn:{pow:1,grd:.8,spd:1.35,vit:.85},  trait:'slip',way:'quick, and best from afar'},
+  bog:   {front:'Bog',   back:'maw', learn:{pow:.85,grd:1,spd:.8,vit:1.35},  trait:'wind',way:'it swallows and heals'},
+  spark: {front:'Spark', back:'hare',learn:{pow:1.15,grd:.75,spd:1.25,vit:.9},trait:'static',way:'sudden, with short sharp blows'},   // the last two need Far trails
+  thorn: {front:'Thorn', back:'root',learn:{pow:.8,grd:1.2,spd:.75,vit:1.25}, trait:'venom',way:'patient, and hard to shake off'},
+  dawn:  {front:'Dawn',  back:'born',learn:{pow:1.15,grd:1.15,spd:1.15,vit:1.15},trait:'dawn',way:'good at everything'},   // only after the First Beast
+  tide:  {front:'Tide',  back:'claw',learn:{pow:1.1,grd:1.2,spd:.75,vit:1.05},trait:'under',way:'it pulls foes in and holds them'},
+  stilt: {front:'Stilt', back:'gazer',learn:{pow:1.4,grd:.7,spd:1.15,vit:.8},trait:'sight',way:'it fights only from Far'},
+  mist:  {front:'Mist',  back:'veil',learn:{pow:.85,grd:.95,spd:1.15,vit:1.2},trait:'siphon',way:'it drinks the energy of its foe'},
+  ore:   {front:'Ore',   back:'hulk',learn:{pow:1.4,grd:1.25,spd:.8,vit:1.2},trait:'weight',way:'slow, heavy, and nothing moves it'},
+  ribbon:{front:'Ribbon',back:'dance',learn:{pow:1,grd:.85,spd:1.35,vit:.95},trait:'quick',way:'it never stays at one distance'},
 };
-const openKinds=()=>[...Object.keys(KIND).slice(0,4+(S&&S.perm&&S.perm.trail||0)),...(S&&S.egg?['dawn']:[])];
+/* how each kind comes to the ranch. Known kinds stay; the others are shown as a shape and one line */
+const MEET={
+  spark:[()=>S.perm.trail>0,'Its tracks lead down the far trails.'],thorn:[()=>S.perm.trail>1,'Its tracks lead down the far trails.'],mist:[()=>S.perm.trail>2,'It waits where the far trails end.'],
+  tide:[()=>S.topRk>=2,'It watches the tier cups from the water.'],ribbon:[()=>S.houseCups>=3,'It follows the house cups from town to town.'],ore:[()=>S.topRk>=6,'It gets up only for tier S.'],stilt:[()=>S.champs>0,'It looks past everyone but a champion.'],dawn:[()=>S.egg,''],
+};
+const KC=Object.keys(KIND);
+const openKinds=()=>KC.filter(k=>!MEET[k]||S&&S.perm&&MEET[k][0]());
+function meetKinds(){for(const k of openKinds())if(!S.met.includes(k)){S.met.push(k);if(k==='dawn')continue;if(S.offers.length)S.offers[0]={k,x:rnd(EXTRA),y:[],v:''};snd('peak');say(`A new kind of monster has found the ranch: the ${KIND[k].front+KIND[k].back}, ${KIND[k].way}`)}}
+/* the small drawings in the Journal */
+function uiKinds(){const l=KC.filter(k=>k!=='dawn'||S.egg);sig(D.kinds,'k'+S.met.join()+S.egg+FW.css('--cinder')+FW.css('--fg'),o=>{for(const k of l){const on=S.met.includes(k),b=FW.ui.el('div',o,'csKind'+(on?'':' off')),c=document.createElement('canvas');c.width=132;c.height=108;c.setAttribute('aria-hidden','true');b.append(c);
+    const g=c.getContext('2d');if(g&&Object.keys(C).length){const keep=C;if(!on)C=Object.fromEntries(Object.keys(C).map(q=>[q,C['border-strong']]));g.lineCap='round';g.lineJoin='round';beast(g,64,100,.86,k,k);C=keep}
+    FW.ui.el('b',b,'',on?KIND[k].front+KIND[k].back:'Not met yet');FW.ui.el('small',b,'',on?cap(KIND[k].way):MEET[k][1])}})}
 const maxR=()=>world('full')?2:3+S.perm.rank,TR={ // text uses the rank r
   claw:   {name:'Hooked claws',tip:r=>`+${12*r}% Power in the spire`},
   hide:   {name:'Thick hide',  tip:r=>`+${12*r}% Guard in the spire`},
@@ -313,6 +332,11 @@ const maxR=()=>world('full')?2:3+S.perm.rank,TR={ // text uses the rank r
   root:   {name:'Old root',    rare:'Ancient', tip:r=>`its children inherit ${3*r} points more stats`},
   feral:  {name:'Feral',       rare:'Savage',  tip:r=>`+${9*r}% to every stat, but its children take one trait less`},
   dawn:   {name:'First breath',hid:1,tip:r=>`+${4*r}% to every stat for each blood bond it holds`},
+  under:  {name:'Undertow',    kin:1,tip:r=>`moves at Close and Near hit ${12*r}% harder`},
+  sight:  {name:'Long sight',  kin:1,tip:r=>`moves at Far hit ${12*r}% harder`},
+  siphon: {name:'Siphon',      kin:1,tip:r=>`every move drains ${4*r} energy`},
+  weight: {name:'Dead weight', kin:1,tip:r=>`nothing can push or pull it, blows hurt it ${7*r}% less, and moves that cost 40 or more hit ${12*r}% harder`},
+  quick:  {name:'Quickstep',   kin:1,tip:r=>`steps cost ${r} less, and the first move after the distance changes hits ${10*r}% harder`},
   nose:   {name:'Crest nose',  tip:r=>`+${15*r}% crests from floors`},
 };
 // blood bonds: hold both traits and the pair does something new
@@ -364,6 +388,11 @@ const CREST={
   bog:   {name:'Second stomach',tip:'heals 10% more between floors, even in the Hungry dark'},
   spark: {name:'Storm horn',    tip:'rally charges faster and strikes by itself'},
   dawn:  {name:'Halo',          tip:'every climb starts with a full rally, and every warden it beats fills it again'},
+  tide:  {name:'Hooked arm',    tip:'every fight starts at its best distance'},
+  stilt: {name:'High eye',      tip:'its moves never miss'},
+  mist:  {name:'Trailing veil', tip:'foes get their energy 10% slower'},
+  ore:   {name:'Slab back',     tip:'every blow hurts it 8% less, and nothing can push or pull it'},
+  ribbon:{name:'Streamers',     tip:'its steps cost no energy'},
   thorn: {name:'Briar tail',    tip:'keepers start every floor 12% hurt'},
 };
 // relics: one of three at every 25th floor, for this dynasty only
@@ -466,7 +495,7 @@ const DEED=[ // one-time goals, paid in echoes
   ['c14','Find all 14 blood bonds',12,()=>[S.seen.length,14]],['t6','Win every trial',20,()=>[Object.keys(S.won).length,6]],['f200','Reach floor 200',20,()=>[S.best,200]],['m30','Raise 30 different forms',20,()=>[S.forms.length,30]],
 ];
 const WAKE={pow:'claw',grd:'hide',spd:'step',vit:'breath'},EXTRA=['keen','summer','dusk','nose'];
-const RARE=Object.keys(TR).filter(k=>TR[k].rare),COMMON=Object.keys(TR).filter(k=>!TR[k].rare&&!TR[k].hid);
+const RARE=Object.keys(TR).filter(k=>TR[k].rare),COMMON=Object.keys(TR).filter(k=>!TR[k].rare&&!TR[k].hid&&!TR[k].kin);
 const FOE=[['Bramble Hound',{pow:1.15,grd:.85,spd:1.1,vit:.9}],['Gate Shell',{pow:.85,grd:1.25,spd:.8,vit:1.1}],['Shard Kite',{pow:1.05,grd:.8,spd:1.3,vit:.85}],['Hollow Giant',{pow:1.1,grd:.95,spd:.75,vit:1.25}]];
 const NAMES='Ash,Bramble,Pike,Sorrel,Tuft,Rook,Fen,Marrow,Quill,Hazel,Dross,Wick,Tansy,Burr,Cobalt,Nettle,Odo,Pepper,Rime,Sable,Thistle,Umber,Vesper,Wren,Yarrow,Zeph,Bracken,Clover,Dune,Ember,Flint,Gorse,Heron,Iris,Juniper,Kestrel,Lark,Moth,Nim,Onyx'.split(',');
 
@@ -496,14 +525,14 @@ function wildMon(s,o){const q=(1+N.wild.perFloor*s.best)*(o.kin?N.end.herdStat:1
 const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function newOffers(){const l=wildOffers(),H=S&&S.herd;if(H&&H.left>0)for(let i=0;i<2;i++)Object.assign(l[i],{k:H.h,b:H.b,kin:H.n,y:H.tr});return l}
 function wildOffers(){const tide=S&&S.mons&&om('tide'),y=(tide?2:0)+(S&&S.worlds&&world('empty')?2:0)+(S&&S.won&&S.won.plain?1:0);
-  return mix(openKinds()).slice(0,3).map(k=>({k,x:rnd(EXTRA),y:mix(Object.values(WAKE)).slice(0,y),v:Math.random()<N.rare.chance*(S&&S.season==='bloom'?4:1)*(S&&S.troph&&S.troph.includes('moth')?2:1)?rnd(RARE):''}))}
+  return mix(openKinds()).slice(0,3).map((k,i)=>i||!S||!S.mons||S.path!=='pure'||!S.mons.length?k:rnd(S.mons).h).map(k=>({k,x:rnd(EXTRA),y:mix(Object.values(WAKE)).slice(0,y),v:Math.random()<N.rare.chance*(S&&S.season==='bloom'?4:1)*(S&&S.troph&&S.troph.includes('moth')?2:1)?rnd(RARE):''}))}
 const HALLS=Object.keys(HALL).slice(1);
 const freshRun=()=>({crest:0,best:0,wk:0,fair:null,trv:{},cupAt:-1e9,mons:[],kin:{},next:1,sel:1,hall:[],offers:newOffers(),up:{qual:0,hand:0,pace:0,pen:0,auto:0},
   climb:null,mate:0,pick:[],topGen:0,fusions:0,climbs:0,runT:0,halls:mix(HALLS),view:'spire',mate2:0,cup:0,rivals:[],prize:[],event:null,pact:'',lands:mix(Object.keys(HOUSE)),raidT:0,mod:{next:0,foe:1,echo:1,heal:0,gain:0},asks:[{wait:N.visit.first[0]},{wait:N.visit.first[1]}],rel:[],relPick:[],relDue:0,base:0,rally:0,trial:'',omen:'',omen2:'',path:'',hero:0,teach:[],teachDue:0,eaten:0,dive:0,dug:false,aided:false,giant:false});
 function defaults(){const s={...freshRun(),keep:false,stop:'mid',tab:'ranch',
     dyn:1,choose:[],pickO:[],pickT:'',pickR:[],heir:[],echo:0,echoAll:0,perm:Object.fromEntries(Object.keys(N.perm).map(k=>[k,0])),limb:Object.fromEntries(Object.keys(N.limb).map(k=>[k,0])),
     age:1,marrow:0,ageBest:0,echoAge:0,ageDyn:0,col:null,won:{},streak:0,streakBest:0,stewOn:true,trioOn:true,regOn:false,helped:0,settled:0,feuds:0,season:'',seasonPick:[],slain:false,troph:[],laws:[],lawPick:[],seals:[],mirrors:0,mirror:null,lastF:null,stopped:0,houses:Object.fromEntries(Object.keys(HOUSE).map(k=>[k,{w:0,l:0,mood:0,last:'',weak:0}])),regAt:60,ageLog:[],
-    statues:[],omens:[],forms:[],seen:[],walls:[],bloods:[],known:[],paths:[],walker:null,worlds:[],stars:[],worldPick:[],first:null,sky:false,egg:false,digOn:true,era:1,cols:[],nat:[],uniP:0,uniL:[],root:{best:0,amber:0,all:0,down:0,age:0,gifts:[],pick:false,stones:[]},end:'carve',herd:null,gate:null,chron:[],lastPath:'',later:[],holdOn:true,autoF:true,cupAuto:false,fairs:0,champs:0,champDyn:0,topRk:0,deed:{},want:[],matchOn:true,bestEver:0,firstT:0};
+    statues:[],omens:[],forms:[],seen:[],walls:[],bloods:[],known:[],paths:[],walker:null,worlds:[],stars:[],worldPick:[],first:null,sky:false,egg:false,digOn:true,era:1,cols:[],nat:[],uniP:0,uniL:[],root:{best:0,amber:0,all:0,down:0,age:0,gifts:[],pick:false,stones:[]},end:'carve',herd:null,gate:null,chron:[],lastPath:'',later:[],holdOn:true,autoF:true,cupAuto:false,fairs:0,champs:0,champDyn:0,topRk:0,houseCups:0,met:['cinder','moss','gale','bog'],deed:{},want:[],matchOn:true,bestEver:0,firstT:0};
   wildMon(s,{k:'cinder',x:'keen'});return s}
 const mon=id=>S.mons.find(m=>m.id===id);
 const sel=()=>mon(S.sel)||S.mons[0];
@@ -571,7 +600,7 @@ function lawful(P){const two=P.flatMap((a,i)=>P.slice(i+1).map(b=>[a,b]));
   if(law('apart')&&two.some(([a,b])=>Object.keys(a.tr).some(k=>b.tr[k])))return 'These parents have a trait in common';
   if(law('wild')&&!P.some(m=>!m.g))return 'One parent must be wild-born in this age';
   if(law('form')&&two.some(([a,b])=>a.h!==b.h&&a.b!==b.b))return 'Parents must share a head or a body in this age';return ''}
-function mirror(){if(!S.mirror||!S.mirror.need){const o=S.lastF||{n:'Nobody',h:'moss',b:'gale',c:'',tr:[]},open=new Set(Object.keys(KIND).slice(4).map(k=>KIND[k].trait));
+function mirror(){if(!S.mirror||!S.mirror.need){const o=S.lastF||{n:'Nobody',h:'moss',b:'gale',c:'',tr:[]},open=new Set(KC.slice(4).map(k=>KIND[k].trait));
     S.mirror={...o,need:mix(COMMON.filter(k=>!o.tr.includes(k)&&!open.has(k))).slice(0,3)}}return S.mirror}
 function titanNow(){if(titanKey()!=='mirror')return TITAN[titanKey()];const m=mirror(),k=S.laws.find(k=>!seal(k));return {name:`The Reflection of ${m.n}`,need:law('few')?m.need.slice(0,2):m.need,won:k?`the seal of the ${LAW[k].name}: ${LAW[k].won}`:'proof that you can breed under any law'}}
 const hpOf=st=>30+st.vit*7;
@@ -586,14 +615,14 @@ function kit(m,f,w=0,cup=0,i=0){ // everything a fight needs, worked out once pe
     ven:rank(m,'venom')*N.venom,leech:B.has('leech')?.5:0,chg:rank(m,'static')?8-rank(m,'static'):0,boom:B.has('thunder'),loose:B.has('loose'),miss:gut(m,'moss')+(m.c==='moss'?2:0)||(hasR('cloak')?1:0),phase:1.6*rank(m,'phase'),shard:(hasR('shard')?.25:0)+.1*gut(m,'thorn'),dim:deep&&hallAt(f)==='pool'&&!m.x?.5:1,ash:oldB(m,'ash'),two:oldB(m,'twin')?N.old.twin:0},m,e,cup,H)}
 function enter(m,f){m=fed(m,f);const st=forceAt(under(f)?shade(m,f):m,f),e=foeFor(m,f),E=hpOf(e.st);return {id:m.id,f,from:f,hp:hpOf(st),max:hpOf(st),e:E*(m.c==='thorn'?1-N.briar:1)*(1-.06*gut(m,'cinder')),emax:E,h:0,v:0,q:0,w:0,a:0,b:0,t:0,n:0,taken:0,wind:0,rest:0,pay:0,twin:0,ash:0,...stand()}}
 const pace=(a,b)=>N.climb.beat/Math.max(.5,Math.min(1.5,2*a/(a+b)));
-/* ===================== THE CALENDAR, CUPS AND TIERS (v0.24) =====================
+/* ===================== THE CALENDAR, 82 AND TIERS (v0.24) =====================
    S.wk counts weeks of this dynasty. It moves only while somebody drills, climbs or fights a cup, never by waiting.
    Once a year each: the tier cup (three bouts, a win lifts the monster one tier) and the house cup (the old cups: a purse, or a rival joins).
    Cup numbers: 1, 2, 3... are house cups, 101 to 106 the tier cups E to S, 107 the champion. */
-const CAL={year:48,month:4,tier:38,house:14,open:8,gap:45,tire:60,rest:40,ease:3,slack:.6,champ:66,champStep:10,mark:.05};
+const CAL={year:48,month:4,tier:38,house:14,floors:[8,18,28,38,55,82],bands:[10,20,30,40,55,75],open:8,gap:45,tire:60,rest:40,ease:3,slack:.6,champ:121,champStep:10,mark:.05};
 const TIERS='EDCBAS',tierName=n=>n>6?'Champion':'Tier '+TIERS[Math.min(5,n)],isTier=n=>n>100;
 const cupName=n=>n===107?'The champion':n>100?`Tier ${TIERS[n-101]} cup`:`House cup ${n}`,boutsIn=n=>n===107?1:3;
-const bandOfFloor=f=>f>0&&f<=60?TIERS[Math.floor((f-1)/10)]:''; // floors 1 to 60 of the spire belong to the tiers, ten each. Nothing is locked
+const bandOfFloor=f=>f>0&&f<=75?TIERS[CAL.bands.findIndex(b=>f<=b)]:''; // floors 1 to 75 of the spire belong to the tiers. Nothing is locked
 const CHAMP={n:'Vael the Unbowed',h:'dawn',b:'thorn',c:'cinder',champ:1,x:'',tr:{hide:2,claw:2,midas:1},g:12};
 const CHM=[['Crown fall',0,1.2,'push',2],['Slow waltz',1,1.15,'drain',15],['Six chains',2,1.2,'pull',1],['Falling banners',3,1.2]].map(([n,r,p,f='',q=0])=>({n,r,p,f,q,a:1}));
 const PHASE=[3,0,2,1]; // the champion changes its favourite distance with every quarter of its health
@@ -661,6 +690,22 @@ const MV={ // name, distance, energy, power (1 = fair for its price), hit chance
   light: ['dawn','First light',3,30,1.05,.9],                hoof: ['dawn','Soft hoof',0,30,1,.92,'push 1'],             halo: ['dawn','Halo turn',1,30,.95,.95,'brace'],
   horn:  ['dawn','Morning horn',2,40,1.2,.88,'push 1',{pow:24}],dew:['dawn','Dew step',2,30,1.1,.92,'in',{spd:44}],       thread:['dawn','Gold thread',3,35,1.05,.95,'pull 2',{vit:44}],
   noon:  ['dawn','High noon',1,50,1.35,.86,'',{pow:90}],     daybreak:['dawn','Daybreak',3,60,1.6,.9,'sap',{pow:125,vit:125}],
+  // tide: pulls in. stilt: Far. mist: drains. ore: heavy. ribbon: keeps swapping distance
+  hook:  ['tide','Long hook',3,30,.9,.88,'pull 2'],          pinch:['tide','Pinch',0,30,1.12,.92],                        haul: ['tide','Haul in',2,25,.8,.92,'pull 2'],
+  clamp: ['tide','Clamp down',0,40,1.25,.92,'',{grd:22}],      eddy: ['tide','Eddy',1,30,1,.92,'pull 1',{vit:36}],         drop: ['tide','Anchor drop',1,50,1.3,.86,'drain 20',{pow:50}],
+  drift: ['tide','Drift net',3,45,1.1,.9,'pull 3',{grd:85}], ebb:  ['tide','Low tide',0,60,1.55,.9,'sap',{grd:130,pow:100}],
+  glint: ['stilt','Glint',3,25,1.05,.88],                    prod: ['stilt','Stilt kick',0,25,.65,.95,'push 2'],         wade: ['stilt','Wade back',1,25,.7,.95,'push 2'],
+  stare: ['stilt','Hard stare',3,35,1.15,.9,'',{pow:22}],    sweep:['stilt','Beak sweep',2,30,.9,.92,'push 1',{vit:30}], ray:  ['stilt','Cold ray',3,40,1.2,.88,'drain 15',{spd:42}],
+  glass: ['stilt','Burning glass',3,55,1.4,.85,'',{pow:90}], horiz:['stilt','Past the horizon',3,60,1.7,.84,'',{pow:135,spd:95}],
+  sigh:  ['mist','Cold sigh',1,25,.85,.95,'drain 15'],       sip:  ['mist','Sip',2,25,.8,.92,'drain 20'],                wet:  ['mist','Wet wrap',0,30,.95,.9],
+  fog:   ['mist','Fog bank',3,30,.9,.95,'drain 20',{spd:20}],hollow:['mist','Hollow out',1,35,1.1,.9,'drain 25',{vit:36}],trail:['mist','Slow tendrils',2,40,1.15,.9,'pull 1',{pow:40}],
+  thirst:['mist','Great thirst',0,45,1.2,.9,'sap',{vit:85}], still:['mist','Nothing left',2,60,1.4,.92,'drain 40',{vit:115,spd:115}],
+  slab:  ['ore','Slab fist',0,45,1.3,.9],                  stamp:['ore','Ground stamp',1,40,1.2,.9,'push 1'],        lob:  ['ore','Lob a rock',3,45,1.1,.85],
+  lean:  ['ore','Lean on it',0,40,1.25,.95,'brace',{grd:22}], roll: ['ore','Rolling start',2,45,1.25,.88,'in',{pow:38}],  shake:['ore','Shake the floor',1,60,1.5,.88,'drain 15',{vit:50}],
+  dig:   ['ore','Dig in',2,40,1.15,.95,'brace',{grd:88}],       fall: ['ore','Mountain falls',0,80,1.85,.9,'push 2',{pow:140,grd:110}],
+  flick: ['ribbon','Ribbon flick',2,25,1,.92,'pull 1'],      loop: ['ribbon','Loop around',1,25,.95,.92,'push 2'],       dive: ['ribbon','Long dive',3,30,1,.9,'pull 2'],
+  spin:  ['ribbon','Spin off',0,30,1.1,.92,'push 3',{spd:22}],snap: ['ribbon','Snap back',2,30,1.1,.9,'in',{pow:34}],     yoyo: ['ribbon','There and back',3,35,1.15,.9,'pull 2',{spd:48}],
+  slip:  ['ribbon','Slip knot',0,40,1.2,.9,'push 1',{vit:80}],ends: ['ribbon','Dance of ends',1,55,1.55,.9,'push 2',{spd:125,pow:95}],
 };
 for(const id in MV){const [k,n,r,e,p,a,fx='',need]=MV[id],[f,q]=fx.split(' ');MV[id]={id,k,n,r,e,p,a,f,q:+q||0,need,sig:need&&Object.keys(need).length>1}}
 const FM=[ // the stone keepers: favourite distance first
@@ -681,7 +726,7 @@ const news1=new Set(); // monsters with a new move the player has not looked at
 function autoEquip(m){for(let r=0;r<4;r++){if(m.hand.includes(r)&&m.eq[r])continue;m.eq[r]=m.mv.filter(i=>MV[i].r===r).sort((a,b)=>mvWorth(MV[b])-mvWorth(MV[a]))[0]||''}}
 function equip(m,i){const v=MV[i];if(!m||!v||!m.mv.includes(i))return false;m.eq[v.r]=i;if(!m.hand.includes(v.r))m.hand.push(v.r);kc=null;return true}
 function heirMoves(c,P){const own=movesOf(c);for(const p of P){const l=(p.mv||[]).filter(i=>own.includes(i)||(p.eq||[]).includes(i));for(const i of l)if(!c.mv.includes(i))c.mv.push(i)}c.rk=Math.min(6,Math.max(0,...P.map(p=>p.rk||0)));autoEquip(c)}
-const stand=()=>({g:2,en:F.start,fe:0,rc:0,sk:0,w:0,w0:1,wm:0,wr:0,wd:0,wn:'',wh:0,fn:0,fa:0,ma:0,br:0,op:0,man:0,do:''});
+const stand=()=>({g:2,en:F.start,fe:0,rc:0,sk:0,w:0,w0:1,wm:0,wr:0,wd:0,wn:'',wh:0,fn:0,fa:0,ma:0,br:0,op:0,mvd:0,man:0,do:''});
 let LIVE=false,POPS=[],ACT={};
 const pop=(who,t,col)=>{if(!LIVE||quiet)return;POPS.push({who,t,col,at:performance.now()});if(POPS.length>7)POPS.shift()},act1=(who,kind)=>{if(LIVE&&!quiet)ACT[who]={kind,at:performance.now()}};
 function foeKit(e,type){ // moves by distance, and the favourite one
@@ -689,23 +734,24 @@ function foeKit(e,type){ // moves by distance, and the favourite one
   const by=[null,null,null,null];for(const v of l)by[v.r]=v;return {fm:by,pref:l[0].r}}
 function fightKit(k,m,e,cup,H){const q0=cup?e.champ?5:F.cup:e.boss||e.titan||e.ambush||e.own||e.first||e.mason?F.boss:F.slow; // slow: how much longer a fight takes than plain blows would. Weak foes fall fast
   const ease=(hpOf(k.st)/(k.inn/k.pb))/(hpOf(k.E)/(k.out/k.pa));k.slow=Math.max(F.min,q0*Math.min(1,F.easy/ease));Object.assign(k,foeKit(e,e.type));
-  k.mv=(m.eq||[]).map(i=>MV[i]||null);k.val=k.mv.map((v,r)=>v?mvWorth(v)-.12*(k.fm[r]?k.fm[r].p:.4):-1);k.best=k.val.indexOf(Math.max(...k.val));return k}
+  const Q=x=>rank(m,x);k.at=[0,1,2,3].map(r=>(1+(r<2?.12*Q('under')+.05*gut(m,'tide'):.05*gut(m,'stilt'))+(r===3?.12*Q('sight'):0)));k.sip=4*Q('siphon')+3*gut(m,'mist');k.big=.12*Q('weight');k.fast=.1*Q('quick');k.step=m.c==='ribbon'?0:F.step-Q('quick');k.fix=Q('weight')>0||m.c==='ore';k.sure=m.c==='stilt';k.less=1-(m.c==='ore'?.08:0)-.07*Q('weight')-.04*Math.min(12,gut(m,'ore'));k.ctr=1+.1*gut(m,'ribbon');k.slowE=m.c==='mist'?.9:1;k.home=m.c==='tide';
+  k.mv=(m.eq||[]).map(i=>MV[i]||null);k.val=k.mv.map((v,r)=>v?mvWorth(v)*k.at[r]*(v.e>=40?1+k.big:1)-.12*(k.fm[r]?k.fm[r].p:.4):-1);k.best=k.val.indexOf(Math.max(...k.val));return k}
 const missed=(c,a)=>{c.ma+=1-a;if(c.ma>=1){c.ma-=1;return true}return false}; // a 90% move misses every tenth time: fair, and no luck involved
 function land(c,k,fury,v){ // one move of ours. Every trait that spoke of strikes speaks of moves
   const first=c.n++%k.every===0,big=k.chg&&++c.q>=k.chg;if(big)c.q=0;
-  const d=k.out*F.own*v.e/10*v.p/k.slow*fury*(first||(big&&k.boom)?1+k.kin:1)*(big?N.charge:1)*(1+k.red*(1-Math.max(0,Math.min(1,c.hp/c.max))))*(c.ash?N.old.ashPow:1)*(1+k.two)*k.dim*(c.tag?N.world.relief:1)*(c.op>0?F.open:1);const op=c.op>0;c.op=0;
+  const d=k.out*F.own*v.e/10*v.p/k.slow*fury*(first||(big&&k.boom)?1+k.kin:1)*(big?N.charge:1)*(1+k.red*(1-Math.max(0,Math.min(1,c.hp/c.max))))*(c.ash?N.old.ashPow:1)*(1+k.two)*k.dim*(c.tag?N.world.relief:1)*(c.op>0?F.open*k.ctr:1)*(v.r>=0?k.at[v.r]:1)*(v.e>=40?1+k.big:1)*(c.mvd?1+k.fast:1);const op=c.op>0;c.op=0;const g0=c.g;if(k.sip)c.fe=Math.max(0,c.fe-k.sip);
   c.e-=d;if(k.ven)c.v=Math.min(N.venomMax,c.v+(k.two?2:1)*Math.max(1,Math.round(v.e/15)));if(first&&k.stun){c.b=k.stun;c.w=0}if(k.mirror)c.hp-=d*k.mirror;
   if(v.f==='push')c.g=Math.min(3,c.g+v.q);else if(v.f==='pull')c.g=Math.max(0,c.g-v.q);else if(v.f==='in')c.g=0;else if(v.f==='drain')c.fe=Math.max(0,c.fe-v.q);else if(v.f==='sap')c.hp=Math.min(Math.max(c.max,c.hp),c.hp+c.max*.11/k.slow);else if(v.f==='brace')c.br=1;
-  if(LIVE)bump.foe=.15;pop('foe',(op?'Counter ':big||first&&k.kin?'★ ':'')+FW.fmt(Math.max(1,Math.round(d))),op||big?'accent':'fg')}
+  c.mvd=c.g!==g0?1:0;if(LIVE)bump.foe=.15;pop('foe',(op?'Counter ':big||first&&k.kin?'★ ':'')+FW.fmt(Math.max(1,Math.round(d))),op||big?'accent':'fg')}
 /* one act of ours: in, out, shove or use. Returns 1 done, 0 not enough energy yet, -1 can't be done here */
 function doAct(c,k,a,fury){
-  if(a==='in'||a==='out'){const g=c.g+(a==='in'?-1:1);if(g<0||g>3)return -1;if(c.en<F.step)return 0;c.en-=F.step;c.g=g;c.rc=F.rest*.7;act1('mon',a);return 1}
-  if(a==='shove'){if(c.g>1)return -1;if(c.en<F.shove)return 0;c.en-=F.shove;c.g=Math.min(3,c.g+F.push);c.rc=F.rest;act1('mon','hit');pop('foe','Shoved','info');return 1}
-  const v=k.mv[c.g];if(!v)return -1;if(c.en<v.e)return 0;c.en-=v.e;c.rc=F.rest;act1('mon',v.r>1&&v.f!=='in'?'shot':'hit');if(missed(c,v.a))pop('foe','Miss','muted');else land(c,k,fury,v);return 1}
+  if(a==='in'||a==='out'){const g=c.g+(a==='in'?-1:1);if(g<0||g>3)return -1;if(c.en<k.step)return 0;c.en-=k.step;c.g=g;c.mvd=1;c.rc=F.rest*.7;act1('mon',a);return 1}
+  if(a==='shove'){if(c.g>1)return -1;if(c.en<F.shove)return 0;c.en-=F.shove;c.g=Math.min(3,c.g+F.push);c.mvd=1;c.rc=F.rest;act1('mon','hit');pop('foe','Shoved','info');return 1}
+  const v=k.mv[c.g];if(!v)return -1;if(c.en<v.e)return 0;c.en-=v.e;c.rc=F.rest;act1('mon',v.r>1&&v.f!=='in'?'shot':'hit');if(!k.sure&&missed(c,v.a))pop('foe','Miss','muted');else land(c,k,fury,v);return 1}
 /* Auto: goes to its best distance, spends what it has there, and steps out of every third blow */
 function think(c,k){const g=c.g,v=k.mv[g];
-  if(c.w>0&&c.wm===1&&g===c.wr&&c.fn%F.react===0&&c.w<.5&&c.en>=F.step)return g===3||g>0&&k.best<g?'in':'out';
-  if(v&&(g===k.best||k.val[g]>k.val[k.best]*.9||c.sk>1)){if(c.en<v.e)return '';c.sk=0;return 'use'}
+  if(c.w>0&&c.wm===1&&g===c.wr&&c.fn%F.react===0&&c.w<.5&&c.en>=k.step)return g===3||g>0&&k.best<g?'in':'out';
+  if(v&&(g===k.best||k.val[g]>k.val[k.best]*(k.fast?.72:.9)||c.sk>1)){if(c.en<v.e)return '';c.sk=0;return 'use'}
   c.sk++;return k.best<g?'in':'out'}
 function foeTurn(c,k){const g=c.g,v=k.fm[g],n=c.fn; // walks to its favourite distance, and strikes on the way when it can
   const p=favour(c,k);if(g!==p&&(!v||n%2===0)){if(c.fe<F.foeStep)return;c.fe-=F.foeStep;c.wm=2;c.wd=p<g?-1:1;c.w=c.w0=F.stepWind}
@@ -714,20 +760,21 @@ function foeLand(c,k,fury){const v=k.fm[c.wr],off=Math.abs(c.g-c.wr);act1('foe',
   if(off>1){pop('mon','Out of reach','good');return}
   c.taken++;c.h++;if(c.h<=k.miss||c.t<=k.phase){pop('mon','Missed','good');return}
   const glance=off?F.glance:1,b=F.foeCost/10*F.foe/k.slow*fury*(c.wh?F.heavy:1);
-  if(!k.slip||c.taken%(7-k.slip)){const d=k.inn*b*v.p*glance*(c.br?.5:1);c.hp-=d;if(k.shard)c.e-=d*k.shard;pop('mon',(off?'Grazed ':c.br?'Braced ':'')+FW.fmt(Math.max(1,Math.round(d))),off||c.br?'warn':'bad');c.br=0;if(LIVE)bump.mon=.15;
-    if(!off){if(v.f==='push')c.g=Math.min(3,c.g+v.q);else if(v.f==='pull')c.g=Math.max(0,c.g-v.q);else if(v.f==='in')c.g=0;else if(v.f==='drain')c.en=Math.max(0,c.en-v.q)}}
+  if(!k.slip||c.taken%(7-k.slip)){const d=k.inn*b*v.p*glance*(c.br?.5:1)*k.less;c.hp-=d;if(k.shard)c.e-=d*k.shard;pop('mon',(off?'Grazed ':c.br?'Braced ':'')+FW.fmt(Math.max(1,Math.round(d))),off||c.br?'warn':'bad');c.br=0;if(LIVE)bump.mon=.15;
+    if(!off){const g0=c.g;if(k.fix&&(v.f==='push'||v.f==='pull'))pop('mon','Not moved','good');else if(v.f==='push')c.g=Math.min(3,c.g+v.q);else if(v.f==='pull')c.g=Math.max(0,c.g-v.q);else if(v.f==='in')c.g=0;else if(v.f==='drain')c.en=Math.max(0,c.en-v.q);if(c.g!==g0)c.mvd=1}}
   else{pop('mon','Dodged','good');if(k.loose)c.q=k.chg;if(k.ghost)land(c,k,fury,{e:25,p:1})}
   if(k.wall)c.e-=k.wall*b}
 function round(c,k,dt){ // one slice of a fight. Returns 1 won, -1 lost, 0 going on. No chance involved.
   if(c.g===undefined)Object.assign(c,stand());
+  if(!c.t&&k.home&&!c.set){c.set=1;c.g=k.best}
   c.t+=dt;const q=k.slow,fury=1+c.t/(12*q);
   if(k.heat)c.hp-=c.max*k.heat*dt/q;
   if(c.v){const d=c.v*k.ven*k.out*dt/q;c.e-=d;if(k.leech)c.hp=Math.min(Math.max(c.max,c.hp),c.hp+d*k.leech)}
   c.en=Math.min(F.max,c.en+F.regen/k.pa*dt);if(c.man>0)c.man-=dt;if(c.op>0)c.op-=dt;
   if((c.rc-=dt)<=0){c.rc=0;let a=c.do;if(a){const r=doAct(c,k,a,fury);if(r||(c.dt-=dt)<=0){c.do='';if(!r||r<0)pop('mon',r<0?a==='use'?'No move here':a==='shove'?'Too far to shove':'':'Too tired','warn')}}
     else if((!LIVE||quiet||c.man<=0)&&(a=think(c,k)))doAct(c,k,a,fury)}
-  if(c.e>0){if(c.b>0)c.b-=dt;else{c.fe=Math.min(F.max,c.fe+F.regen/k.pb*dt);
-    if(c.w>0){if((c.w-=dt)<=0){c.w=0;if(c.wm===1)foeLand(c,k,fury);else{c.g=Math.max(0,Math.min(3,c.g+c.wd));act1('foe','step')}c.wm=0}}else foeTurn(c,k)}}
+  if(c.e>0){if(c.b>0)c.b-=dt;else{c.fe=Math.min(F.max,c.fe+F.regen/k.pb*k.slowE*dt);
+    if(c.w>0){if((c.w-=dt)<=0){c.w=0;if(c.wm===1)foeLand(c,k,fury);else{c.g=Math.max(0,Math.min(3,c.g+c.wd));c.mvd=1;act1('foe','step')}c.wm=0}}else foeTurn(c,k)}}
   if(c.e<=0){if(!k.twin||c.twin)return 1;c.twin=1;c.e=c.emax*N.halls.twin;c.n=0;c.w=0;c.wm=0;pop('foe','Rises again','bad')}
   if(c.hp<=0){if(k.wind&&!c.wind){c.wind=1;c.hp=c.max*Math.min(1,.2*k.wind);pop('mon','Second wind','good')}else if(k.ash&&!c.ash){c.ash=1;c.hp=c.max*N.old.ash;pop('mon','Out of the ashes','good')}else return -1}
   return 0}
@@ -754,7 +801,7 @@ function uiMoves(m){const o=D.moves;if(!m){sig(o,'none',()=>{});return}
         else el('p',b,'csLock',`Locked: ${t}, train ${Object.keys(v.need).map(k=>SN[k]).join(' and ')}`)}}})}
 function uiFight(T,hide,en){const on=myFight(),c=S.climb;hide(D.fgt,!on);hide(D.drs,on);if(!on)return;if(c.g===undefined)Object.assign(c,stand());const m=sel(),live=!(c.rest>0),v=MV[m.eq[c.g]],B=D.fg;
   en(B.out.b,live&&c.g<3);en(B.in.b,live&&c.g>0);en(B.shove.b,live&&c.g<2);en(B.use.b,live&&!!v);
-  T(B.out.t,'Back off');T(B.in.t,'Step in');T(B.shove.t,'Shove');T(B.shove.s,c.g<2?F.shove+' energy':'too far');T(B.out.s,F.step+' energy');T(B.in.s,F.step+' energy');T(B.use.t,v?v.n:'No move');T(B.use.s,v?c.en>=v.e?c.op>0?'Opening! Hit now':`${RNG[c.g]}, ${v.e} energy`:`needs ${v.e} energy`:'at this distance');
+  T(B.out.t,'Back off');T(B.in.t,'Step in');T(B.shove.t,'Shove');T(B.shove.s,c.g<2?F.shove+' energy':'too far');{const n=(kk&&kc===c?kk.step:F.step)+' energy';T(B.out.s,n);T(B.in.s,n)}T(B.use.t,v?v.n:'No move');T(B.use.s,v?c.en>=v.e?c.op>0?'Opening! Hit now':`${RNG[c.g]}, ${v.e} energy`:`needs ${v.e} energy`:'at this distance');
   B.use.b.classList.toggle('rdy',!!v&&c.en>=v.e);B.use.b.classList.toggle('opn',c.op>0);const lead=c.man>0;T(B.auto.t,'Auto');T(B.auto.s,!S.autoF?'off':lead?'you lead':'on');B.auto.b.setAttribute('aria-pressed',S.autoF);B.auto.b.classList.toggle('on',S.autoF&&!lead)}
 function wins(m,f){const c=enter(m,f),k=kit(m,f);for(let i=0;i<4000;i++){const r=round(c,k,1/20);if(r)return r>0}return false}
 function startFloor(m){ // highest gate already passed that this monster can hold
@@ -792,7 +839,7 @@ function raids(){const f=Object.keys(HOUSE).filter(k=>S.houses[k].mood<=N.house.
 function visitors(){tidyHouses();if(!atWork())return;raids();S.asks.forEach((a,i)=>{if(a.wait&&(a.wait-=sea('feast')?3:1)<=0)S.asks[i]=newAsk()})}
 
 /* ---------- cups: three bouts against bred monsters of other ranches. Win, and one of them can join yours ---------- */
-const cupFloor=n=>n===107?CAL.champ+CAL.champStep*S.champs:N.cup.floor+N.cup.step*((n>100?n-100:n)-1);
+const cupFloor=n=>n===107?CAL.champ+CAL.champStep*S.champs:n>100?CAL.floors[n-101]:N.cup.floor+N.cup.step*(n-1);
 function rivals(){if(S.rivals.length!==3){const open=openKinds(),all=COMMON;S.rivals=mix(Object.keys(HOUSE)).slice(0,3).map(x=>{const H=HOUSE[x],o=S.houses[x],b=rnd(open),n=S.cup+1,feud=o.mood<=N.house.feud,h=H.kind;
     const tr={[KIND[h].trait]:1+(n>3),[KIND[b].trait]:1+(n>3),[H.gift]:1+(n>2)};for(const k of mix(all).slice(0,1+(n>4)+(o.mood<0?1:0)))tr[k]=tr[k]||1+(Math.random()<.2+n*.08?1:0);if(feud)tr[rnd(RARE)]=1;return {n:newName(S),h,b,g:n+1,tr,x}})}return S.rivals}
 function rivalSt(cup,i,m){const r=rivalsOf(cup)[i],q=N.foe.stat*Math.pow(1+N.foe.step*(cupFloor(cup)-1+(r.champ?1:i)),N.foe.pow)*(r.champ?N.foe.boss*1.1:sea('feast')?1.155:1.05)*(r.x?(1+N.house.grudge*Math.max(0,-S.houses[r.x].mood))*(S.houses[r.x].weak?.8:1):1)*(m&&oldB(m,'cross')?N.old.cup:1);return each(k=>q*(KIND[r.h].learn[k]+KIND[r.b].learn[k])/2)}
@@ -802,7 +849,7 @@ const pactLine=()=>S.pact?`Pact with ${HOUSE[S.pact].name}: ${HOUSE[S.pact].pact
 const moodWord=o=>o.mood>=N.house.ally?'ally':o.mood>0?'friendly':o.mood<=N.house.feud?'feud':o.mood<0?'bitter':'neutral';
 const startCup=m=>enterCup(m);
 const purse=cup=>(N.crest.first+N.crest.perFloor*cupFloor(cup))*N.cup.purse;
-function cupWon(c,m){if(isTier(c.cup))return tierWon(c,m);S.climb=null;brk(`${m.n} wins house cup ${c.cup}`,'');for(const r of S.rivals)if(r.x){const h=S.houses[r.x];h.w++;h.last=m.n;h.weak=0;if(h.mood<=N.house.feud)S.feuds++}S.cup=c.cup;S.prize=S.rivals;S.rivals=[];if(cupsAuto())takePrize(-1);snd('fuse');say(`${m.n} wins house cup ${c.cup}`)}
+function cupWon(c,m){if(isTier(c.cup))return tierWon(c,m);S.houseCups++;S.climb=null;brk(`${m.n} wins house cup ${c.cup}`,'');for(const r of S.rivals)if(r.x){const h=S.houses[r.x];h.w++;h.last=m.n;h.weak=0;if(h.mood<=N.house.feud)S.feuds++}S.cup=c.cup;S.prize=S.rivals;S.rivals=[];if(cupsAuto())takePrize(-1);snd('fuse');say(`${m.n} wins house cup ${c.cup}`)}
 function takePrize(i){if(!S.prize.length)return;const r=S.prize[i];if(!r){S.crest+=purse(S.cup);for(const q of S.prize)if(q.x)S.houses[q.x].mood=Math.min(5,S.houses[q.x].mood+1)}else{if(S.mons.length>=pens())return;const q=1+N.wild.perFloor*Math.max(S.best,cupFloor(S.cup)),L=each(k=>(KIND[r.h].learn[k]+KIND[r.b].learn[k])/2*q*(1+.04*r.g)),base=N.foe.stat*Math.pow(1+N.foe.step*(cupFloor(S.cup)-1),N.foe.pow);
     const m=addMon(S,{h:r.h,b:r.b,g:r.g,hs:r.x||'',tr:{...r.tr},learn:L,age:N.cup.age,st:each(k=>base*N.cup.share*L[k]/q)});m.n=r.n;m.rk=Math.min(5,S.cup-1);S.kin[m.id].n=r.n;S.topGen=Math.max(S.topGen,r.g);S.sel=m.id;if(r.x){const h=S.houses[r.x];h.mood=Math.max(-5,h.mood-2);h.last=r.n}say(`${m.n} the ${kindName(m)} joins your ranch${r.x?`. ${HOUSE[r.x].name} will remember`:''}`)}S.prize=[];snd('buy')}
 function newEvent(id){if(S.event)return;const k=rnd(Object.keys(EVENT).filter(k=>k!==S.lastEvent&&(k!=='scale'||S.rel.length)&&(k!=='stair'||!S.trial)&&(k!=='oath'||S.mod.foe===1)));S.lastEvent=k;S.event={k,m:id,x:rnd(Object.keys(HOUSE))};snd('relic');say(`${EVENT[k].name}: a choice waits below`)}
@@ -969,20 +1016,25 @@ const ORGAN={ // what a hungry monster has eaten, by the body of the meal. n is 
   bog:   {name:'Deep belly',   tip:n=>`heals ${5*n}% more between floors`},
   spark: {name:'Live wire',    tip:n=>`rally fills ${35*n}% faster`},
   thorn: {name:'Barbed gullet',tip:n=>`${10*n}% of every hit goes back to the keeper`},
+  tide:  {name:'Strong grip',  tip:n=>`moves at Close and Near hit ${5*n}% harder`},
+  stilt: {name:'Clear eye',    tip:n=>`moves at Mid and Far hit ${5*n}% harder`},
+  mist:  {name:'Dry throat',   tip:n=>`every move drains ${3*n} energy`},
+  ore:   {name:'Stone lining', tip:n=>`every blow hurts it ${4*n}% less`},
+  ribbon:{name:'Loose joints', tip:n=>`counters hit ${10*n}% harder`},
   dawn:  {name:'Morning star', tip:n=>`+${6*n}% to all stats`},
 };
 const gut=(m,k)=>{const l=m.gut;if(!l||!l.length)return 0;let n=0;for(const x of l)if(x===k)n++;return n===4?6:n}; // four of a kind count as six
 const feast=m=>(m.gut||[]).length>3&&new Set(m.gut).size>3;
 const PATH={
   pure:  {name:'The Pure line',  gain:`Relatives fuse without loss. Parents with the same head and body have purebred children, and every purebred generation in a row adds ${N.path.pure*100}% to all stats in the spire, up to ${N.path.pureMax} times.`,cost:'One mixed child starts again from nothing and takes one trait less.'},
-  woven: {name:'The Woven line', gain:`Each different animal among a monster, its parents and its grandparents adds ${Math.round(N.path.weave*100)}% to all stats in the spire, after the first. With ${N.path.weaveSlot} or more, a child takes one more trait.`,cost:'Relatives pass on even less than usual.'},
+  woven: {name:'The Woven line', gain:`Each different animal among a monster, its parents and its grandparents adds ${Math.round(N.path.weave*100)}% to all stats in the spire, after the first, up to ${N.path.weaveMax-1} times. With ${N.path.weaveSlot} or more, a child takes one more trait.`,cost:'Relatives pass on even less than usual.'},
   hungry:{name:'The Hungry line',gain:`A grown monster can eat another one, up to ${N.path.meals} times. It gains ${N.path.meal*100}% of its stats and its best trait, grows ${N.path.younger} weeks younger, and gets an organ from the body of its meal. A stomach holds four, and the oldest gives way. Four alike count as six. A child keeps the last two of the parent that gives its head, or all four when they are all different. Climbers also eat new wardens.`,cost:'Nobody retires to coach, so crests come from floors alone.'},
   still: {name:'The Still line', gain:`One monster climbs alone and never leaves its peak. Every new floor makes it stronger, every ${N.path.teach}th new floor teaches it a trait, up to ${N.path.lone}, and even a defeat teaches it a little.`,cost:'Nobody can fuse, and nobody else may climb.'},
   three: {name:'The Threefold line',gain:'Pure, Woven and Hungry at once, with everything each of them gives.',cost:'A mixed child still loses its purity and one trait, nobody coaches, and every house turns against you.'},
 };
 const still=m=>way('still')&&m.id===S.hero&&grown(m);
 const pathMul=m=>S.path==='three'?1+N.path.pure*Math.min(N.path.pureMax,m.pu||0)+N.path.weave*Math.max(0,(m.wv||1)-1)+.06*gut(m,'dawn'):way('pure')?1+N.path.pure*Math.min(N.path.pureMax,m.pu||0):way('woven')?1+N.path.weave*Math.max(0,(m.wv||1)-1):1+.06*gut(m,'dawn');
-function weaveOf(P){const k=new Set();for(const m of P){k.add(m.h);k.add(m.b);for(const id of m.p||[]){const q=S.kin[id];if(q){k.add(q.h);k.add(q.b)}}}return k.size}
+function weaveOf(P){const k=new Set();for(const m of P){k.add(m.h);k.add(m.b);for(const id of m.p||[]){const q=S.kin[id];if(q){k.add(q.h);k.add(q.b)}}}return Math.min(N.path.weaveMax,k.size)} // seven at most, as when there were seven kinds
 function pathOpen(){if(S.path||S.choose.length||S.trial==='plain')return [];if(!S.fusions&&S.known.includes('still')&&S.mons.some(grown))return ['still'];return S.topGen>=(gift('lamp')?0:N.path.gen)&&(S.fusions||gift('lamp'))?['pure','woven','hungry',...(S.known.includes('three')?['three']:[])]:[]}
 function takePath(k){if(!pathOpen().includes(k))return false;S.path=k;if(k==='still'){const m=[sel(),...S.mons].find(m=>m&&grown(m)&&!climbing(m))||S.mons.find(grown);S.hero=m.id;S.sel=m.id;m.drill=null}sides(k);kc=null;snd('found');say(`${PATH[k].name}. ${PATH[k].cost}${SIDE[k]?` ${HOUSE[SIDE[k][0]].name} approves, and ${HOUSE[SIDE[k][1]].name} is offended.`:''}`);return true}
 const canEat=(a,b)=>way('hungry')&&a&&b&&a!==b&&grown(a)&&grown(b)&&!climbing(a)&&!climbing(b)&&(a.meals||0)<N.path.meals;
@@ -1036,7 +1088,7 @@ const MURAL=[ // floor, text. Read once, kept for good
 function readWalls(){const w=MURAL.find(w=>w[0]<=S.best&&!S.walls.includes(w[0]));if(w){S.walls.push(w[0]);say(`There is writing on the wall of floor ${w[0]}. It is in the Journal.`);if(!quiet)snd('relic')}
   if(!S.known.includes('three')&&['pure','woven','hungry'].every(k=>S.statues.some(x=>x.p===k))){S.known.push('three');snd('wake');say('Three founders in the row look at each other: one Pure, one Woven, one Hungry. The sisters know each other again. The Threefold line can be chosen from now on.')}
   if(!S.known.includes('still')&&!S.fusions&&S.best>=25&&S.mons.some(m=>!m.g&&m.best>=25)){S.known.push('still');snd('wake');say('You climbed 25 floors without a single fusion. A fourth path opens: the Still line.')}}
-function uiPaths(T,hide,en,m){
+function uiPaths(T,hide,en,m){if(DR&&DR.cur==='walls')uiKinds();
   const b=mon(S.mate),ok=canEat(m,b);hide(D.eat,!way('hungry')||!b);if(b){T(D.eatT,`${m?m.n:'...'} eats ${b.n}`);const t=m&&bite(m,b);T(D.eatS,(m&&m.meals||0)>=N.path.meals?'It has had its fill.':`${ORGAN[b.b].name}: ${ORGAN[b.b].tip((m?m.gut||[]:[]).filter(x=>x===b.b).length+1)}${m&&(m.gut||[]).length>3?`, in place of ${ORGAN[m.gut[0]].name}`:''}. +${N.path.meal*100}% of ${b.n}'s stats${t?`, and ${TR[t].name}`:''}. Meal ${(m&&m.meals||0)+1} of ${N.path.meals}.`);en(D.eat,!!ok)}
   if(S.tab!=='walls')return;uiRoot(T,hide,en,m);
   D.jp.long=S.path?`${PATH[S.path].gain} ${PATH[S.path].cost}`:'';T(D.jp,S.path?`${PATH[S.path].name}. ${PSHORT[S.path]}.`:S.topGen<N.path.gen?`From generation ${N.path.gen} on, a bloodline can follow a path for the rest of its dynasty.`:'This bloodline follows no path yet.');
@@ -1079,7 +1131,7 @@ function rootFoeFor(m,d){let k=1;if(bandOf(d)==='tangle')k=tangled(m);if(masonAt
 function goDown(m){if(!doorOpen()||!m||S.climb||(way('still')&&m.id!==S.hero))return false;m.drill=null;m.q='';let d=1;for(let q=Math.floor(Math.min(S.dive,S.root.best)/5)*5+1;q>1;q-=5)if(wins(m,-q)){d=q;break}S.climb=enter(m,-d);if(tro('bell'))S.rally=1;m.climbed=true;S.climbs++;S.view='spire';snd('good');return true}
 const amberFor=d=>(d>S.dive?(d%2)+(d%5===0?N.root.bandPay:0):0)+(d>S.root.best?1+(d%5===0?N.root.bandPay:0):0);
 function clearDepth(c,m,d){const n=amberFor(d),M=masonAt(d);S.root.amber+=n;S.root.all+=n;c.pay+=n;S.dive=Math.max(S.dive,d);const fresh=d>S.root.best;S.root.best=Math.max(S.root.best,d);
-  if(d===N.root.first&&!S.egg){S.egg=true;S.offers=newOffers();S.offers[0]={k:'dawn',x:'summer',y:[],v:''};snd('wake');say('The First Beast bows its head and leaves an egg. A seventh animal, the Dawnborn, now comes to your ranch')}
+  if(d===N.root.first&&!S.egg){S.egg=true;S.offers=newOffers();S.offers[0]={k:'dawn',x:'summer',y:[],v:''};snd('wake');say('The First Beast bows its head and leaves an egg. A new animal, the Dawnborn, now comes to your ranch')}
   if(M){S.root.age=S.age;S.root.down++;S.root.amber+=10;S.root.pick=Object.keys(GIFT).some(k=>!gift(k));snd('wake');say(S.root.down>1?'The Mason lays down his tools again. +10 amber':'The Mason lays down his tools. "You were the only ones who ever came back down." +10 amber')}
   else if(fresh&&d%5===0&&d<N.root.end)say(`Below lies ${HALL[bandOf(d+1)].name.toLowerCase()}: ${HALL[bandOf(d+1)].tip}`)}
 const GIFT={ // one each time the Mason falls, which can happen once an age. Kept for good
@@ -1189,13 +1241,13 @@ function aid(k){const s=SIDE[S.path];if(!s||s[0]!==k||S.aided||S.houses[k].mood<
 /* ===================== GAME ===================== */
 const D={};
 const GAME={
-  id:'chimera-spire',name:'Chimera Spire',version:'v0.24',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:16,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
+  id:'chimera-spire',name:'Chimera Spire',version:'v0.25',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:17,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
   sound:{get:()=>FW.prefs.sound!==false,set:on=>{FW.prefs.sound=on;keepPrefs();if(on){wakeSound();snd('good')}}},
   howto:()=>HOWTO,get howtoFirst(){return HOWFIRST},toastDrop:()=>S.choose.length?Math.round((([c,n,t,w,h])=>Math.min(t+n*h+4,LAY.H-44))(rowsOf())*LAY.s):LAY.sheet?0:Math.round((S.view!=='spire'?40:S.climb?LAY.small?pending().length?142:112:DR&&DR.cur?110:88:LAY.small&&pending().length?100:RES&&RES.t&&performance.now()-RES.at<4000?92:LAY.small||DR&&DR.cur?58:36)*LAY.s),
   layout:{areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
     panes:{hud:{bare:true},main:{canvas:{w:800,h:500,fill:{minW:800,minH:500,ax:0,ay:0}},bare:true,label:'Spire and ranch'},bar:{bare:true},tabs:{bare:true},side:{}}},
-  defaults,migrations:{1:s=>{s.forms=[...new Set((s.mons||[]).map(m=>m.h+m.b))];s.bestEver=s.best||0;return s},2:s=>{s.echoAge=s.echoAll||0;s.ageBest=s.bestEver||0;s.ageDyn=(s.dyn||1)-1;return s},3:s=>{s.rivals=[];return s},4:s=>s,5:s=>s,15:s=>{for(const m of s.mons||[])m.rk=Math.min(5,s.cup||0);return s},14:s=>{for(const m of s.mons||[])fitMoves(m);if(s.climb)s.climb={...stand(),wins:s.climb.w||0,...s.climb,w:0};return s},13:s=>s,12:s=>s,11:s=>s,10:s=>s,9:s=>s,8:s=>s,7:s=>s,6:s=>{s.walls=MURAL.filter(w=>w[0]<=(s.bestEver||0)).map(w=>w[0]);return s}},
+  defaults,migrations:{1:s=>{s.forms=[...new Set((s.mons||[]).map(m=>m.h+m.b))];s.bestEver=s.best||0;return s},2:s=>{s.echoAge=s.echoAll||0;s.ageBest=s.bestEver||0;s.ageDyn=(s.dyn||1)-1;return s},3:s=>{s.rivals=[];return s},4:s=>s,5:s=>s,16:s=>{const t=s.perm&&s.perm.trail||0;s.houseCups=s.cup||0;s.met=['cinder','moss','gale','bog',...(t>0?['spark']:[]),...(t>1?['thorn']:[]),...(s.egg?['dawn']:[])];return s},15:s=>{for(const m of s.mons||[])m.rk=Math.min(5,s.cup||0);return s},14:s=>{for(const m of s.mons||[])fitMoves(m);if(s.climb)s.climb={...stand(),wins:s.climb.w||0,...s.climb,w:0};return s},13:s=>s,12:s=>s,11:s=>s,10:s=>s,9:s=>s,8:s=>s,7:s=>s,6:s=>{s.walls=MURAL.filter(w=>w[0]<=(s.bestEver||0)).map(w=>w[0]);return s}},
   slotMeta:s=>`${s.era>1?`Era ${s.era} · `:''}${s.age>1?`Age ${s.age} · `:''}Dynasty ${s.dyn||1} · Floor ${s.best} · Generation ${s.topGen} · ${s.mons.length} monsters`,
   actions:[
     {id:'tap',label:'Hit the drill marker, or use the move in a fight',key:'Space',run:()=>myFight()?order('use'):tap()},
@@ -1265,13 +1317,13 @@ const GAME={
     uiUnionBuild(s,U,el);D.trh=el('h3',s,'','Trials');D.trl=el('ul',s,'csTraits');
     D.aband=U.armBtn(s,'Give up this dynasty',()=>{if(S.dyn>1&&!S.choose.length){abandon();FW.saveNow()}},'Tap again: no echoes, no heirloom');
     D.dh=el('h3',s);D.deeds=el('ul',s,'csTraits')}
-    {const s=D.pg.walls;D.jp=el('p',s);el('h3',s,'','Writing on the walls');D.jn=el('p',s,'muted');D.jw=el('ul',s,'csTraits csWall');uiRootBuild(s,U,el);el('h3',s,'','Old bloods');D.on=el('p',s,'muted');D.ol=el('ul',s,'csTraits');D.nwH=el('h3',s,'','Latest messages');D.nw=el('ul',s,'csTraits');D.chH=el('h3',s,'','Chronicle');D.ch=el('ul',s,'csTraits');U.choice(s,'Volume',[['soft','Soft'],['loud','Loud']],()=>FW.prefs.loud?'loud':'soft',v=>{FW.prefs.loud=v==='loud';keepPrefs();snd('good')})}
+    {const s=D.pg.walls;D.jp=el('p',s);el('h3',s,'','Writing on the walls');D.jn=el('p',s,'muted');D.jw=el('ul',s,'csTraits csWall');el('h3',s,'','Kinds');D.kinds=el('div',s,'csKinds');uiRootBuild(s,U,el);el('h3',s,'','Old bloods');D.on=el('p',s,'muted');D.ol=el('ul',s,'csTraits');D.nwH=el('h3',s,'','Latest messages');D.nw=el('ul',s,'csTraits');D.chH=el('h3',s,'','Chronicle');D.ch=el('ul',s,'csTraits');U.choice(s,'Volume',[['soft','Soft'],['loud','Loud']],()=>FW.prefs.loud?'loud':'soft',v=>{FW.prefs.loud=v==='loud';keepPrefs();snd('good')})}
     D.view=U.btn(D.tabs,'',()=>{nextView();GAME.ui(P)});folds();fit(P);
     // the action bar: the climb, one place for what the hand does now, and the four drills of the selected monster
     const two=(h,fn,c)=>{const b=U.btn(h,'',fn);b.className=c||'';return {b,t:el('b',b),s:el('i',b)}},B=P.bar;
     D.cl=two(B,()=>{const m=sel();if(!m)return;if(climbing(m))endClimb(m,'home');else{startClimb(m);if(innerWidth<=900)DR.close()}},'prim');D.climb=D.cl.b;
     const ac=el('div',B,'act');D.ta=two(ac,tap);D.tap=D.ta.b;D.rh=two(ac,()=>rally('hit'));D.rhit=D.rh.b;D.re=two(ac,()=>rally('heal'));D.rheal=D.re.b;
-    const dr=el('div',B,'drs');D.drs=dr;D.fgt=el('div',B,'fgt');D.fg={out:two(D.fgt,()=>order('out')),shove:two(D.fgt,()=>order('shove')),use:two(D.fgt,()=>order('use'),'use'),in:two(D.fgt,()=>order('in')),auto:two(D.fgt,()=>autoSwitch())};D.dr={};for(const k of ST)D.dr[k]=two(dr,()=>startDrill(sel(),k));D.rest=two(dr,()=>startDrill(sel(),'rest'));
+    const dr=el('div',B,'drs');D.drs=dr;D.fgt=el('div',B,'fgt');D.fg={out:two(D.fgt,()=>order('out')),shove:two(D.fgt,()=>order('shove')),use:two(D.fgt,()=>order('use'),'use'),in:two(D.fgt,()=>order('in')),auto:two(D.fgt,()=>autoSwitch())};D.dr={};for(const k of ST)D.dr[k]=two(dr,()=>startDrill(sel(),k));D.rest=two(dr,()=>startDrill(sel(),'rest'),'rs');
     for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{LASTIN=performance.now();wakeSound()},{capture:true});
     P.main.canvas.addEventListener('pointerdown',e=>{const {x,y}=FW.toLogical(P.main.canvas,e);if(held())return;
       if(S.view==='spire'&&!S.choose.length){const i=penAt(x,y);if(i>=0){const m=S.mons[i];if(!m)openWild();else if(m.id!==S.sel)choose(m.id);else if(m.drill)tap();else if(!DR.cur)DR.open('ranch');return}
@@ -1283,7 +1335,7 @@ const GAME={
   update(dt){
     if(!quiet&&STOP&&S.holdOn&&pick1()&&!S.climb&&!S.choose.length&&STOP.at('b'+BRK))return;
     if(cupStop())return;
-    if((slow+=dt)>1){slow=0;if(S.limb.voice&&S.regOn)regent();if(!S.choose.length){deeds();readWalls();visitors();if(S.perm.steward&&S.stewOn)steward();if(S.perm.match&&S.matchOn&&!tri('hush')){byHand=false;try{matchmake()}finally{byHand=true}}}}
+    if((slow+=dt)>1){slow=0;if(S.limb.voice&&S.regOn)regent();meetKinds();if(!S.choose.length){deeds();readWalls();visitors();if(S.perm.steward&&S.stewOn)steward();if(S.perm.match&&S.matchOn&&!tri('hush')){byHand=false;try{matchmake()}finally{byHand=true}}}}
     if(S.choose.length)return;
     if(slow===0&&S.digOn&&S.perm.match&&S.matchOn&&!S.dug&&!S.climb&&doorOpen()&&S.root.best>=5&&S.best>=needFloor()){const m=S.mons.filter(m=>grown(m)&&!climbing(m)).sort((a,b)=>total(b)*mightDown(b)-total(a)*mightDown(a))[0];S.dug=true;if(m)goDown(m)}
     if(S.fair&&!S.climb&&S.climbs&&cupsAuto())autoCup();
@@ -1306,7 +1358,7 @@ const GAME={
 
   render(g,P){lay();paint(g)},
 
-  ui(P){const T=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},f1=x=>x<100?x.toFixed(1):FW.fmt(x),en=(b,v)=>{if(b.disabled===v)b.disabled=!v},hide=(o,v)=>{if(o.hidden!==v)o.hidden=v};
+  ui(P){const T=(o,t)=>{if(o&&o.textContent!==t)o.textContent=t},f1=x=>x<100?x.toFixed(1):FW.fmt(x),sh=x=>x<100?x.toFixed(1):x<1e4?FW.fmt(Math.round(x)):FW.fmt(x).replace(/\.\d+/,''),en=(b,v)=>{if(b.disabled===v)b.disabled=!v},hide=(o,v)=>{if(o.hidden!==v)o.hidden=v};
     news();const m=sel();if(m)S.sel=m.id;
     FW.ui.text('csCrest',`${FW.fmt(Math.floor(S.crest))} crests`);FW.ui.text('csBest','Floor '+S.best);FW.ui.text('csGen',`Gen ${S.topGen}`);
     {const g=goal();T(D.goal,g[0]);hide(D.goal,!g[0]||!!D.hint.firstChild);hide(D.nx,LAY.sheet||S.choose.length>0)}FW.ui.text('csEcho',S.echoAll?`${FW.fmt(S.echo)} echoes${S.age>1?` · ${S.marrow} marrow`:''}`:'');
@@ -1335,7 +1387,7 @@ const GAME={
       T(o.gift,m&&canGift(m)?`Give ${m.n} (+${N.house.gift})`:'Give a bred monster');en(o.gift,!!canGift(m)&&h.mood<5);hide(o.pact,!al||!!S.pact);T(o.pact,'Swear a pact')}
     S.asks.forEach((a,i)=>{const o=D.vis[i];if(!o)return;hide(o.r,!!a.wait);if(a.wait){T(o.t,'Nobody at the gate right now.');o.t.className='muted';return}
       const who=S.mons.filter(x=>fits(a,x)),me=who.includes(m);o.t.className=who.length?'csGood':'';T(o.t,`${askText(a)}. Pays ${payText(a)}.${who.length&&!me?` ${who[0].n} fits.`:''}`);T(o.g,me?`Hand over ${m.n}`:'Hand over');en(o.g,me)});
-    {const old=S.dyn>1||S.age>1,F=(h,v)=>hide(h.closest('details')||h,v);hide(D.tb.fuse,!old&&S.mons.length<2&&!S.fusions);hide(D.tb.dyn,!old&&S.best<15);hide(D.tb.walls,!old&&!S.walls.length&&!S.bloods.length);hide(D.tb.up,!old&&S.crest<8&&!S.climbs);for(const o of [D.cupH,D.rank,D.cupB])hide(o,!old&&!S.climbs);F(D.hoH,!old&&S.best<25&&!S.cup);F(D.viH,!old&&!(S.fusions&&S.best>=4)&&S.best<15);
+    {const old=S.dyn>1||S.age>1,F=(h,v)=>hide(h.closest('details')||h,v);hide(D.tb.fuse,!old&&S.mons.length<2&&!S.fusions);hide(D.tb.dyn,!old&&S.best<15);hide(D.tb.walls,!old&&!S.walls.length&&!S.bloods.length&&S.best<10);hide(D.tb.up,!old&&S.crest<8&&!S.climbs);for(const o of [D.cupH,D.rank,D.cupB])hide(o,!old&&!S.climbs);F(D.hoH,!old&&S.best<25&&!S.cup);F(D.viH,!old&&!(S.fusions&&S.best>=4)&&S.best<15);
       F(D.wiH,!old&&!S.climbs&&S.mons.length===1&&S.mons[0].age<12);hide(D.ret,!old&&!S.climbs);hide(D.climb,!old&&!S.climbs&&!!m&&m.age<4);hide(D.rhit,!S.climb);hide(D.rheal,!S.climb);hide(D.tap,!!S.climb);hide(D.view,!old&&!S.climbs);hide(D.tb.ranch,!old&&!S.climbs&&S.mons.length<2&&S.mons[0]&&S.mons[0].age<4)}
     uiCups(T,hide,en,m);
     {const rd=!!S.climb&&S.rally>=1,q=Math.floor(S.rally*100)+'%',st=D.tap.parentElement.style;en(D.rhit,rd);en(D.rheal,rd);T(D.rh.t,'Strike');T(D.re.t,'Heal');T(D.rh.s,rd?'Ready':q);T(D.re.s,rd?'Ready':q);D.rhit.classList.toggle('rdy',rd)}
@@ -1347,7 +1399,7 @@ const GAME={
     T(D.name,m?`${m.n} the ${kindName(m)}`:'No monster yet');
     T(D.age,m?`Week ${Math.floor(m.age)}. ${STAGE[stage(m)]}, ${Math.round(might(m)*100)}% strength. ${m.age<peakAt()?`Peak from week ${peakAt()}.`:stage(m)==='peak'?`Peak ends at week ${fadeAt(m)}.`:m.age>=lifeEnd(m)?'Too old to train.':''}`:'Take in a wild monster below.');
     {const q=m&&m.drill&&m.drill.k==='rest';hide(D.rest.b,!m||!(m.ti>9||q));T(D.rest.t,'Rest');T(D.rest.s,m?`tired ${Math.round(m.ti||0)}%`:'');en(D.rest.b,!!canDrill(m));D.rest.b.classList.toggle('on',!!q)}
-    for(const k of ST){const o=D.dr[k],q=m&&m.drill;T(o.t,m?`${SN[k]} ${f1(m.st[k])}`:SN[k]);T(o.s,m?canDrill(m)?`+${drillGain(m,k).toFixed(1)}`:climbing(m)?'climbing':'too old':'');en(o.b,!!canDrill(m));o.b.classList.toggle('on',!!q&&q.k===k)}
+    for(const k of ST){const o=D.dr[k],q=m&&m.drill;T(o.t,m?`${SN[k]} ${sh(m.st[k])}`:SN[k]);T(o.s,m?canDrill(m)?`+${sh(drillGain(m,k))}`:climbing(m)?'climbing':'too old':'');en(o.b,!!canDrill(m));o.b.classList.toggle('on',!!q&&q.k===k)}
     sig(D.traits,m?m.id+JSON.stringify(m.tr)+m.c+(m.gut||[])+(m.kn||[])+(m.x||'')+(m.pu||0)+S.path+S.rel.join():'',o=>{if(m&&m.x){const li=FW.ui.el('li',o,'csSpec');FW.ui.el('b',li,'','Old blood, '+OLD[m.x].name);FW.ui.el('span',li,'',': '+OLD[m.x].tip)}for(const k in ORGAN)if(m&&gut(m,k)){const n=gut(m,k),li=FW.ui.el('li',o,'csOrg');FW.ui.el('b',li,'',`${ORGAN[k].name} x${n}`);FW.ui.el('span',li,'',': '+ORGAN[k].tip(n))}if(m&&pathMul(m)>1){const li=FW.ui.el('li',o,'csGood');FW.ui.el('b',li,'',PATH[S.path].name);FW.ui.el('span',li,'',`: +${Math.round((pathMul(m)-1)*100)}% to every stat in the spire`)}if(m&&m.c){const li=FW.ui.el('li',o,'csSpec');FW.ui.el('b',li,'',CREST[m.c].name);FW.ui.el('span',li,'',': '+CREST[m.c].tip)}for(const k in m?m.tr:{}){const li=FW.ui.el('li',o);FW.ui.el('b',li,'',TR[k].name+' '+'I'.repeat(m.tr[k])+(knotted(m,k)?', tied':''));FW.ui.el('span',li,'muted',': '+TR[k].tip(m.tr[k]))}for(const k of m?bondsOf(m.tr):[]){const li=FW.ui.el('li',o,'csGood');FW.ui.el('b',li,'','Bond, '+BOND[k].name);FW.ui.el('span',li,'',': '+BOND[k].tip)}for(const k of S.rel){const li=FW.ui.el('li',o);FW.ui.el('b',li,'csC','Relic, '+RELIC[k].name);FW.ui.el('span',li,'muted',': '+RELIC[k].tip)}});
     T(D.cl.t,m&&climbing(m)?'Come home':'Climb');T(D.cl.s,m?m.n:'');T(D.ta.t,'Hit');T(D.ta.s,m&&m.drill?m.drill.hit?m.drill.how||'resting':TOUCH?'on the band':'Space':'no drill');en(D.climb,!!m&&(!S.climb||climbing(m))&&(climbing(m)||!law('old')||stage(m)==='old'));en(D.ret,!!m&&!climbing(m));
     // fusion
@@ -1368,7 +1420,7 @@ const GAME={
     const room=wildRoom();T(D.wnote,!room&&world('empty')?'The valley is empty. A wild monster only comes while fewer than two live at your ranch.':room?`Free. ${S.mons.length} of ${pens()} pens are full.`:`All ${pens()} pens are full. Fuse or retire someone first.`);
     S.offers.forEach((o,i)=>{const w=D.wb[i];if(!w)return;const K=KIND[o.k];T(w.t,(o.v?'✦ '+TR[o.v].rare+' ':'')+K.front+KIND[o.b||o.k].back+(o.kin?`, of ${o.kin}'s blood`:''));w.b.classList.toggle('csRare',!!o.v);T(w.s,`Best at ${SN[ST.reduce((a,b)=>K.learn[b]>K.learn[a]?b:a)]}. ${[...new Set([...(o.v?[o.v]:[]),K.trait,...o.y||[],o.x])].map(t=>TR[t].name).join(', ')}.`);en(w.b,room)});
     for(const k in N.up){const o=D.up[k];T(o.t,`${N.up[k].name}${S.up[k]&&N.up[k].max>1?' '+S.up[k]:''}`);T(o.s,maxed(k)?'Done':`${FW.fmt(price(k))} crests: ${N.up[k].tip}`);en(o.b,!maxed(k)&&S.crest>=price(k))}
-    hide(D.want.dawn,!S.egg);for(const k in TR){const on=S.want.includes(k);D.want[k].classList.toggle('on',on);D.want[k].setAttribute('aria-pressed',on);T(D.want[k],(on?'✓ ':'')+TR[k].name)}
+    hide(D.want.dawn,!S.egg);for(const k in TR){const on=S.want.includes(k);D.want[k].classList.toggle('on',on);D.want[k].setAttribute('aria-pressed',on);hide(D.want[k],!!TR[k].kin&&!KC.some(q=>KIND[q].trait===k&&S.met.includes(q)));T(D.want[k],(on?'✓ ':'')+TR[k].name)}
     sig(D.bonds,S.seen.join()+S.egg,o=>{for(const k in BOND){if(BOND[k].hid&&!S.egg)continue;const li=FW.ui.el('li',o,S.seen.includes(k)?'csGood':'');FW.ui.el('b',li,'',(S.seen.includes(k)?'✓ ':'')+BOND[k].name);FW.ui.el('span',li,'muted',`: ${BOND[k].of.map(t=>TR[t].name).join(' + ')}. ${BOND[k].tip[0].toUpperCase()+BOND[k].tip.slice(1)}.`)}});
     // dynasty
     {const L=[S.omen,S.omen2].filter(Boolean).map(k=>`Omen: ${OMEN[k].name}. ${OMEN[k].tip}`);if(S.season)L.unshift(`${SEASON[S.season].name}. ${SEASON[S.season].tip}`);if(S.trial)L.push(`Trial: ${TRIAL[S.trial].name}. ${TRIAL[S.trial].rule}${S.won[S.trial]?' Won.':''}`);for(const k of S.worlds)L.unshift(`${WORLD[k].name}. ${WORLD[k].rule}`);for(const k of S.laws)L.push(`${LAW[k].name}. ${LAW[k].rule}`);if(S.pact)L.push(pactLine());D.oline.long=L.join('\n');T(D.oline,L.map(x=>x.replace(/^(Omen: |Trial: )?([^.]*)\..*$/,'$1$2')).join(' · '));hide(D.oline,!L.length)}
@@ -1417,7 +1469,7 @@ function lay(){const L=LAY,now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
 const penBox=i=>{const L=LAY,w=L.W/L.cols,h=(L.H-L.penY-2)/L.rows;return [i%L.cols*w+3,L.penY+(i/L.cols|0)*h,w-6,h-5]};
 function penAt(x,y){if(y<LAY.penY||x>LAY.W)return -1;const n=Math.max(pens(),S.mons.length);for(let i=0;i<n;i++){const [a,b,w,h]=penBox(i);if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return i}return -1}
 // long lists start folded, and a dot shows when something in one needs the player
-const FOLD=['Latest messages','The drawing on the bench','Chronicle','Visitors','Rival houses','Wild monsters','Traits to keep','Blood bonds','Echo upgrades, kept for good','Deepen an heirloom','The Colossus','Deeds','Trials','Automation','Or a trial','Rites','Writing on the walls','Old bloods','The loom'];
+const FOLD=['Latest messages','The drawing on the bench','Chronicle','Visitors','Rival houses','Wild monsters','Traits to keep','Blood bonds','Echo upgrades, kept for good','Deepen an heirloom','The Colossus','Deeds','Trials','Automation','Or a trial','Rites','Writing on the walls','Kinds','Old bloods','The loom'];
 function folds(){ // long lists fold away. On a phone they start closed
   const small=innerWidth<=900;for(const h of [...DR.body.querySelectorAll('h3')]){const box=h.parentElement;if(box===D.start||box===D.seBox||box===D.woBox||box===D.laBox||h===D.fdH)continue;const t=h===D.dh?'Deeds':h.textContent;if(!FOLD.includes(t))continue;
     const d=document.createElement('details'),m=document.createElement('summary');d.className='csFold';d.open=['Echo upgrades, kept for good','Automation'].includes(t)||(!small&&t==='Wild monsters');box.insertBefore(d,h);m.append(h);d.append(m);let n;while((n=d.nextSibling)&&!(n.nodeName==='H3')&&!(n.nodeName==='DETAILS')&&!(n.querySelector&&n!==D.matchBox&&n.querySelector(':scope>h3'))&&n!==D.aband&&n!==D.coach)d.append(n)}}
@@ -1442,7 +1494,7 @@ function list(name,o,s,items){sig(o,name+s,()=>{o.items={};for(const [id,fn] of 
 
 /* ===================== DRAWING ===================== */
 let C={};
-function paint(g){C={};for(const k of ['bg','panel','card','border','border-strong','fg','muted','accent','good','bad','warn','info','cinder','moss','gale','bog','spark','thorn','dawn','stone','stone2','ink','on-accent'])C[k]=FW.css('--'+k);
+function paint(g){C={};for(const k of ['bg','panel','card','border','border-strong','fg','muted','accent','good','bad','warn','info',...KC,'stone','stone2','ink','on-accent'])C[k]=FW.css('--'+k);
   g.lineCap='round';g.lineJoin='round';g.fillStyle=C.bg;g.fillRect(0,0,LAY.W+900,LAY.H+900);
   if(S.view==='colossus'&&S.col)paintColossus(g);else if(S.choose.length||S.view==='founders')paintFounders(g);else if(S.view==='family')paintFamily(g);else{paintSpire(g);paintPens(g)}
   if(!S.choose.length&&S.view!=='founders'&&S.view!=='colossus')paintDrill(g);FW.fx.draw(g)}
@@ -1453,8 +1505,29 @@ function txt(g,t,x,y,size=14,col=C.fg,al='left',w){g.font=`600 ${size}px system-
 function bar(g,x,y,w,h,v,col){g.fillStyle=C.border;g.fillRect(x,y,w,h);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,Math.min(1,v)),h)}
 function blob(g,x,y,rx,ry,col){g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=col;g.fill()}
 function poly(g,col,...p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=col;g.fill()}
+/* the five kinds of v0.25: third parts, bodies and heads, called from beast() */
+function limb5(g,t,e){const w=wob(2,3,500);
+  if(t==='tide'){g.strokeStyle=e;g.lineWidth=9;g.beginPath();g.moveTo(-16,-36);g.quadraticCurveTo(-54,-58,-44,-86);g.stroke();poly(g,e,[-52,-82],[-60,-108],[-44,-98],[-34,-112],[-34,-84])}
+  if(t==='stilt'){g.strokeStyle=e;g.lineWidth=6;g.beginPath();g.moveTo(-14,-40);g.quadraticCurveTo(-34,-70,-22,-94);g.stroke();blob(g,-20,-100,13,13,e);blob(g,-18,-100,8,8,C.fg);blob(g,-15,-100,4,4,C.ink)}
+  if(t==='mist'){g.globalAlpha*=.6;poly(g,e,[0,-62],[-60,-88+w],[-48,-66],[-86,-58+w],[-56,-44],[-82,-22+w],[-18,-26]);g.globalAlpha/=.6}
+  if(t==='ore'){poly(g,e,[-34,-42],[-30,-92],[-14,-74],[-8,-44]);poly(g,C.stone,[-16,-46],[2,-100],[14,-48])}
+  if(t==='ribbon'){g.strokeStyle=e;g.lineWidth=7;for(const i of [0,1]){g.beginPath();g.moveTo(-14,-42);g.bezierCurveTo(-36,-84-i*8+w,-52,-34-i*20,-78,-74+i*34-w);g.stroke()}}}
+function body5(g,b,c){
+  if(b==='tide'){g.strokeStyle=c;g.lineWidth=6;for(const [i,j] of [[-30,-46],[-14,-24],[8,12],[24,34]]){g.beginPath();g.moveTo(i,-20);g.lineTo(j-(i<0?6:-6),-14);g.lineTo(j,0);g.stroke()}g.lineWidth=9;g.beginPath();g.moveTo(-32,-28);g.lineTo(-56,-46);g.stroke();blob(g,-60,-56,16,13,c);poly(g,C.ink,[-70,-72],[-52,-74],[-60,-56]);
+    g.beginPath();g.ellipse(0,-26,42,20,0,0,7);g.fillStyle=c;g.fill();for(const i of [-22,-4,14])poly(g,C.fg,[i-6,-43],[i,-54],[i+6,-43])}
+  if(b==='stilt'){g.strokeStyle=c;g.lineWidth=5;for(const [i,j] of [[-10,-20],[10,0]]){g.beginPath();g.moveTo(i,-48);g.lineTo(j+10,-24);g.lineTo(j+2,0);g.lineTo(j+12,0);g.stroke()}poly(g,c,[-18,-62],[-66,-50],[-44,-46],[-58,-36],[-18,-44]);blob(g,2,-54,28,13,c);blob(g,-2,-55,13,6,C.fg)}
+  if(b==='mist'){const w=wob(4,4,420);g.strokeStyle=c;g.lineWidth=6;for(const i of [-28,-14,0,14,28]){g.beginPath();g.moveTo(i,-36);g.quadraticCurveTo(i+8+w,-20,i-5-w,-2);g.stroke()}g.beginPath();g.arc(0,-36,37,Math.PI,0);g.quadraticCurveTo(18,-26,0,-34);g.quadraticCurveTo(-18,-26,-37,-36);g.fillStyle=c;g.fill();for(const [i,j] of [[-18,-50],[0,-58],[-6,-44]])blob(g,i,j,4,4,C.ink)}
+  if(b==='ore'){poly(g,c,[-40,-14],[-42,-54],[-14,-72],[26,-62],[40,-34],[30,-12]);poly(g,C.stone2,[-54,0],[-52,-40],[-34,-48],[-22,-26],[-24,0]);poly(g,C.stone2,[16,0],[18,-32],[36,-42],[50,-24],[50,0]);g.strokeStyle=C.accent;g.lineWidth=3;g.beginPath();g.moveTo(-16,-64);g.lineTo(-8,-48);g.lineTo(-18,-38);g.moveTo(10,-58);g.lineTo(6,-44);g.stroke()}
+  if(b==='ribbon'){g.strokeStyle=c;g.lineWidth=15;g.beginPath();g.moveTo(30,-48);g.bezierCurveTo(-6,-74,-44,-46,-6,-34);g.bezierCurveTo(40,-20,20,-4,-20,-8);g.stroke();g.lineWidth=8;g.beginPath();g.moveTo(-18,-8);g.quadraticCurveTo(-54,-6,-60,-32);g.stroke();g.strokeStyle=C.fg;g.lineWidth=3;g.beginPath();g.moveTo(26,-49);g.bezierCurveTo(-6,-72,-40,-46,-6,-34);g.bezierCurveTo(34,-20,18,-5,-20,-8);g.stroke();poly(g,C.accent,[-52,-30],[-72,-52],[-60,-34],[-76,-28]) }}
+function head5(g,h,d){ // returns true when it brings its own eyes
+  if(h==='tide'){g.strokeStyle=d;g.lineWidth=5;for(const [i,j] of [[-8,-14],[8,12]]){g.beginPath();g.moveTo(i,-4);g.lineTo(j,-26);g.stroke()}poly(g,d,[12,6],[36,-6],[28,6],[36,16],[10,14]);blob(g,0,4,21,12,d);for(const i of [-14,12]){blob(g,i,-28,7,7,C.fg);blob(g,i+2,-28,3.4,3.4,C.ink)}return true}
+  if(h==='stilt'){poly(g,d,[10,-6],[50,22],[4,16]);blob(g,0,-4,21,21,d);blob(g,3,-5,14,14,C.fg);blob(g,6,-5,7,7,C.ink);poly(g,d,[-12,-20],[-30,-34],[-18,-12]);return true}
+  if(h==='mist'){poly(g,d,[-16,2],[-34,-40],[10,-16]);blob(g,0,2,18,17,d);blob(g,3,-3,5,7,C.ink);blob(g,15,-2,3.5,6,C.ink);blob(g,10,12,4,3,C.ink);return true}
+  if(h==='ore'){poly(g,d,[-18,-14],[10,-20],[22,-6],[20,14],[-12,18],[-20,4]);poly(g,C.stone2,[-6,-22],[18,-18],[24,-8],[0,-9]);poly(g,C.ink,[4,10],[20,7],[19,11],[5,14])}
+  if(h==='ribbon'){g.strokeStyle=d;g.lineWidth=6;for(const i of [0,1]){g.beginPath();g.moveTo(-8,-6+i*4);g.bezierCurveTo(-26,-30+i*18,-34,-6+i*8,-50,-30+i*30+wob(i,3,420));g.stroke()}blob(g,2,0,19,12,d);poly(g,d,[14,-7],[34,3],[14,10]);poly(g,C.accent,[-6,-10],[2,-28],[8,-10])}
+  return false}
 // body and head come from different ancestors: that is the chimera. Drawn facing right, feet at y, about 100 units tall.
-function beast(g,x,y,sc,h,b,ghost,t){g.save();g.translate(x,y);g.scale(sc,sc);if(ghost)g.globalAlpha=.55;const c=C[b],d=C[h],e=C[t];
+function beast(g,x,y,sc,h,b,ghost,t){g.save();g.translate(x,y);g.scale(sc,sc);if(ghost)g.globalAlpha=.55;const c=C[b],d=C[h],e=C[t];limb5(g,t,e);body5(g,b,c);
   if(t==='gale'){poly(g,e,[-4,-44],[-70,-104],[-58,-62],[-78,-58],[-26,-32]);poly(g,C.fg,[-8,-46],[-58,-88],[-44,-58])}
   if(t==='bog'){g.strokeStyle=e;g.lineWidth=11;g.beginPath();g.moveTo(-26,-22);g.quadraticCurveTo(-78,-14,-64,-62);g.stroke();blob(g,-62,-70,13,13,e);blob(g,-62,-70,5,5,C.ink)}
   if(t==='thorn'){g.strokeStyle=e;g.lineWidth=9;g.beginPath();g.moveTo(-26,-20);g.quadraticCurveTo(-60,-6,-84,-34);g.stroke();for(const [i,j] of [[-48,-16],[-64,-18],[-80,-30]])poly(g,e,[i-6,j],[i-4,j-18],[i+7,j-2])}
@@ -1475,7 +1548,7 @@ function beast(g,x,y,sc,h,b,ghost,t){g.save();g.translate(x,y);g.scale(sc,sc);if
   if(h==='moss'){blob(g,0,2,18,15,d);poly(g,C.stone,[16,-4],[32,-16],[22,8]);g.strokeStyle=C.good;g.lineWidth=4;g.beginPath();g.moveTo(-4,-10);g.lineTo(-10,-30);g.moveTo(2,-11);g.lineTo(6,-30);g.stroke();blob(g,-12,-32,8,5,d);blob(g,9,-32,8,5,d)}
   if(h==='gale'){poly(g,C.fg,[-8,-12],[-40,-26],[-14,4]);blob(g,0,0,18,15,d);poly(g,C.accent,[14,-4],[36,4],[13,9])}
   if(h==='bog'){blob(g,2,4,24,15,d);blob(g,-6,-12,8,8,d);blob(g,12,-12,8,8,d);g.strokeStyle=C.ink;g.lineWidth=3;g.beginPath();g.moveTo(-10,8);g.quadraticCurveTo(8,18,24,6);g.stroke()}
-  if(h==='bog'){blob(g,-4,-13,4,4,C.fg);blob(g,14,-13,4,4,C.fg);blob(g,-3,-13,2,2,C.ink);blob(g,15,-13,2,2,C.ink)}else{blob(g,6,-4,5,5,C.fg);blob(g,7.5,-4,2.6,2.6,C.ink)}
+  if(head5(g,h,d));else if(h==='bog'){blob(g,-4,-13,4,4,C.fg);blob(g,14,-13,4,4,C.fg);blob(g,-3,-13,2,2,C.ink);blob(g,15,-13,2,2,C.ink)}else{blob(g,6,-4,5,5,C.fg);blob(g,7.5,-4,2.6,2.6,C.ink)}
   if(t==='spark')poly(g,e,[6,-14],[14,-34],[8,-34],[26,-62],[20,-38],[27,-38],[14,-12]);
   g.restore()}
 function guard(g,x,y,sc,e){g.save();g.translate(x,y);g.scale(-sc,sc);const s=C.stone,d=C.stone2; // stone keepers, facing left
@@ -1498,7 +1571,7 @@ function hallArt(g,x0,W,G,floor){const st=170,sh=((LAY.tw*46)%st+st)%st;g.save()
 function paintSpire(g){const c=S.climb,cup=c&&c.cup,cur=c&&!cup?c.f:S.best+1,dn=cur<0,G=LAY.scene,H=cup?'calm':hallAt(cur),L=LAY.small,W=LAY.W,x0=LAY.x0,band=26,floor=G-band;if(G<70)return;
   g.fillStyle=C.panel;g.fillRect(0,0,W,G);
   if(!L){const T=tower(),n=Math.ceil(G/38)+1;g.save();g.beginPath();g.rect(0,0,x0-6,G);g.clip();for(let i=-1;i<n;i++){const f=T.lo+i;const y=G-14-(f-T.at+1)*38;if(!f||(dn?f>-1:f<1)||y<-20||y>G-10)continue;const w=Math.max(54,112-(f-T.at)*4.5),on=f===cur;g.fillStyle=on?C.accent:(dn?-f<=S.root.best:f<=S.best)?C['border-strong']:C.card;g.fillRect(66-w/2,y,w,34);
-    if(f===60){g.fillStyle=C.accent;g.fillRect(66-w/2,y-3,w,3);poly(g,C.accent,[66+w/2-24,y+24],[66+w/2-26,y+10],[66+w/2-20,y+16],[66+w/2-15,y+8],[66+w/2-10,y+16],[66+w/2-4,y+10],[66+w/2-6,y+24])}if(bandOfFloor(f)&&y>-10)txt(g,bandOfFloor(f),66-w/2+10,y+23,13,on?C['on-accent']:C.muted,'center');
+    if(f===75){g.fillStyle=C.accent;g.fillRect(66-w/2,y-3,w,3);poly(g,C.accent,[66+w/2-24,y+24],[66+w/2-26,y+10],[66+w/2-20,y+16],[66+w/2-15,y+8],[66+w/2-10,y+16],[66+w/2-4,y+10],[66+w/2-6,y+24])}if(bandOfFloor(f)&&y>-10)txt(g,bandOfFloor(f),66-w/2+10,y+23,13,on?C['on-accent']:C.muted,'center');
     if(y>-10&&y<G-28)txt(g,(f%N.climb.gate?'':'◆ ')+(dn?'▼ '+-f:f),66,y+23,15,on?C['on-accent']:f<=S.best?C.fg:C.muted,'center',w-6)}g.restore()}
   g.fillStyle=C.bg;g.globalAlpha=.45;g.fillRect(x0,0,W-x0,G);g.globalAlpha=1;hallArt(g,x0,W,G,floor);
   if(HC[H]){g.save();g.beginPath();g.rect(x0,0,W-x0,G);g.clip();g.globalAlpha=.3;g.fillStyle=HC[H];g.fillRect(x0,0,W-x0,G);g.restore()}
@@ -1550,18 +1623,18 @@ function paintFamily(g){const a=sel(),L=LAY.small,W=LAY.W,H=LAY.H;if(!a){txt(g,'
   if(!root.p.length)txt(g,'Caught wild. Its story starts here.',colX[1]-bw,H/2+5,L?13:15,C.muted,'left',W-colX[1]+bw-6)}
 const rowsOf=()=>{const L=LAY.small,n=S.statues.length,cols=L?n<5?4:6:n<6?5:9,rows=Math.max(1,Math.ceil(n/cols)),t0=L?30:56,cw=LAY.W/cols,ch=Math.min(cw*1.3+30,(LAY.H-t0-4)/rows);return [cols,rows,L?t0:Math.max(t0,(LAY.H-ch*rows)*.4),cw,ch]};
 function paintFounders(g){const keep={...C},L=LAY.small,W=LAY.W,H=LAY.H,[cols,rows,top,cw,ch]=rowsOf(),sc=Math.max(.15,Math.min((cw-8)/150,(ch-56)/104));
-  for(const k of ['cinder','moss','gale','bog','spark','thorn','dawn','accent','good'])C[k]=C.stone;C.fg=C.border;
+  for(const k of [...KC,'accent','good'])C[k]=C.stone;C.fg=C.border;
   const n=S.statues.length;for(let i=0;i<cols*rows;i++){const x=i%cols*cw+cw/2,y0=top+(i/cols|0)*ch,o=S.statues[i],y=y0+ch-44;g.fillStyle=keep.card;g.fillRect(x-cw/2+3,y0,cw-6,ch-6);g.fillStyle=keep['border-strong'];g.fillRect(x-cw/2+7,y,cw-14,6);
     if(o){beast(g,x-3,y,sc,o.h,o.b,false,o.c);txt(g,o.n+' '+'I'.repeat(o.r),x,y0+15,12,keep.muted,'center',cw-10);wrap(g,TR[o.t].name,x,y+25,cw-8,12,keep.fg,30)}}
-  C=keep;txt(g,S.choose.length?`Dynasty ${S.dyn} is about to begin`:'The founders',L?8:20,L?20:34,L?15:20,C.fg,'left',L?230:400);txt(g,`${n} of ${Object.keys(TR).length-(S.egg?0:1)} heirlooms${L?'':` · highest floor ever ${S.bestEver}`}`,W-(L?8:20),L?20:34,L?13:14,C.muted,'right',L?145:340)}
+  C=keep;txt(g,S.choose.length?`Dynasty ${S.dyn} is about to begin`:'The founders',L?8:20,L?20:34,L?15:20,C.fg,'left',L?230:400);txt(g,`${n} of ${Object.keys(TR).filter(k=>TR[k].kin?S.met.some(q=>KIND[q].trait===k):k!=='dawn'||S.egg).length} heirlooms${L?'':` · highest floor ever ${S.bestEver}`}`,W-(L?8:20),L?20:34,L?13:14,C.muted,'right',L?145:340)}
 function paintColossus(g){const keep={...C},w=S.col,on=Object.values(S.limb).reduce((n,v)=>n+(v>0),0),L=LAY.small,W=LAY.W,H=LAY.H;
   g.fillStyle=C.panel;g.fillRect(0,0,W,H);for(let i=0;i<W/92+1;i++){g.fillStyle=C.card;g.fillRect(i*92-10,H-70-(i*37%70),70,H)}
-  if(on<7)for(const k of ['cinder','moss','gale','bog','spark','thorn','dawn','accent','good'])if(k!==w.h||on<5)if(k!==w.b||on<3)C[k]=C.stone; // it gains colour as limbs wake
+  if(on<7)for(const k of [...KC,'accent','good'])if(k!==w.h||on<5)if(k!==w.b||on<3)C[k]=C.stone; // it gains colour as limbs wake
   beast(g,W*.49,H-45+Math.sin(performance.now()/1400)*(FW.reducedMotion()?0:4),Math.min(L?2.2:5,(H-90)/(L?120:114)),w.h,w.b,false,w.c);C=keep;
   txt(g,'The Colossus',L?8:20,L?24:40,L?17:22);txt(g,`${S.era>1?`Era ${S.era} · `:''}Age ${S.age} · ${on} of 7 limbs awake${S.nat.length?' · '+S.nat.map(k=>NATURE[k].name).join(', '):''}`,L?8:20,L?58:78,W-(L?100:170),14,C.muted,L?50:60,'left');
   Object.keys(N.limb).forEach((k,i)=>txt(g,N.limb[k].name+(S.limb[k]>1?' '+S.limb[k]:''),W-(L?8:20),(L?22:40)+i*(L?18:22),L?13:15,S.limb[k]?C.accent:C['border-strong'],'right'))}
 
-function titan(g,x,y,sc,k){if(k==='mirror'){const o=mirror(),keep={...C};for(const q of ['cinder','gale','spark','accent'])C[q]=C.info;for(const q of ['moss','bog','thorn','dawn','good'])C[q]=C.stone;C.stone2=C['border-strong'];g.globalAlpha=.25;blob(g,x,y-55*sc,80*sc,62*sc,C.info);g.globalAlpha=1;g.save();g.translate(x,0);g.scale(-1,1);beast(g,0,y,sc*1.05,o.h,o.b,false,o.c);g.restore();C=keep;return}g.save();g.translate(x,y);g.scale(sc,sc);const s=C.stone,d=C.stone2,e=C.bad,t=performance.now()/900,w=FW.reducedMotion()?0:Math.sin(t)*3;
+function titan(g,x,y,sc,k){if(k==='mirror'){const o=mirror(),keep={...C};for(const q of ['cinder','gale','spark','accent'])C[q]=C.info;for(const q of ['moss','bog','thorn','dawn','tide','ore','good'])C[q]=C.stone;for(const q of ['stilt','mist','ribbon'])C[q]=C.info;C.stone2=C['border-strong'];g.globalAlpha=.25;blob(g,x,y-55*sc,80*sc,62*sc,C.info);g.globalAlpha=1;g.save();g.translate(x,0);g.scale(-1,1);beast(g,0,y,sc*1.05,o.h,o.b,false,o.c);g.restore();C=keep;return}g.save();g.translate(x,y);g.scale(sc,sc);const s=C.stone,d=C.stone2,e=C.bad,t=performance.now()/900,w=FW.reducedMotion()?0:Math.sin(t)*3;
   if(k==='bell'){poly(g,d,[-52,0],[-40,-60],[-22,-96],[22,-96],[40,-60],[52,0]);blob(g,0,0,54,9,s);blob(g,w*2,-6,9,12,C.info);blob(g,-14,-56,7,7,e);blob(g,14,-56,7,7,e)}
   if(k==='moth'){poly(g,d,[0,-50],[-64,-106-w],[-70,-54],[-30,-20]);poly(g,d,[0,-50],[64,-106-w],[70,-54],[30,-20]);blob(g,-46,-74,9,9,C.accent);blob(g,46,-74,9,9,C.accent);blob(g,0,-46,13,34,s);blob(g,-5,-70,4,4,e);blob(g,6,-70,4,4,e)}
   if(k==='king'){poly(g,d,[-60,0],[-48,-46],[48,-46],[60,0]);blob(g,0,-58,34,30,s);poly(g,C.accent,[-30,-78],[-34,-108],[-14,-90],[0,-114],[14,-90],[34,-108],[30,-78]);blob(g,-12,-58,6,6,e);blob(g,12,-58,6,6,e);poly(g,C.moss,[-60,0],[-40,-22],[-20,0]);poly(g,C.moss,[24,0],[44,-26],[60,0])}
@@ -1576,7 +1649,7 @@ const HOWTO=[
   ['Train','Press one of the four drills at the bottom. Each one raises a stat and uses up 2 weeks of the monster’s life. While it runs, a white marker crosses the bar under the spire. '+(TOUCH?'Tap as it crosses':'Press Space or tap as it crosses')+' the bright band for a bigger gain. Doing nothing still works.'],
   ['Climb','Send a monster up. It fights one keeper per floor, and every new floor pays crests, which buy upgrades. Coming home early costs nothing. Being beaten costs 2 weeks, never the monster.'],
   ['Fight','Every move works at one distance only. Step in, back off or shove to fight where your monster is strong and the foe is weak. ! marks where its next blow lands: be somewhere else, then hit back. Auto fights when you don’t.'],
-  ['Cups','Every year has a tier cup and a house cup. Enter, or skip and train: a cup takes weeks and leaves a monster tired. Tier cups lead from E to S, and children keep the tier. Then the champion waits. The first 60 floors show how strong each tier is.'],
+  ['Cups','Every year has a tier cup and a house cup. Enter, or skip and train: a cup takes weeks and leaves a monster tired. Tier cups lead from E to S, and children keep the tier. Then the champion waits. The first 75 floors show how strong each tier is.'],
   ['Fuse','When two monsters are grown, at week 40, fuse them. The child starts young, with part of their stats and traits you pick, and gets further than they did. That is the heart of the game.'],
   ['Take your time','Monsters age only when they work, never while you read or think. Nothing attacks until you send someone up. A choice waits until you want it.'],
   ['Later','From floor 40 you can end a dynasty. You start again with something lasting: a trait every later dynasty can have, and points for permanent upgrades.'],
