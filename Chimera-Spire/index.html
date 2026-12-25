@@ -255,7 +255,7 @@ const N={
   },
   up:{ // cost = base * grow^owned
     qual:{name:'Better drills', base:12, grow:1.42,max:999,per:.12,tip:'+12% to every drill gain'},
-    hand:{name:'Auto-drill',    base:15, grow:2.1, max:6,  tip:'one more pen trains itself'},
+    hand:{name:'Auto-drill',    base:15, grow:2.1, max:6,  tip:'one more pen trains itself, with a good hit every time'},
     pace:{name:'Faster drills', base:25, grow:1.75,max:8,  per:.88,tip:'drills take 12% less time'},
     pen: {name:'New pen',       base:40, grow:2.6, max:3,  tip:'room for one more monster'},
     auto:{name:'Auto-climb',    base:60, grow:1,   max:1,  tip:'trained monsters enter the spire themselves'},
@@ -1020,7 +1020,7 @@ function aid(k){const s=SIDE[S.path];if(!s||s[0]!==k||S.aided||S.houses[k].mood<
 /* ===================== GAME ===================== */
 const D={};
 const GAME={
-  id:'chimera-spire',name:'Chimera Spire',version:'v0.21',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:14,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
+  id:'chimera-spire',name:'Chimera Spire',version:'v0.22',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:14,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
   sound:{get:()=>FW.prefs.sound!==false,set:on=>{FW.prefs.sound=on;keepPrefs();if(on){wakeSound();snd('good')}}},
   howto:()=>HOWTO,get howtoFirst(){return HOWFIRST},toastDrop:()=>S.choose.length?Math.round((([c,n,t,w,h])=>Math.min(t+n*h+4,LAY.H-44))(rowsOf())*LAY.s):LAY.sheet?0:Math.round((S.view!=='spire'?40:LAY.small&&pending().length?100:S.climb?LAY.small||DR&&DR.cur?84:70:RES&&RES.t&&performance.now()-RES.at<4000?92:LAY.small||DR&&DR.cur?58:36)*LAY.s),
   layout:{areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
@@ -1118,7 +1118,8 @@ const GAME={
     for(const k in bump)bump[k]=Math.max(0,bump[k]-dt);
     const secs=drillSecs();
     for(const m of S.mons){const d=m.drill;
-      if(d){if((d.t+=dt)>=secs){m.drill=null;finishDrill(m,d.k,d.hit||1,d.free);if(m.q)startDrill(m,m.q)}}
+      if(d){d.t+=dt;if(!d.hit&&autoPen(m)&&d.t/secs>=Math.min(1,d.z+N.drill.near)){d.how='Auto';d.hit=N.drill.good} // an auto-drill pen hits the band itself, after your own chance at a perfect
+        if(d.t>=secs){m.drill=null;finishDrill(m,d.k,d.hit||1,d.free);if(m.q)startDrill(m,m.q)}}
       else if(!climbing(m)&&autoPen(m)){if(!trained(m))startDrill(m,planStat(m));else if(S.up.auto&&!tri('hush')&&!S.climb&&(way('still')?m.id===S.hero:!m.climbed))startClimb(m)}}
     if(S.climb)stepClimb(early()&&S.climbs<2?dt*N.calm.climb:dt);
     for(const v of GAME.telemetry.splits)if(S.best>=v)FW.telemetry.split('Floor '+v);
@@ -1352,7 +1353,7 @@ function paintDrill(g){const m=sel(),d=m&&m.drill,fam=S.view==='family',L=LAY.sm
   if(!fam&&LAY.dr<.9)return;if(fam){g.fillStyle=C.bg;g.fillRect(0,y-8,LAY.W,40)}
   g.fillStyle=C.border;g.fillRect(x,y,w,24);g.globalAlpha=.4;g.fillStyle=C.info;g.fillRect(x+w*(d.z-D.near),y,w*D.near*2,24);g.globalAlpha=1;g.fillStyle=C.accent;g.fillRect(x+w*(d.z-D.zone),y,w*D.zone*2,24);g.strokeStyle=C.fg;g.lineWidth=1.5;g.strokeRect(x+w*(d.z-D.zone),y,w*D.zone*2,24);
   txt(g,`${SN[d.k]}${S.streak>1?`, ${S.streak} in a row`:''}`,x+7,y+17,13,C.fg);
-  if(d.hit){const t=(d.how==='Perfect'?'★ ':d.how==='Miss'?'✕ ':'✓ ')+d.how+(d.free?', no weeks':'');g.font='600 14px system-ui,sans-serif';const q=g.measureText(t).width/2+6,X=Math.max(x+q,Math.min(x+w-q,x+w*d.z));g.fillStyle=C.bg;g.fillRect(X-q,y+2,q*2,20);txt(g,t,X,y+17,14,d.how==='Miss'?C.bad:C.fg,'center')}
+  if(d.hit){const t=(d.how==='Perfect'?'★ ':d.how==='Miss'?'✕ ':'✓ ')+d.how+`, +${(drillGain(m,d.k)*d.hit).toFixed(1)}`+(d.free?', no weeks':'');g.font='600 14px system-ui,sans-serif';const q=g.measureText(t).width/2+6,X=Math.max(x+q,Math.min(x+w-q,x+w*d.z));g.fillStyle=C.bg;g.fillRect(X-q,y+2,q*2,20);txt(g,t,X,y+17,14,d.how==='Miss'?C.bad:C.fg,'center')}
   g.fillStyle=C.fg;g.fillRect(x+w*p-2,y-3,4,30)}
 function paintFamily(g){const a=sel(),L=LAY.small,W=LAY.W,H=LAY.H;if(!a){txt(g,'No monster yet',W/2,H/2,18,C.muted,'center');return}
   const b=mate(),e=mate2(),pv=b?preview(a,b,e):null,root=b?{n:'Child',h:pv.h,b:pv.b,c:pv.c,g:pv.g,p:e?[a.id,b.id,e.id]:[a.id,b.id]}:S.kin[a.id],dup=new Set(b?pv.kin:[]);
