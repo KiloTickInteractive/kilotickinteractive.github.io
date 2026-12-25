@@ -1,5 +1,100 @@
 <!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiloTick Interactive</title></head>
-<body><h1>KiloTick Interactive</h1></body>
+<html lang="en" data-cb="none">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KiloTick Interactive</title>
+<meta name="description" content="Browser games by KiloTick Interactive. Free to play, no account.">
+<style>
+/* KiloTick Dark, and the colour modes of the games (framework/game-template.html) */
+:root{--bg:#0a0f1c;--panel:#0f1626;--card:#111827;--hover:#162035;--border:#1e293b;--border-strong:#334155;--fg:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--on-accent:#0b0f19;--good:#22c55e;color-scheme:dark}
+[data-cb="protan"],[data-cb="deutan"]{--good:#3392d8}
+[data-cb="tritan"]{--good:#009e73}
+[data-cb="mono"]{filter:grayscale(1)}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:1180px;margin:0 auto;padding:0 24px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:28px;padding-bottom:20px}
+h1{margin:0 auto 0 0;font-size:1.6rem;line-height:1.2;font-weight:700}
+.set{display:flex;gap:8px}
+.set button,.set select{min-height:40px;padding:0 12px;font:inherit;font-size:.9rem;color:var(--fg);background:var(--card);border:1px solid var(--border-strong);border-radius:8px;cursor:pointer}
+.set button:hover,.set select:hover{background:var(--hover)}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:48px}
+article{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+article:hover{border-color:var(--border-strong);background:var(--hover)}
+.pic{position:relative;aspect-ratio:16/9;background:var(--panel)}
+.pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.txt{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:14px 16px 16px}
+h2{margin:0;font-size:1.15rem;line-height:1.3}
+p{margin:0;color:var(--muted);font-size:.95rem;grid-column:1}
+.go{grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.go::after{content:"";position:absolute;inset:0} /* the whole card opens the game */
+.go.on{background:transparent;border-color:var(--good);color:var(--fg)}
+article:focus-within{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (max-width:760px){header,main{padding-left:14px;padding-right:14px}header{padding-top:18px;padding-bottom:14px}h1{font-size:1.35rem;width:100%}main{grid-template-columns:minmax(0,1fr);gap:16px}.txt{padding:12px 14px 14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KiloTick Interactive</h1>
+  <div class="set">
+    <button id="move" type="button">Stop pictures</button>
+    <select id="cb" aria-label="Colors">
+      <option value="none">Standard colors</option><option value="deutan">Deuteranopia</option><option value="protan">Protanopia</option><option value="tritan">Tritanopia</option><option value="mono">Grayscale</option>
+    </select>
+  </div>
+</header>
+<main id="games"></main>
+<noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
+<script>
+/* Add a game: one line here, plus pictures/<folder>.mp4 and pictures/<folder>.jpg.
+   dir = its folder on the site, id = the id in its GAME (its saves are stored under that name) */
+const GAMES=[
+ {dir:'Apex-Evo',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
+ {dir:'Bastion-Breach',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Dungeon-Lair',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
+ {dir:'Seven-Branched-Blade',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
+ {dir:'Path-Carver',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.'},
+ {dir:'Chimera-Spire',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Einherjars-Seal',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
+ {dir:'Aether-Sovereign',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
+ {dir:'Deception-Grid',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Altered-Spirit',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+];
+const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+// a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read, never written
+const started=g=>!!get(g.id+':howto')&&[1,2,3,4,5,6].some(n=>get(g.id+':slot'+n));
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),moveB=document.getElementById('move'),cbS=document.getElementById('cb');
+let stopped=get('library:stop'),seen=new Set();if(stopped===null)stopped=calm.matches?'1':'0';
+
+for(const g of GAMES){
+  const a=el('article'),pic=el('div','pic'),img=el('img'),txt=el('div','txt'),go=g.go=el('a','go');
+  img.loading='lazy';img.decoding='async';img.alt='';img.src='pictures/'+g.dir+'.jpg';pic.append(img);
+  go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));a.append(pic,txt);pic.g=g;g.pic=pic;
+  document.getElementById('games').append(a);
+}
+// a moving picture is only fetched when its card is in view, and only plays there
+function run(g,on){
+  if(on&&stopped!=='1'){if(!g.v){const v=g.v=el('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.poster=g.pic.firstChild.src;v.src='pictures/'+g.dir+'.mp4';v.onerror=()=>{v.remove();g.v=null};g.pic.append(v)}
+    const p=g.v.play();if(p)p.catch(()=>{})}
+  else if(g.v)g.v.pause();
+}
+const eye=new IntersectionObserver(l=>l.forEach(e=>{const g=e.target.g;e.isIntersecting?seen.add(g):seen.delete(g);run(g,e.isIntersecting)}),{threshold:.25});
+GAMES.forEach(g=>eye.observe(g.pic));
+function show(){
+  for(const g of GAMES){const on=started(g);g.go.textContent=on?'Continue':'Play';g.go.classList.toggle('on',on);g.go.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name)}
+  moveB.textContent=stopped==='1'?'Move pictures':'Stop pictures';for(const g of GAMES)run(g,seen.has(g));
+}
+moveB.onclick=()=>{stopped=stopped==='1'?'0':'1';put('library:stop',stopped);show()};
+// colour mode: the one chosen here, or else the one already chosen in a game
+let cb=get('library:cb');if(!cb)for(const g of GAMES){try{const p=JSON.parse(get(g.id+':prefs')||'{}');if(p.cb&&p.cb!=='none'){cb=p.cb;break}}catch(e){}}
+cbS.value=cb||'none';if(!cbS.value)cbS.value='none';document.documentElement.dataset.cb=cbS.value;
+cbS.onchange=()=>{document.documentElement.dataset.cb=cbS.value;put('library:cb',cbS.value)};
+addEventListener('pageshow',show);addEventListener('storage',show);show();
+</script>
+</body>
 </html>
