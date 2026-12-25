@@ -645,7 +645,7 @@ const RANKS=[[100,'Legendary'],[50,'Infernal'],[25,'Wicked'],[10,'Cruel'],[5,'Ne
 const count=o=>Object.values(o||{}).filter(Boolean).length;
 
 const GAME={
-  id:'deception-grid',name:'Deception Grid',version:'v0.18',gameFirst:true,saveTag:'DGRID1',saveVersion:6,slots:3,
+  id:'deception-grid',name:'Deception Grid',version:'v0.19',gameFirst:true,saveTag:'DGRID1',saveVersion:6,slots:3,
   get offlineCapSec(){return 3600*(TUNE.offline.hours+(typeof S!=='undefined'&&S&&S.tree?(S.tree.ledger||0)*2:0))},
   layout:{
     areas:'"hud tabs" "main main" "bar bar"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
@@ -1374,7 +1374,9 @@ function bindRoom(cv){
       if(i>=0&&R.cd[i]<=0)fire(i);else R.walk={x:q.x,y:q.y,held:true};return}
     let best=null,bd=1e9;for(const o of things()){const d=Math.hypot((o.hx??o.p.x)-q.x,(o.hy??o.p.y)-q.y),v=d-(o.k==='t'?0:14);if(d<o.r&&v<bd){bd=v;best=o}}
     if(best)R.drag={o:best,sx:q.x,sy:q.y,ox:best.p.x-q.x,oy:best.p.y-q.y,moved:false}});
+  cv.addEventListener('pointerleave',()=>{R.hov=-1});
   cv.addEventListener('pointermove',e=>{const q=toWorld(FW.toLogical(cv,e));
+    if(e.pointerType==='mouse')R.hov=S.pegs.findIndex((id,k)=>{if(!id||k>=slots())return false;const p=spot(id),w=TRAPS[id].lane,d=w?DIRS[p.dir]:[0,0];return Math.hypot(p.x+d[0]*14-q.x,p.y+d[1]*14-q.y)<(w?26:20)});
     if(R.walk&&R.walk.held){R.walk.x=q.x;R.walk.y=q.y}
     const d=R.drag;if(!d||(!d.moved&&Math.hypot(q.x-d.sx,q.y-d.sy)<6))return;d.moved=true;const wall=d.o.k==='t'&&TRAPS[d.o.id].lane;place(d.o,q.x+(wall?0:d.ox),q.y+(wall?0:d.oy))});
   const up=()=>{if(R.walk)R.walk.held=false;const d=R.drag;R.drag=null;if(d){if(!d.moved&&d.o.k==='t'&&TRAPS[d.o.id].turn){const p=own('t',d.o.id);p.dir=(p.dir+1)%4}FW.save()}};
@@ -1615,6 +1617,8 @@ function drawRoom(g){
   for(const o of OB){if(o[4]){stand(g,o[0],o[1],()=>drawProp(g,o));continue}g.beginPath();g.arc(o[0],o[1],o[2],0,TAU);if(o[3]){g.fillStyle='#050308';g.fill();g.strokeStyle='#6b7280';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff18';g.lineWidth=2;g.beginPath();g.arc(o[0],o[1]+4,o[2]*.7,0,TAU);g.stroke()}else{g.fillStyle='#57534e';g.fill();g.strokeStyle='#a8a29e';g.lineWidth=3;g.stroke();g.fillStyle='#78716c';g.beginPath();g.arc(o[0]-3,o[1]-4,o[2]*.6,0,TAU);g.fill();const cr=S.house==='cellar'&&R.pil?R.pil[OB.indexOf(o)]||0:0;g.strokeStyle='#1c1917';g.lineWidth=2;for(let k=0;k<cr;k++){g.beginPath();g.moveTo(o[0]-12+k*12,o[1]-14);g.lineTo(o[0]-4+k*8,o[1]);g.lineTo(o[0]-10+k*14,o[1]+13);g.stroke()}}}
   for(const q of R.pools){g.globalAlpha=Math.min(.8,q.t);g.fillStyle=q.fire>0?'#ea580c':'#0c0a09';g.beginPath();g.arc(q.x,q.y,q.r,0,TAU);g.fill();g.fillStyle=q.fire>0?'#fbbf24':'#44403c';g.beginPath();g.arc(q.x-q.r*.25,q.y-q.r*.2,q.r*(q.fire>0?.45+.08*Math.sin(R.clock*20):.3),0,TAU);g.fill();g.globalAlpha=1}
   const on=S.pegs.slice(0,slots());
+  g.save();g.beginPath();g.rect(r.x0,r.y0,W,Hh);g.clip();ENDS=[];on.forEach((id,i)=>{if(id)drawReach(g,i,id,css(TRAPS[id].col))});g.restore();
+  for(const [x,y,n,c,a] of ENDS){g.globalAlpha=a;g.fillStyle='#0b0910';g.beginPath();g.arc(x,y,9,0,TAU);g.fill();label(g,n,x+(TALL?4:0),y+(TALL?0:4),12,c)}g.globalAlpha=1;
   on.forEach((id,i)=>{if(id)drawTrap(g,i,id,css(TRAPS[id].col))});
   if(!S.legacies&&!S.pacts&&S.best<=3&&!R.arrange&&R.rest<=0)on.forEach((id,i)=>{if(!id||R.cd[i]>0||!reach(i))return;const p=spot(id),w=TRAPS[id].lane?DIRS[p.dir]:[0,0];const u=(TALL?w[0]:w[1])?[0,0]:upv(46);R.coach={x:p.x+w[0]*34+u[0],y:p.y+w[1]*34+u[1],t:R.clock,i}});
   if(trick('walls')&&!R.arrange){const i=nextTurn(),id=S.pegs[i<0?on.findIndex(Boolean):i];if(id){const p=spot(id),w=TRAPS[id].lane?DIRS[p.dir]:[0,0];g.strokeStyle='#fde68a';g.lineWidth=3;ring(g,p.x+w[0]*20,p.y+w[1]*20,16+Math.sin(R.clock*6)*3)}}
@@ -1660,6 +1664,21 @@ function label(g,t,x,y,s,col,al='center'){t=String(t);if(!t)return y;s=fitS(s);g
 function para(g,t,x,y,s,col,max=700){const z=fitS(s);g.font=`700 ${z}px system-ui,sans-serif`;const out=[];let l='';for(const w of String(t).split(' ')){const q=l?l+' '+w:w;if(l&&g.measureText(q).width>max){out.push(l);l=w}else l=q}if(l)out.push(l);for(const q of out){label(g,q,x,y,s,col);y+=z*1.28}return y}
 const ring=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()},dash=(g,a)=>g.setLineDash(a||[]);
 function arrow(g,d,at){const [dx,dy]=DIRS[d];g.beginPath();g.moveTo(dx*(at-14)-dy*9,dy*(at-14)+dx*9);g.lineTo(dx*at,dy*at);g.lineTo(dx*(at-14)+dy*9,dy*(at-14)-dx*9);g.stroke()}
+/* the ground a trap covers, true to what it hits. Quiet while nobody stands in it, bright when a shot would land, when the mouse is on the trap, or while arranging. The far end of a lane carries the trap's number */
+const hot=(i,id)=>R.hov===i||!!(R.drag&&R.drag.o.k==='t'&&R.drag.o.id===id);
+let ENDS=[];
+function drawReach(g,i,id,col){
+  const p=spot(id),s=shapeOf(id),ready=R.cd[i]<=0&&!(R.seal[i]>0)&&!(X.two&&i>1),on=hot(i,id),lit=on||(ready&&!R.arrange&&reach(i)>0),k=(on||ready?1:.4)*(R.hov!=null&&R.hov>=0&&!on?.5:1);
+  const fill=(on?.3:lit?.24:R.arrange?.13:.08)*k,edge=(lit?.95:R.arrange?.7:.42)*k,show=(path,far)=>{g.globalAlpha=fill*(far||1);g.fillStyle=col;g.beginPath();path();g.fill();g.globalAlpha=edge*(far||1);g.lineWidth=lit?3:1.5;g.stroke()};
+  const h=H().r,wall=[h.x1-p.x,h.y1-p.y,p.x-h.x0,p.y-h.y0],[ux,uy]=DIRS[p.dir],tag=far=>ENDS.push([p.x+ux*far,p.y+uy*far,i+1,col,Math.max(.6,edge)*k]);
+  g.save();g.strokeStyle=col;g.translate(p.x,p.y);g.rotate(p.dir*Math.PI/2);
+  if(s.box)show(()=>g.rect(-s.box-4,-s.box-4,s.box*2+8,s.box*2+8));
+  else if(s.bar){show(()=>g.rect(-s.bar[0],-s.bar[1],s.bar[0]*2,s.bar[1]*2));g.lineWidth=lit?6:4;g.beginPath();for(const q of [-1,1]){g.moveTo(q*s.bar[0],-s.bar[1]);g.lineTo(q*s.bar[0],s.bar[1])}g.stroke()}
+  else if(s.lane){const w=s.lane[0],far=Math.min(s.lane[1],wall[p.dir]-2);show(()=>g.rect(0,-w,far,w*2));g.lineWidth=lit?6:4;g.beginPath();g.moveTo(far,-w);g.lineTo(far,w);g.stroke();if(far>90)tag(far-15)} // the thick line is where it ends
+  else{if(id==='boulder'){const T=TRAPS.boulder,B=modOn(id,2),w=T.rollR*(B?1.5:1);for(const q of modOn(id,1)?[1,-1]:[1]){const l=Math.min(T.rollSpeed*T.roll*(B?1.4:1),wall[q>0?p.dir:(p.dir+2)%4]-2);if(q>0&&l>90)tag(l-15);show(()=>g.rect(q<0?-l:0,-w,l,w*2),.75);g.lineWidth=lit?6:4;g.beginPath();g.moveTo(q*l,-w);g.lineTo(q*l,w);g.stroke()}}
+    if(id==='bell')show(()=>g.arc(0,0,TRAPS.bell.stun,0,TAU),.6);
+    show(()=>g.arc(0,0,s.circ,0,TAU));}
+  g.restore();g.globalAlpha=1}
 function drawTrap(g,i,id,col){
   const p=spot(id),s=shapeOf(id),ready=R.cd[i]<=0&&!(R.seal[i]>0)&&!(X.two&&i>1),a=clamp(R.anim[i]/.35,0,1),[dx,dy]=DIRS[p.dir],ang=p.dir*Math.PI/2,lit=ready&&!R.arrange&&reach(i)>0;
   g.save();g.translate(p.x,p.y);AT[0]=p.x;AT[1]=p.y;g.lineWidth=lit?3.5:2;g.strokeStyle=col;const dim=ready?1:.45;g.globalAlpha=dim;
@@ -1671,11 +1690,11 @@ function drawTrap(g,i,id,col){
     else if(id==='bellows'){for(let k=-2;k<3;k++){g.beginPath();g.moveTo(-10,k*14);g.lineTo(6-a*12,k*14+6);g.stroke()}}
     else if(id==='slab'){const o=R.fx.find(f=>f.k===id),q=o?o.d:4;g.fillStyle='#57534e';g.fillRect(0,-w,q,w*2);g.strokeRect(0,-w,q,w*2)}
     else{g.fillStyle='#78350f';g.fillRect(-6,-26,10,52);g.fillStyle='#d6d3d1';g.beginPath();g.arc(0,0,6,0,TAU);g.fill()}
-    g.strokeRect(-14,-w,14,w*2);if(!out){g.globalAlpha=(R.arrange?.5:.2)*dim;dash(g,[4,6]);g.strokeRect(0,-w,far,w*2);dash(g)}g.rotate(-ang)}
-  else if(s.bar){dash(g,[6,5]);g.rotate(ang);g.strokeRect(-s.bar[0],-s.bar[1]*.6,s.bar[0]*2,s.bar[1]*1.2);g.rotate(-ang);dash(g);arrow(g,p.dir,s.bar[0]+12)}
+    g.strokeRect(-14,-w,14,w*2);g.rotate(-ang)}
+  else if(s.bar)arrow(g,p.dir,s.bar[0]+12)
   else{const q=s.circ;if(id==='snare'){ring(g,0,0,q*(1-a*.5));g.globalAlpha=.5*dim;ring(g,0,0,q*(.62-a*.3));if(modOn(id,2))arrow(g,p.dir,q+14)}
     else if(id==='oil'){g.globalAlpha=.5*dim;dash(g,[2,7]);ring(g,0,0,q);dash(g);g.fillStyle='#292524';g.globalAlpha=dim;g.fillRect(-9,-12,18,24);g.strokeRect(-9,-12,18,24)}
-    else{dash(g,[6,5]);ring(g,0,0,q);dash(g);if(id==='boulder'){g.globalAlpha=.6*dim;arrow(g,p.dir,q+20)}else if(id==='bell'){g.globalAlpha=.25*dim;ring(g,0,0,TRAPS.bell.stun)}}}
+    else if(id==='boulder'){g.globalAlpha=.6*dim;arrow(g,p.dir,q+20)}}
   g.globalAlpha=1;const lx=s.lane?dx*20:0,ly=s.lane?dy*20:s.box?-s.box+12:s.bar?0:id==='oil'?0:-Math.min(s.circ,46)+2;const pr=10*Math.min(1.7,Math.max(1,LS));g.fillStyle='#0b0910';g.beginPath();g.arc(lx,ly,pr,0,TAU);g.fill();
   if(!ready){g.strokeStyle=R.seal[i]>0?'#fff':col;g.lineWidth=3;g.beginPath();g.arc(lx,ly,pr,-Math.PI/2,-Math.PI/2+TAU*(1-clamp(R.cd[i]/R.cdMax[i],0,1)));g.stroke()}
   {label(g,R.seal[i]>0?'✕':String(i+1),lx+(TALL?4*Math.min(1.7,LS):0),ly+(TALL?0:4*Math.min(1.7,LS)),12,ready?col:'#a8a29e')}
