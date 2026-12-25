@@ -122,7 +122,7 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .pane[data-pane="bar"] .drs i{color:var(--accent)}
 .pane[data-pane="bar"] .prim{flex:0 0 calc(112px*var(--fs));border:2px solid var(--accent)}
 .act{display:flex;gap:5px;flex:0 0 calc(156px*var(--fs))}.act button{flex:1}.act .rdy{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.drs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:1;min-width:0}
+.drs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
 .drs b{max-width:100%;text-align:center}
 .drs .on{border-color:var(--accent);background:var(--hover)}
 .csTabs{display:flex;gap:4px;flex:1}
@@ -190,6 +190,10 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .pane[data-pane="bar"] .fgt .opn{border:3px double var(--good)}.pane[data-pane="bar"] .fgt .opn i{color:var(--fg)}
 .csMoves .csRg{margin:9px 0 0;font-weight:600;color:var(--accent)}.csMoves .csLock{margin:4px 0;color:var(--muted);padding-left:.55em}
 @media(max-width:900px){.fgt{flex:1 0 100%}.pane[data-pane="bar"] .fgt button{min-height:56px}}
+/* the calendar line */
+.pane .cal{min-height:32px;padding:1px 9px;border-color:var(--border);font-size:calc(13px*var(--fs));font-weight:600;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;text-align:left;line-height:1.2}.pane .cal[hidden]{display:none}
+.cal b{font-weight:700}.cal span{color:var(--muted)}.pane .cal.now{border:2px solid var(--accent)}.cal.now span{color:var(--fg)}
+@media(max-width:900px){.pane .cal{padding:1px 6px;font-size:calc(12px*var(--fs));min-height:36px;gap:2px 7px}}
 </style>
 </head>
 <body>
@@ -277,7 +281,7 @@ const N={
   pens:3,
   calm:{drill:1.75,climb:.6,event:17},                // first dynasty only: drill time before the first climb, speed of the first climb, first event floor before any fusion
 };
-const ST=['pow','grd','spd','vit'],SN={pow:'Power',grd:'Guard',spd:'Speed',vit:'Vigour'};
+const ST=['pow','grd','spd','vit'],SN={pow:'Power',grd:'Guard',spd:'Speed',vit:'Vigour',rest:'Rest'};
 // learn = how fast it gains each stat. front/back make the fused name.
 const KIND={
   cinder:{front:'Cinder',back:'cub', learn:{pow:1.35,grd:.85,spd:1,vit:.8},  trait:'kindled'},
@@ -455,6 +459,7 @@ const DEED=[ // one-time goals, paid in echoes
   ['two','Hold 3 blood bonds in one monster',3,()=>[Math.max(0,...S.mons.map(m=>bondsOf(m.tr).length)),3]],['lone','Reach floor 25 with a wild monster',3,()=>[Math.max(0,...S.mons.filter(m=>!m.g).map(m=>m.best)),25]],
   ['m8','Raise 8 different forms',3,()=>[S.forms.length,8]],['o3','Found dynasties under 3 omens',4,()=>[S.omens.length,3]],['f80','Reach floor 80',6,()=>[S.best,80]],
   ['c10','Find 10 blood bonds',6,()=>[S.seen.length,10]],['h6','Leave 6 different heirlooms',6,()=>[S.statues.length,6]],['m16','Raise 16 different forms',8,()=>[S.forms.length,16]],
+  ['tB','Reach tier B',2,()=>[S.topRk,3]],['tS','Win the tier S cup',6,()=>[S.topRk,6]],['ch1','Beat the champion',8,()=>[S.champs,1]],['ch5','Beat five champions',25,()=>[S.champs,5]],
   ['f120','Reach floor 120',10,()=>[S.best,120]],['s10','Land 10 perfect taps in a row',3,()=>[S.streakBest,10]],['v3','Help 3 visitors',2,()=>[S.helped,3]],['v25','Help 25 visitors',10,()=>[S.helped,25]],['rare1','Raise a rare monster',3,()=>[S.mons.some(m=>RARE.some(k=>m.tr[k]))?1:0,1]],['ev10','Settle 10 spire events',4,()=>[S.settled,10]],['ally','Make a house your ally',4,()=>[Math.max(...Object.values(S.houses).map(h=>h.mood)),3]],['feud','Win a cup against a feuding house',5,()=>[S.feuds,1]],['ally4','Be allied with two houses',8,()=>[Object.values(S.houses).filter(h=>h.mood>=3).length,2]],['pact','Swear a pact',2,()=>[S.pact?1:0,1]],['raid','Stop a raid',3,()=>[S.stopped,1]],['ti1','Slay a titan',8,()=>[S.troph.length,1]],['ti6','Slay all six titans',40,()=>[S.troph.length,6]],['se1','Win a seal',20,()=>[S.seals.length,1]],['se6','Win all six seals',80,()=>[S.seals.length,6]],['mi8','Break 8 Reflections',100,()=>[S.mirrors,8]],['cup1','Win a cup',2,()=>[S.cup,1]],['cup6','Win 6 cups in one dynasty',8,()=>[S.cup,6]],['t1','Win a trial',5,()=>[Object.keys(S.won).length,1]],['r4','Carry 4 relics at once',4,()=>[S.rel.length,4]],
   ['o8','Found a dynasty under every omen',15,()=>[S.omens.length,8]],['age','Wake the Colossus',10,()=>[S.age-1,1]],['tri','Raise a three-part chimera',6,()=>[S.mons.some(m=>m.c)?1:0,1]],
   ['pa1','Follow a path to a founding',3,()=>[S.paths.length,1]],['three','Found under the Threefold line',25,()=>[S.paths.includes('three')?1:0,1]],['pa3','Found under three paths',10,()=>[S.paths.length,3]],['ob1','Raise a child of old blood',5,()=>[S.bloods.length,1]],['ob4','Raise 4 old bloods',15,()=>[S.bloods.length,4]],['ob7','Raise all 7 old bloods',40,()=>[S.bloods.length,7]],['st1','Make a life in another world',60,()=>[S.stars.length,1]],['st6','Make a life in all six worlds',300,()=>[S.stars.length,6]],['sky','See the sky',300,()=>[S.sky?1:0,1]],['egg','Bring up the egg',60,()=>[S.egg?1:0,1]],['era','Join two Colossi',50,()=>[S.era-1,1]],['nat7','Find all seven natures of the Colossus',200,()=>[S.nat.length,7]],['kn1','Tie a knot',5,()=>[S.mons.some(m=>(m.kn||[]).length)?1:0,1]],['kn3','Carry three knots in one monster',20,()=>[Math.max(0,...S.mons.map(m=>(m.kn||[]).length)),3]],['w6','Read 6 writings on the walls',4,()=>[S.walls.length,6]],
@@ -493,12 +498,12 @@ function newOffers(){const l=wildOffers(),H=S&&S.herd;if(H&&H.left>0)for(let i=0
 function wildOffers(){const tide=S&&S.mons&&om('tide'),y=(tide?2:0)+(S&&S.worlds&&world('empty')?2:0)+(S&&S.won&&S.won.plain?1:0);
   return mix(openKinds()).slice(0,3).map(k=>({k,x:rnd(EXTRA),y:mix(Object.values(WAKE)).slice(0,y),v:Math.random()<N.rare.chance*(S&&S.season==='bloom'?4:1)*(S&&S.troph&&S.troph.includes('moth')?2:1)?rnd(RARE):''}))}
 const HALLS=Object.keys(HALL).slice(1);
-const freshRun=()=>({crest:0,best:0,mons:[],kin:{},next:1,sel:1,hall:[],offers:newOffers(),up:{qual:0,hand:0,pace:0,pen:0,auto:0},
+const freshRun=()=>({crest:0,best:0,wk:0,fair:null,trv:{},cupAt:-1e9,mons:[],kin:{},next:1,sel:1,hall:[],offers:newOffers(),up:{qual:0,hand:0,pace:0,pen:0,auto:0},
   climb:null,mate:0,pick:[],topGen:0,fusions:0,climbs:0,runT:0,halls:mix(HALLS),view:'spire',mate2:0,cup:0,rivals:[],prize:[],event:null,pact:'',lands:mix(Object.keys(HOUSE)),raidT:0,mod:{next:0,foe:1,echo:1,heal:0,gain:0},asks:[{wait:N.visit.first[0]},{wait:N.visit.first[1]}],rel:[],relPick:[],relDue:0,base:0,rally:0,trial:'',omen:'',omen2:'',path:'',hero:0,teach:[],teachDue:0,eaten:0,dive:0,dug:false,aided:false,giant:false});
 function defaults(){const s={...freshRun(),keep:false,stop:'mid',tab:'ranch',
     dyn:1,choose:[],pickO:[],pickT:'',pickR:[],heir:[],echo:0,echoAll:0,perm:Object.fromEntries(Object.keys(N.perm).map(k=>[k,0])),limb:Object.fromEntries(Object.keys(N.limb).map(k=>[k,0])),
     age:1,marrow:0,ageBest:0,echoAge:0,ageDyn:0,col:null,won:{},streak:0,streakBest:0,stewOn:true,trioOn:true,regOn:false,helped:0,settled:0,feuds:0,season:'',seasonPick:[],slain:false,troph:[],laws:[],lawPick:[],seals:[],mirrors:0,mirror:null,lastF:null,stopped:0,houses:Object.fromEntries(Object.keys(HOUSE).map(k=>[k,{w:0,l:0,mood:0,last:'',weak:0}])),regAt:60,ageLog:[],
-    statues:[],omens:[],forms:[],seen:[],walls:[],bloods:[],known:[],paths:[],walker:null,worlds:[],stars:[],worldPick:[],first:null,sky:false,egg:false,digOn:true,era:1,cols:[],nat:[],uniP:0,uniL:[],root:{best:0,amber:0,all:0,down:0,age:0,gifts:[],pick:false,stones:[]},end:'carve',herd:null,gate:null,chron:[],lastPath:'',later:[],holdOn:true,autoF:true,deed:{},want:[],matchOn:true,bestEver:0,firstT:0};
+    statues:[],omens:[],forms:[],seen:[],walls:[],bloods:[],known:[],paths:[],walker:null,worlds:[],stars:[],worldPick:[],first:null,sky:false,egg:false,digOn:true,era:1,cols:[],nat:[],uniP:0,uniL:[],root:{best:0,amber:0,all:0,down:0,age:0,gifts:[],pick:false,stones:[]},end:'carve',herd:null,gate:null,chron:[],lastPath:'',later:[],holdOn:true,autoF:true,cupAuto:false,fairs:0,champs:0,champDyn:0,topRk:0,deed:{},want:[],matchOn:true,bestEver:0,firstT:0};
   wildMon(s,{k:'cinder',x:'keen'});return s}
 const mon=id=>S.mons.find(m=>m.id===id);
 const sel=()=>mon(S.sel)||S.mons[0];
@@ -509,17 +514,17 @@ const maxed=k=>S.up[k]>=N.up[k].max||(k==='pen'&&om('yard'));
 const priceOf=(t,k,n)=>Math.ceil(t[k].base*Math.pow(t[k].grow,n)),limbPrice=k=>priceOf(N.limb,k,S.limb[k]),limbMax=k=>S.limb[k]>=N.limb[k].max;
 const permSum=()=>Object.values(S.perm).reduce((a,b)=>a+b,0);
 const permPrice=k=>world('few')?0:Math.ceil((star('few')?.75:1)*permPrice0(k)),permPrice0=k=>Math.ceil(N.perm[k].base*Math.pow(N.perm[k].grow,S.perm[k])),permMax=k=>S.perm[k]>=N.perm[k].max||(world('few')&&permSum()>=N.world.few);
-let quiet=false;const NEWS={q:[],log:[],until:0,n:0},ROUTINE=/ (came home from|was turned back on|joins the ranch|is born, generation|now coaches|is out of cup)|a choice waits| learned |The spire offers a relic/; // routine news is only written in the Journal
+let quiet=false;const NEWS={q:[],log:[],until:0,n:0},ROUTINE=/ (came home from|was turned back on|joins the ranch|is born, generation|now coaches|is out of |wins the tier)|a choice waits| learned |The spire offers a relic/; // routine news is only written in the Journal
 const say=t=>{if(quiet)return;NEWS.log.unshift(t);NEWS.log.length=Math.min(NEWS.log.length,14);NEWS.n++;if(ROUTINE.test(t)||(/ is at its peak and /.test(t)&&(!early()||S.fusions)))return;NEWS.q.push(t);if(NEWS.q.length>3)NEWS.q.shift()};
 function news(){const now=performance.now();if(!NEWS.q.length||now<NEWS.until||FW.reading())return;NEWS.until=now+16000;FW.toast(NEWS.q.shift(),4200)}
 
 /* ===================== TRAINING ===================== */
 const early=()=>S.dyn<2&&S.age<2&&S.era<2,atWork=()=>!!S.climb||S.mons.some(m=>m.drill); // the very first drills and the first climb run slower, so they can be read
 const drillSecs=()=>N.drill.secs*(early()&&!S.climbs?N.calm.drill:1)*Math.pow(N.up.pace.per,S.up.pace)*(S.won.race?.85:1)*(pact('high')?.8:1);
-const drillGain=(m,k)=>(1+N.era.drill*(S.era-1))*(oldB(m,'blank')?N.old.learn:1)*(S.mons.some(x=>x.x==='home'&&x!==m&&!climbing(x))?N.old.home:1)*N.drill.gain*m.learn[k]*N.learn[stage(m)]*(1+N.up.qual.per*S.up.qual)*(1+.08*rank(m,'keen'))*(1+N.perm.train.per*S.perm.train)*(stage(m)==='peak'&&m.tr.keen&&m.tr.summer?N.combo.prodigy:1)*(om('candle')?1.7:om('yard')?1.15:1)*(1+N.limb.heart.per*S.limb.heart)*(hasR('flute')?1.25:1)*(1+S.mod.gain)*(sea('bloom')?.9:sea('moon')&&!grown(m)?.85:1);
+const drillGain=(m,k)=>(1-CAL.slack*(m.ti||0)/100)*(1+CAL.mark*Math.min(20,S.champs))*(1+N.era.drill*(S.era-1))*(oldB(m,'blank')?N.old.learn:1)*(S.mons.some(x=>x.x==='home'&&x!==m&&!climbing(x))?N.old.home:1)*N.drill.gain*m.learn[k]*N.learn[stage(m)]*(1+N.up.qual.per*S.up.qual)*(1+.08*rank(m,'keen'))*(1+N.perm.train.per*S.perm.train)*(stage(m)==='peak'&&m.tr.keen&&m.tr.summer?N.combo.prodigy:1)*(om('candle')?1.7:om('yard')?1.15:1)*(1+N.limb.heart.per*S.limb.heart)*(hasR('flute')?1.25:1)*(1+S.mod.gain)*(sea('bloom')?.9:sea('moon')&&!grown(m)?.85:1);
 const canDrill=m=>m&&!climbing(m)&&m.age<lifeEnd(m)&&!(way('still')&&grown(m));
-function startDrill(m,k){if(!canDrill(m))return;if(m.drill){m.q=k;return}m.drill={k,t:0,z:.35+Math.random()*.5,hit:0,free:0};m.q=''}
-function finishDrill(m,k,mult,free){const young=!grown(m);m.st[k]+=drillGain(m,k)*mult;m.done[k]++;if(!free)m.age=Math.min(lifeEnd(m),m.age+N.drill.weeks);if(young&&grown(m))wake(m)}
+function startDrill(m,k){if(!canDrill(m))return;if(m.drill){m.q=k;return}m.drill={k,t:0,z:.35+Math.random()*.5,hit:k==='rest'?1:0,free:0};m.q=''}
+function finishDrill(m,k,mult,free){if(k==='rest'){m.ti=Math.max(0,(m.ti||0)-CAL.rest);m.age=Math.min(lifeEnd(m),m.age+1);return}const young=!grown(m);m.st[k]+=drillGain(m,k)*mult;m.done[k]++;if(!free)m.age=Math.min(lifeEnd(m),m.age+N.drill.weeks);if(young&&grown(m))wake(m)}
 function wake(m){ // reaching the peak wakes a trait from its favourite drill
   const k=WAKE[ST.reduce((a,b)=>m.done[b]*m.learn[b]>m.done[a]*m.learn[a]?b:a)],r=rank(m,k);
   if(r>=maxR())return;m.tr[k]=r+1;note(S,m);snd('peak');say(`${m.n} is at its peak and ${r?'improves':'learns'} ${TR[k].name}`)}
@@ -575,12 +580,59 @@ const COUNTER={sand:'step',heat:'breath',mirror:'hide',old:'dusk'};
 function kit(m,f,w=0,cup=0,i=0){ // everything a fight needs, worked out once per floor
   if(!cup)m=fed(m,f);const deep=!cup&&under(f);if(deep)m=shade(m,f);const st=forceAt(m,f),E=cup?rivalSt(cup,i,m):foeFor(m,f).st,H=cup||oldB(m,'blank')?'calm':hallAt(f),n=N.halls,q=N.combo,B=new Set(bondsOf(m.tr)),soft=(COUNTER[H]?Math.max(0,1-rank(m,COUNTER[H])/3):1)*(hasR('salt')?.5:1),grd=E.grd*(hasR('teeth')?.7:1)*(B.has('black')?.5:1),glass=om('glass')?2:1;
   if(H==='sand')st.spd*=1-(1-n.sand)*soft;if(m.c==='cinder')st.pow*=1+N.mane*Math.min(N.maneMax,w);
-  const e=cup?{...rivals()[i],type:0}:foeFor(m,f);return fightKit({st,E,H,B,pa:pace(st.spd,E.spd)/(1+.08*gut(m,'gale')),pb:pace(E.spd,st.spd),out:hit(st.pow,grd)*glass,inn:hit(E.pow,st.grd)*glass,kin:rank(m,'kindled'),slip:rank(m,'slip'),wind:rank(m,'wind'),
+  const e=cup?{...rivalsOf(cup)[i],type:0}:foeFor(m,f);return fightKit({st,E,H,B,pa:pace(st.spd,E.spd)/(1+.08*gut(m,'gale')),pb:pace(E.spd,st.spd),out:hit(st.pow,grd)*glass,inn:hit(E.pow,st.grd)*glass,kin:rank(m,'kindled'),slip:rank(m,'slip'),wind:rank(m,'wind'),
     every:B.has('wildfire')?q.every:1e9,stun:B.has('backdraft')?q.stun:0,wall:B.has('wall')?st.grd*q.wall*glass:0,ghost:B.has('ghost'),red:B.has('berserk')?q.berserk:0,
     heat:H==='heat'?n.heat*soft:0,mirror:H==='mirror'?n.mirror*soft:0,twin:H==='twin',
     ven:rank(m,'venom')*N.venom,leech:B.has('leech')?.5:0,chg:rank(m,'static')?8-rank(m,'static'):0,boom:B.has('thunder'),loose:B.has('loose'),miss:gut(m,'moss')+(m.c==='moss'?2:0)||(hasR('cloak')?1:0),phase:1.6*rank(m,'phase'),shard:(hasR('shard')?.25:0)+.1*gut(m,'thorn'),dim:deep&&hallAt(f)==='pool'&&!m.x?.5:1,ash:oldB(m,'ash'),two:oldB(m,'twin')?N.old.twin:0},m,e,cup,H)}
 function enter(m,f){m=fed(m,f);const st=forceAt(under(f)?shade(m,f):m,f),e=foeFor(m,f),E=hpOf(e.st);return {id:m.id,f,from:f,hp:hpOf(st),max:hpOf(st),e:E*(m.c==='thorn'?1-N.briar:1)*(1-.06*gut(m,'cinder')),emax:E,h:0,v:0,q:0,w:0,a:0,b:0,t:0,n:0,taken:0,wind:0,rest:0,pay:0,twin:0,ash:0,...stand()}}
 const pace=(a,b)=>N.climb.beat/Math.max(.5,Math.min(1.5,2*a/(a+b)));
+/* ===================== THE CALENDAR, CUPS AND TIERS (v0.24) =====================
+   S.wk counts weeks of this dynasty. It moves only while somebody drills, climbs or fights a cup, never by waiting.
+   Once a year each: the tier cup (three bouts, a win lifts the monster one tier) and the house cup (the old cups: a purse, or a rival joins).
+   Cup numbers: 1, 2, 3... are house cups, 101 to 106 the tier cups E to S, 107 the champion. */
+const CAL={year:48,month:4,tier:38,house:14,open:8,gap:45,tire:60,rest:40,ease:3,slack:.6,champ:66,champStep:10,mark:.05};
+const TIERS='EDCBAS',tierName=n=>n>6?'Champion':'Tier '+TIERS[Math.min(5,n)],isTier=n=>n>100;
+const cupName=n=>n===107?'The champion':n>100?`Tier ${TIERS[n-101]} cup`:`House cup ${n}`,boutsIn=n=>n===107?1:3;
+const bandOfFloor=f=>f>0&&f<=60?TIERS[Math.floor((f-1)/10)]:''; // floors 1 to 60 of the spire belong to the tiers, ten each. Nothing is locked
+const CHAMP={n:'Vael the Unbowed',h:'dawn',b:'thorn',c:'cinder',champ:1,x:'',tr:{hide:2,claw:2,midas:1},g:12};
+const CHM=[['Crown fall',0,1.2,'push',2],['Slow waltz',1,1.15,'drain',15],['Six chains',2,1.2,'pull',1],['Falling banners',3,1.2]].map(([n,r,p,f='',q=0])=>({n,r,p,f,q,a:1}));
+const PHASE=[3,0,2,1]; // the champion changes its favourite distance with every quarter of its health
+const favour=(c,k)=>k.champ?PHASE[Math.max(0,Math.min(3,Math.floor((1-c.e/c.emax)*4)))]:k.pref;
+function tierRivals(t){if(t===7)return [CHAMP];if(!S.trv[t]){const open=openKinds();S.trv[t]=[0,1,2].map(()=>{const h=rnd(open),b=rnd(open),tr={[KIND[h].trait]:1+(t>3)};for(const k of mix(COMMON).slice(0,1+(t>2)))tr[k]=1+(t>4);return {n:newName(S),h,b,g:t+1,tr,x:''}})}return S.trv[t]}
+const rivalsOf=cup=>isTier(cup)?tierRivals(cup-100):rivals();
+const date=w=>{const n=Math.floor(w);return {y:Math.floor(n/CAL.year)+1,m:Math.floor(n%CAL.year/CAL.month)+1,w:n%CAL.month+1}};
+function nextCups(n=3){const l=[];for(let y=Math.floor(S.wk/CAL.year);l.length<n+1;y++)for(const k of ['house','tier']){const w=y*CAL.year+CAL[k];if(w>S.wk&&(k==='tier'||houseKnown()))l.push({k,in:Math.ceil(w-S.wk)})}return l.slice(0,n)}
+const houseKnown=()=>S.dyn>1||S.age>1||S.fusions>0||S.cup>0;
+function tick(w){const a=S.wk;S.wk+=w;for(const m of S.mons)if(m.ti&&!m.drill&&!climbing(m))m.ti=Math.max(0,m.ti-CAL.ease*w);
+  if(S.fair&&!S.climb&&(S.fair.left-=w)<=0)S.fair=null;
+  for(const k of ['house','tier'])if(Math.floor((S.wk-CAL[k])/CAL.year)>Math.floor((a-CAL[k])/CAL.year)&&(k==='tier'||houseKnown())){S.fair={k,left:CAL.open,n:++S.fairs,ask:false};if(k==='tier')S.trv={}}}
+const canEnter=m=>!!m&&!climbing(m)&&(!way('still')||m.id===S.hero)&&(!law('old')||stage(m)==='old');
+/* what Auto would make of a cup, played out in advance: 2 should win, 1 close, 0 likely loses */
+const ODDS=new Map(),ODD=['Likely loses','Close','Should win'];
+function odds(m,cup){const key=[S.dyn,m.id,cup,total(m).toFixed(1),Math.floor(m.age),m.eq,S.fairs,S.rivals.length,S.rel.length].join('|');if(ODDS.has(key))return ODDS.get(key);if(ODDS.size>300)ODDS.clear();
+  let hp=1,o=2;for(let i=0;i<boutsIn(cup)&&o===2;i++){const c=bout(m,cup,i),k=kit(m,1,i,cup,i);c.hp=c.max*hp;let r=0;for(let j=0;j<2400&&!r;j++)r=round(c,k,1/20);if(r>0)hp=Math.min(1,c.hp/c.max+(tri('fast')?0:N.cup.heal));else o=i===boutsIn(cup)-1||c.e/c.emax<.35?1:0;if(o===2&&i===boutsIn(cup)-1&&c.hp/c.max<.2)o=1}
+  ODDS.set(key,o);return o}
+/* the tier cup a monster would enter: its next one. Far too strong monsters skip ahead, but stay one cup below what they can win */
+function tierFor(m){let t=(m.rk||0)+1;if(t>6)return S.champDyn===S.dyn&&S.champs?0:107;while(t<5&&odds(m,102+t)===2)t++;return 100+t}
+const cupFor=m=>!S.fair||!canEnter(m)?0:S.fair.k==='tier'?tierFor(m):S.prize.length?0:S.cup+1;
+const entrants=()=>S.fair&&!S.climb?S.mons.map(m=>({m,cup:cupFor(m)})).filter(e=>e.cup).map(e=>({...e,o:odds(e.m,e.cup)})).sort((a,b)=>b.o-a.o||b.cup-a.cup||total(b.m)-total(a.m)):[];
+const fairKey=()=>'c'+S.fair.n+S.fair.k;
+function enterCup(m,cup=cupFor(m)){if(!cup||S.climb||S.choose.length)return false;m.drill=null;m.q='';m.ti=Math.min(100,(m.ti||0)+CAL.tire);S.fair=null;S.climb=bout(m,cup,0);S.view='spire';S.sel=m.id;S.rally=Math.max(S.rally,.5);snd('good');return true}
+function tierWon(c,m){S.climb=null;const t=c.cup-100,p=purse(c.cup);S.crest+=p;m.rk=t;S.topRk=Math.max(S.topRk,t);snd('wake');
+  if(t===7){S.champs++;S.champDyn=S.dyn;S.chron.push({ch:1,n:m.n,h:m.h,b:m.b,k:S.champs,d:S.dyn});if(S.chron.length>16)S.chron.shift();brk(`${m.n} is the champion`,`+${FW.fmt(p)} crests`);if(!quiet)FW.fx.flash();say(`${m.n} beats ${CHAMP.n}. Every drill gives ${CAL.mark*100}% more from now on, for good`);return}
+  brk(`${m.n} rises to ${t===6?'the champion’s door':tierName(t).toLowerCase()}`,`+${FW.fmt(p)} crests`);say(`${m.n} wins the ${cupName(c.cup).toLowerCase()}`)}
+const cupsAuto=()=>S.cupAuto||!pick1();
+function autoCup(){const e=entrants().find(e=>e.o===2&&(S.fair.k==='tier'||cupFloor(e.cup)>S.best*.5));if(e)enterCup(e.m,e.cup);else S.fair=null}
+let LASTIN=0;
+function cupStop(){ // one natural stop when the tier cup opens and somebody has a chance, until this dynasty has beaten its champion
+  const f=S.fair;if(S.champs&&S.champDyn===S.dyn)return false;if(!f||f.ask||f.k!=='tier'||S.climb||S.choose.length||!STOP||!S.holdOn||quiet||held()||!S.climbs)return false;f.ask=true;if(S.runT-S.cupAt<CAL.gap&&S.runT>=S.cupAt||performance.now()-LASTIN>180000)return false;const e=entrants();if(!e.length||e[0].o<1)return false;S.cupAt=S.runT;STOP.open([fairKey()]);return held()}
+function cupCard(){const e=entrants().slice(0,3);if(!e.length)return null;const nx=nextCups(4).find(x=>x.k===S.fair.k);
+  return {t:S.fair.k==='tier'?e.length===1||e.every(x=>x.cup===e[0].cup)?`${cupName(e[0].cup)}${e[0].cup===107?' waits':''}`:'Tier cups':cupName(S.cup+1),note:'It comes home tired',cards:[...e.map(({m,cup,o})=>({n:`Enter ${m.n}`,tag:ODD[o],d:`${S.fair.k==='tier'?tierName(cup-101)+'. ':''}${FW.fmt(purse(cup))} crests${m.ti>9?', still tired':''}`,more:`${boutsIn(cup)===1?'One hard fight. It changes its favourite distance as it weakens':`Three bouts, about as strong as floor ${cupFloor(cup)}`}. ${N.cup.weeks} weeks a bout. ${isTier(cup)?'A win lifts it one tier.':'Win a rival or the purse.'}`,run:()=>enterCup(m,cup)})),{n:'Skip and train',d:`Next one in ${nx?nx.in:CAL.year} weeks`,run:()=>{S.fair=null}}]}}
+function uiCups(T,hide,en,m){const phone=innerWidth<=900,d=date(S.wk),l=nextCups(phone?1:2),f=S.fair,show=S.climbs>0||S.dyn>1||S.age>1;hide(D.cal,!show||S.choose.length>0);
+  const nm=k=>k==='house'?'House cup':m?(m.rk||0)>=6?S.champDyn===S.dyn&&S.champs?'Tier cup':'Champion':`Tier ${TIERS[m.rk||0]} cup`:'Tier cup',open=!!f&&!S.climb;
+  T(D.calT,phone?`Y${d.y} M${d.m} W${d.w}`:`Year ${d.y}, month ${d.m}, week ${d.w}`);T(D.calC,[...(f?[`${nm(f.k)} now`]:[]),...l.map(x=>`${nm(x.k)} in ${x.in} wk`)].join(' · '));D.cal.classList.toggle('now',open);
+  const cup=m&&f?cupFor(m):0;T(D.cupT,cup?`Enter the ${cupName(cup).toLowerCase().replace('the ','').replace(/tier ./,x=>x.toUpperCase().replace('TIER','tier'))}`:f&&f.k==='house'&&S.prize.length?'Choose your last prize first':'No cup for it right now');T(D.cupS,cup?`${ODD[odds(m,cup)]}. ${cup===107?'One hard fight':'Three bouts'}, ${FW.fmt(purse(cup))} crests`:nextCups(2).map(x=>`${nm(x.k)} in ${x.in} weeks`).join(', '));en(D.cupB,!!cup&&!S.climb);
+  T(D.rank,m?`${(m.rk||0)>5?m.rk>6?'Champion':'Tier S, won. The champion is next':tierName(m.rk||0)}.${m.ti>9?` Tired: drills give ${Math.round(CAL.slack*m.ti)}% less until it rests.`:''}`:'')}
 /* ===================== FIGHTS WITH DISTANCE (v0.23) =====================
    Two fighters on a line, four distances. A move works at one distance only, and a monster carries one move for each.
    Every kind has 3 moves from birth and 5 that wake when the right stats are trained. New kinds need a row in KIND, a drawing and 8 rows here. */
@@ -628,14 +680,14 @@ function fitMoves(m,tell){if(!m.mv){m.mv=[];m.eq=['','','',''];m.hand=[]}let n=0
 const news1=new Set(); // monsters with a new move the player has not looked at
 function autoEquip(m){for(let r=0;r<4;r++){if(m.hand.includes(r)&&m.eq[r])continue;m.eq[r]=m.mv.filter(i=>MV[i].r===r).sort((a,b)=>mvWorth(MV[b])-mvWorth(MV[a]))[0]||''}}
 function equip(m,i){const v=MV[i];if(!m||!v||!m.mv.includes(i))return false;m.eq[v.r]=i;if(!m.hand.includes(v.r))m.hand.push(v.r);kc=null;return true}
-function heirMoves(c,P){const own=movesOf(c);for(const p of P){const l=(p.mv||[]).filter(i=>own.includes(i)||(p.eq||[]).includes(i));for(const i of l)if(!c.mv.includes(i))c.mv.push(i)}autoEquip(c)}
+function heirMoves(c,P){const own=movesOf(c);for(const p of P){const l=(p.mv||[]).filter(i=>own.includes(i)||(p.eq||[]).includes(i));for(const i of l)if(!c.mv.includes(i))c.mv.push(i)}c.rk=Math.min(6,Math.max(0,...P.map(p=>p.rk||0)));autoEquip(c)}
 const stand=()=>({g:2,en:F.start,fe:0,rc:0,sk:0,w:0,w0:1,wm:0,wr:0,wd:0,wn:'',wh:0,fn:0,fa:0,ma:0,br:0,op:0,man:0,do:''});
 let LIVE=false,POPS=[],ACT={};
 const pop=(who,t,col)=>{if(!LIVE||quiet)return;POPS.push({who,t,col,at:performance.now()});if(POPS.length>7)POPS.shift()},act1=(who,kind)=>{if(LIVE&&!quiet)ACT[who]={kind,at:performance.now()}};
 function foeKit(e,type){ // moves by distance, and the favourite one
-  let l=FM[type||0];const o=e&&(e.own||e.h&&e);if(o&&o.h){l=[...new Set([o.h,o.b])].flatMap(ofKind).map(i=>MV[i]).filter(v=>!v.need||!v.sig&&(o.g||0)>2).sort((a,b)=>mvWorth(b)-mvWorth(a));l=l.filter((v,i)=>l.findIndex(x=>x.r===v.r)===i).map((v,i)=>({...v,p:i?.85:1.35,a:1}))}
+  if(e&&e.champ)return {fm:CHM,pref:PHASE[0],champ:1};let l=FM[type||0];const o=e&&(e.own||e.h&&e);if(o&&o.h){l=[...new Set([o.h,o.b])].flatMap(ofKind).map(i=>MV[i]).filter(v=>!v.need||!v.sig&&(o.g||0)>2).sort((a,b)=>mvWorth(b)-mvWorth(a));l=l.filter((v,i)=>l.findIndex(x=>x.r===v.r)===i).map((v,i)=>({...v,p:i?.85:1.35,a:1}))}
   const by=[null,null,null,null];for(const v of l)by[v.r]=v;return {fm:by,pref:l[0].r}}
-function fightKit(k,m,e,cup,H){const q0=cup?F.cup:e.boss||e.titan||e.ambush||e.own||e.first||e.mason?F.boss:F.slow; // slow: how much longer a fight takes than plain blows would. Weak foes fall fast
+function fightKit(k,m,e,cup,H){const q0=cup?e.champ?5:F.cup:e.boss||e.titan||e.ambush||e.own||e.first||e.mason?F.boss:F.slow; // slow: how much longer a fight takes than plain blows would. Weak foes fall fast
   const ease=(hpOf(k.st)/(k.inn/k.pb))/(hpOf(k.E)/(k.out/k.pa));k.slow=Math.max(F.min,q0*Math.min(1,F.easy/ease));Object.assign(k,foeKit(e,e.type));
   k.mv=(m.eq||[]).map(i=>MV[i]||null);k.val=k.mv.map((v,r)=>v?mvWorth(v)-.12*(k.fm[r]?k.fm[r].p:.4):-1);k.best=k.val.indexOf(Math.max(...k.val));return k}
 const missed=(c,a)=>{c.ma+=1-a;if(c.ma>=1){c.ma-=1;return true}return false}; // a 90% move misses every tenth time: fair, and no luck involved
@@ -656,7 +708,7 @@ function think(c,k){const g=c.g,v=k.mv[g];
   if(v&&(g===k.best||k.val[g]>k.val[k.best]*.9||c.sk>1)){if(c.en<v.e)return '';c.sk=0;return 'use'}
   c.sk++;return k.best<g?'in':'out'}
 function foeTurn(c,k){const g=c.g,v=k.fm[g],n=c.fn; // walks to its favourite distance, and strikes on the way when it can
-  if(g!==k.pref&&(!v||n%2===0)){if(c.fe<F.foeStep)return;c.fe-=F.foeStep;c.wm=2;c.wd=k.pref<g?-1:1;c.w=c.w0=F.stepWind}
+  const p=favour(c,k);if(g!==p&&(!v||n%2===0)){if(c.fe<F.foeStep)return;c.fe-=F.foeStep;c.wm=2;c.wd=p<g?-1:1;c.w=c.w0=F.stepWind}
   else{if(c.fe<F.foeCost)return;c.fe-=F.foeCost;c.wm=1;c.wr=g;c.wn=v.n;c.wh=++c.fa%F.heavyEvery===0?1:0;c.w=c.w0=c.wh?F.heavyWind:F.wind}c.fn++}
 function foeLand(c,k,fury){const v=k.fm[c.wr],off=Math.abs(c.g-c.wr);act1('foe',c.wr>1&&v.f!=='in'?'shot':'hit');if(off){c.op=F.openFor;c.en=Math.min(F.max,c.en+F.gain[c.wh])} // a blow that goes wide leaves it open and gives heart
   if(off>1){pop('mon','Out of reach','good');return}
@@ -688,10 +740,10 @@ function gapNow(c){const to=c&&c.g!==undefined?c.g:2,n=performance.now(),dt=Math
 /* the four distances. ● here, ◆ where the foe is strongest, ! where its blow is about to land, underlined where you have no move */
 function strip(g,c,X,y,w,k){const cw=w/4,h=20;for(let r=0;r<4;r++){const x=X-w/2+r*cw,here=r===c.g,hot=c.w>0&&c.wm===1&&c.wr===r;g.fillStyle=here?C.accent:C.card;g.fillRect(x+1.5,y,cw-3,h);
     if(hot){g.strokeStyle=C.bad;g.lineWidth=3;g.strokeRect(x+1.5,y,cw-3,h)}
-    txt(g,(hot?'! ':here?'● ':'')+RNG[r]+(r===k.pref?' ◆':''),x+cw/2,y+14.5,12,here?C['on-accent']:k.mv[r]?C.fg:C.muted,'center',cw-6);if(!k.mv[r]){g.fillStyle=here?C['on-accent']:C.muted;g.fillRect(x+8,y+h-3,cw-16,1.5)}}}
+    txt(g,(hot?'! ':here?'● ':'')+RNG[r]+(r===favour(c,k)?' ◆':''),x+cw/2,y+14.5,12,here?C['on-accent']:k.mv[r]?C.fg:C.muted,'center',cw-6);if(!k.mv[r]){g.fillStyle=here?C['on-accent']:C.muted;g.fillRect(x+8,y+h-3,cw-16,1.5)}}}
 function warnFoe(g,c,x,y,w){if(!(c.w>0)||c.rest>0)return;const atk=c.wm===1,big=atk&&c.wh,t=atk?(big?'!! ':'! ')+c.wn:c.wd<0?'‹ Comes closer':'Backs away ›',col=atk?big?C.bad:C.warn:C.muted,z=big?16:14;g.font=`600 ${z}px system-ui,sans-serif`;const q=Math.min(w,g.measureText(t).width+16);
   x=Math.min(LAY.W-q/2-4,x);g.globalAlpha=.88;g.fillStyle=C.panel;g.fillRect(x-q/2,y-16,q,29);g.globalAlpha=1;txt(g,t,x,y+1,z,col,'center',q-8);bar(g,x-q/2,y+8,q,5,1-c.w/c.w0,col)}
-function pops(g,mx,ex,y){const n=performance.now();POPS=POPS.filter(p=>p.t&&n-p.at<1000);let i=0;for(const p of POPS){const a=(n-p.at)/1000;g.globalAlpha=Math.max(0,Math.min(1,2.2-a*2.2));txt(g,p.t,p.who==='mon'?mx:ex,y-(FW.reducedMotion()?0:a*34)-(i++%2)*16,LAY.small?16:19,C[p.col]||C.fg,'center',170)}g.globalAlpha=1}
+function pops(g,mx,ex,y){const n=performance.now();POPS=POPS.filter(p=>p.t&&n-p.at<1000);const last={};for(const p of POPS.slice().reverse()){const a=(n-p.at)/1000,yy=Math.min(y-(FW.reducedMotion()?0:a*18),(last[p.who]??1e9)-(LAY.small?18:21));last[p.who]=yy;g.globalAlpha=Math.max(0,Math.min(1,2.2-a*2.2));txt(g,p.t,p.who==='mon'?mx:ex,yy,LAY.small?16:19,C[p.col]||C.fg,'center',170)}g.globalAlpha=1}
 const lunge=(who,d)=>{const a=ACT[who];if(!a||FW.reducedMotion())return 0;const t=(performance.now()-a.at)/260;return t>1?0:Math.sin(t*Math.PI)*(a.kind==='hit'?d:a.kind==='shot'?-8:0)};
 function shots(g,mx,ex,y,cm,ce){if(FW.reducedMotion())return;for(const who of ['mon','foe']){const a=ACT[who];if(!a||a.kind!=='shot')continue;const t=(performance.now()-a.at)/240;if(t>1)continue;const [p,q]=who==='mon'?[mx,ex]:[ex,mx],x=p+(q-p)*t,col=who==='mon'?cm:ce,z=y-Math.sin(t*Math.PI)*16;g.globalAlpha=.35;blob(g,x-(q-p)*.07,z+3,12,6,col);g.globalAlpha=1;blob(g,x,z,9,9,col);blob(g,x,z,4,4,C.fg)}}
 /* the moves of one monster, in the ranch panel */
@@ -710,8 +762,8 @@ function startFloor(m){ // highest gate already passed that this monster can hol
   for(let f=Math.floor(cap/N.climb.gate)*N.climb.gate+1;f>1;f-=N.climb.gate)if(wins(m,f)&&wins(m,f+1))return f;return 1}
 function startClimb(m){if(!m||S.climb)return;if(way('still')&&m.id!==S.hero){say('On this path only one walks the stairs');return}if(law('old')&&stage(m)!=='old'){say('In this age only monsters past their peak may climb');return}m.drill=null;m.q='';S.climb=enter(m,startFloor(m));if(tro('bell')||m.c==='dawn')S.rally=1;S.climbs++;m.climbed=true;S.view='spire'}
 const floorPay=(f,m)=>(N.crest.first+N.crest.perFloor*f)*(f>S.best?1:N.crest.again*(m.tr.nose&&m.tr.keen?N.combo.treasure:1))*(om('winter')?2:1)*(hallAt(f)==='rich'?N.halls.rich:1)*(hasR('collar')?2:1)*(sea('storm')?.75:1)*(1+.15*rank(m,'nose')+.25*rank(m,'midas'));
-function endClimb(m,why){const c=S.climb;S.climb=null;brk(c.cup?`Out after ${c.i} of 3 bouts`:`${m.n}: ${flo(c.f).toLowerCase()}`,c.cup?'':`+${FW.fmt(c.pay)} ${c.f<0?'amber':'crests'}`);m.age=Math.min(lifeEnd(m),m.age+(why==='home'||hasR('rope')||pact('mire')||still(m)?0:N.climb.lossWeeks));if(why!=='home'&&still(m)&&!S.climb)for(const k of ST)m.st[k]*=1+N.path.lesson;
-  snd(why==='home'?'good':'lost');if(c.cup){const r=S.rivals[c.i];if(r&&r.x&&why!=='home'){S.houses[r.x].l++;S.houses[r.x].last=m.n}say(`${m.n} is out of cup ${c.cup} after ${c.i} of 3 bouts`);return}
+function endClimb(m,why){const c=S.climb;S.climb=null;brk(c.cup?c.cup===107?'The champion stands':`Out after ${c.i} of 3 bouts`:`${m.n}: ${flo(c.f).toLowerCase()}`,c.cup?'':`+${FW.fmt(c.pay)} ${c.f<0?'amber':'crests'}`);m.age=Math.min(lifeEnd(m),m.age+(why==='home'||hasR('rope')||pact('mire')||still(m)?0:N.climb.lossWeeks));if(why!=='home'&&still(m)&&!S.climb)for(const k of ST)m.st[k]*=1+N.path.lesson;
+  snd(why==='home'?'good':'lost');if(c.cup){const r=rivalsOf(c.cup)[c.i];if(r&&r.x&&why!=='home'){S.houses[r.x].l++;S.houses[r.x].last=m.n}say(`${m.n} is out of ${cupName(c.cup).toLowerCase()} after ${c.i} of ${boutsIn(c.cup)} bouts`);return}
   say(`${m.n} ${why==='home'?'came home from':'was turned back on'} ${flo(c.f).toLowerCase()}. +${FW.fmt(c.pay)} ${c.f<0?'amber':'crests'}`)}
 let kc=null,kk=null;
 function climbAge(m,f){if(S.climb&&S.climb.tag)return 0;const H=hallAt(f)==='old'&&!oldB(m,'blank');return still(m)?0:N.climb.weeks*(H?1+2*Math.max(0,1-rank(m,'dusk')/3):1)*(m.tr.summer&&m.tr.dusk?.5:1)*(hasR('rope')?.5:1)}
@@ -740,19 +792,19 @@ function raids(){const f=Object.keys(HOUSE).filter(k=>S.houses[k].mood<=N.house.
 function visitors(){tidyHouses();if(!atWork())return;raids();S.asks.forEach((a,i)=>{if(a.wait&&(a.wait-=sea('feast')?3:1)<=0)S.asks[i]=newAsk()})}
 
 /* ---------- cups: three bouts against bred monsters of other ranches. Win, and one of them can join yours ---------- */
-const cupFloor=n=>N.cup.floor+N.cup.step*(n-1);
+const cupFloor=n=>n===107?CAL.champ+CAL.champStep*S.champs:N.cup.floor+N.cup.step*((n>100?n-100:n)-1);
 function rivals(){if(S.rivals.length!==3){const open=openKinds(),all=COMMON;S.rivals=mix(Object.keys(HOUSE)).slice(0,3).map(x=>{const H=HOUSE[x],o=S.houses[x],b=rnd(open),n=S.cup+1,feud=o.mood<=N.house.feud,h=H.kind;
     const tr={[KIND[h].trait]:1+(n>3),[KIND[b].trait]:1+(n>3),[H.gift]:1+(n>2)};for(const k of mix(all).slice(0,1+(n>4)+(o.mood<0?1:0)))tr[k]=tr[k]||1+(Math.random()<.2+n*.08?1:0);if(feud)tr[rnd(RARE)]=1;return {n:newName(S),h,b,g:n+1,tr,x}})}return S.rivals}
-function rivalSt(cup,i,m){const r=rivals()[i],q=N.foe.stat*Math.pow(1+N.foe.step*(cupFloor(cup)-1+i),N.foe.pow)*(sea('feast')?1.155:1.05)*(r.x?(1+N.house.grudge*Math.max(0,-S.houses[r.x].mood))*(S.houses[r.x].weak?.8:1):1)*(m&&oldB(m,'cross')?N.old.cup:1);return each(k=>q*(KIND[r.h].learn[k]+KIND[r.b].learn[k])/2)}
+function rivalSt(cup,i,m){const r=rivalsOf(cup)[i],q=N.foe.stat*Math.pow(1+N.foe.step*(cupFloor(cup)-1+(r.champ?1:i)),N.foe.pow)*(r.champ?N.foe.boss*1.1:sea('feast')?1.155:1.05)*(r.x?(1+N.house.grudge*Math.max(0,-S.houses[r.x].mood))*(S.houses[r.x].weak?.8:1):1)*(m&&oldB(m,'cross')?N.old.cup:1);return each(k=>q*(KIND[r.h].learn[k]+KIND[r.b].learn[k])/2)}
 function bout(m,cup,i){const c=enter(m,1),E=hpOf(rivalSt(cup,i,m));c.cup=cup;c.i=i;c.emax=E;c.e=m.c==='thorn'?E*(1-N.briar):E;return c}
 const houseLine=r=>{const o=r&&r.x&&S.houses[r.x];if(!o)return 'bred rivals from other ranches';const n=HOUSE[r.x].name;return o.mood<=N.house.feud?`${n} is out for revenge${o.last?` over ${o.last}`:''}`:o.mood<0?`${n} has not forgotten ${o.last||'you'}`:o.mood>=N.house.ally?`${n} salutes an ally`:o.w?`${n} remembers losing to ${o.last}`:o.l?`${n} beat ${o.last} before`:`${n} has never met you`};
 const pactLine=()=>S.pact?`Pact with ${HOUSE[S.pact].name}: ${HOUSE[S.pact].pact}.`:'';
 const moodWord=o=>o.mood>=N.house.ally?'ally':o.mood>0?'friendly':o.mood<=N.house.feud?'feud':o.mood<0?'bitter':'neutral';
-function startCup(m){if(!m||S.climb||S.prize.length||S.choose.length)return;m.drill=null;m.q='';S.climb=bout(m,S.cup+1,0);S.view='spire';snd('good')}
+const startCup=m=>enterCup(m);
 const purse=cup=>(N.crest.first+N.crest.perFloor*cupFloor(cup))*N.cup.purse;
-function cupWon(c,m){S.climb=null;brk(`${m.n} wins cup ${c.cup}`,'');for(const r of S.rivals)if(r.x){const h=S.houses[r.x];h.w++;h.last=m.n;h.weak=0;if(h.mood<=N.house.feud)S.feuds++}S.cup=c.cup;S.prize=S.rivals;S.rivals=[];snd('fuse');say(`${m.n} wins cup ${c.cup}`)}
+function cupWon(c,m){if(isTier(c.cup))return tierWon(c,m);S.climb=null;brk(`${m.n} wins house cup ${c.cup}`,'');for(const r of S.rivals)if(r.x){const h=S.houses[r.x];h.w++;h.last=m.n;h.weak=0;if(h.mood<=N.house.feud)S.feuds++}S.cup=c.cup;S.prize=S.rivals;S.rivals=[];if(cupsAuto())takePrize(-1);snd('fuse');say(`${m.n} wins house cup ${c.cup}`)}
 function takePrize(i){if(!S.prize.length)return;const r=S.prize[i];if(!r){S.crest+=purse(S.cup);for(const q of S.prize)if(q.x)S.houses[q.x].mood=Math.min(5,S.houses[q.x].mood+1)}else{if(S.mons.length>=pens())return;const q=1+N.wild.perFloor*Math.max(S.best,cupFloor(S.cup)),L=each(k=>(KIND[r.h].learn[k]+KIND[r.b].learn[k])/2*q*(1+.04*r.g)),base=N.foe.stat*Math.pow(1+N.foe.step*(cupFloor(S.cup)-1),N.foe.pow);
-    const m=addMon(S,{h:r.h,b:r.b,g:r.g,hs:r.x||'',tr:{...r.tr},learn:L,age:N.cup.age,st:each(k=>base*N.cup.share*L[k]/q)});m.n=r.n;S.kin[m.id].n=r.n;S.topGen=Math.max(S.topGen,r.g);S.sel=m.id;if(r.x){const h=S.houses[r.x];h.mood=Math.max(-5,h.mood-2);h.last=r.n}say(`${m.n} the ${kindName(m)} joins your ranch${r.x?`. ${HOUSE[r.x].name} will remember`:''}`)}S.prize=[];snd('buy')}
+    const m=addMon(S,{h:r.h,b:r.b,g:r.g,hs:r.x||'',tr:{...r.tr},learn:L,age:N.cup.age,st:each(k=>base*N.cup.share*L[k]/q)});m.n=r.n;m.rk=Math.min(5,S.cup-1);S.kin[m.id].n=r.n;S.topGen=Math.max(S.topGen,r.g);S.sel=m.id;if(r.x){const h=S.houses[r.x];h.mood=Math.max(-5,h.mood-2);h.last=r.n}say(`${m.n} the ${kindName(m)} joins your ranch${r.x?`. ${HOUSE[r.x].name} will remember`:''}`)}S.prize=[];snd('buy')}
 function newEvent(id){if(S.event)return;const k=rnd(Object.keys(EVENT).filter(k=>k!==S.lastEvent&&(k!=='scale'||S.rel.length)&&(k!=='stair'||!S.trial)&&(k!=='oath'||S.mod.foe===1)));S.lastEvent=k;S.event={k,m:id,x:rnd(Object.keys(HOUSE))};snd('relic');say(`${EVENT[k].name}: a choice waits below`)}
 const evMon=()=>S.event&&(mon(S.event.m)||sel());
 function settle(i){const e=S.event,m=evMon();if(!e||!m)return;const o=EVENT[e.k].opts[i];if(!o)return;o[2](m);S.event=null;S.settled++;kc=null;snd('good')}
@@ -783,9 +835,9 @@ function stepClimb(dt){const c=S.climb,m=mon(c.id);if(!m){S.climb=null;return}
   S.rally=Math.min(1,S.rally+dt/N.rally.secs/kk.slow*(hasR('drum')?2:1)*(pact('ash')?2:1)*(m.c==='spark'?1.5:1)*(1+.35*gut(fed(m,c.f),'spark')));if((m.c==='spark'||nat('song'))&&S.rally>=1)rally('hit');
   const n0=c.n,h0=c.h;LIVE=true;let r;try{r=round(c,kk,dt)}finally{LIVE=false}
   if(c.n>n0||c.h>h0)snd('hit');
-  if(r>0&&c.cup){c.e=0;snd('floor',c.i);const young=!grown(m);m.age=Math.min(lifeEnd(m),m.age+(still(m)?0:N.cup.weeks));if(young&&grown(m))wake(m);if(!quiet)FW.fx.burst(LAY.fx||LAY.ex,LAY.scene*.6);if(c.i>1)cupWon(c,m);else c.rest=N.climb.rest}
+  if(r>0&&c.cup){c.e=0;snd('floor',c.i);const young=!grown(m);m.age=Math.min(lifeEnd(m),m.age+(still(m)?0:N.cup.weeks));if(!S.mons.some(x=>x.drill))tick(N.cup.weeks);if(young&&grown(m))wake(m);if(!quiet)FW.fx.burst(LAY.fx||LAY.ex,LAY.scene*.6);if(c.i>=boutsIn(c.cup)-1)cupWon(c,m);else c.rest=N.climb.rest}
   else if(r>0){c.e=0;clearFloor(c,m,c.f);snd('floor',c.f%5);
-    const young=!grown(m);m.age=Math.min(lifeEnd(m),m.age+climbAge(m,c.f));if(young&&grown(m))wake(m);c.rest=N.climb.rest;if(!quiet)FW.fx.burst(LAY.fx||LAY.ex,LAY.scene*.6)}
+    const young=!grown(m);m.age=Math.min(lifeEnd(m),m.age+climbAge(m,c.f));if(!S.mons.some(x=>x.drill))tick(N.climb.weeks);if(young&&grown(m))wake(m);c.rest=N.climb.rest;if(!quiet)FW.fx.burst(LAY.fx||LAY.ex,LAY.scene*.6)}
   else if(r<0&&!tagIn(c,m))endClimb(m,'lost')}
 const bump={foe:0,mon:0};
 
@@ -877,7 +929,7 @@ function deeds(){for(const [id,txt,pay,f] of DEED)if(!S.deed[id]){const [a,b]=f(
 let slow=0;
 
 /* ---------- the game waits while a choice is open, unless the Regent picks, the player said later, or turned waiting off ---------- */
-function pending(){if(S.choose.length)return [];const l=[],po=pathOpen();if(S.event&&evMon())l.push('e'+S.settled+S.event.k);if(S.relPick.length)l.push('r'+S.rel.length+S.relPick.join());if(S.teach.length)l.push('t'+S.teach.join());if(S.prize.length)l.push('p'+S.cup);if(S.root.pick)l.push('g'+S.root.gifts.length);if(po.length)l.push('w'+S.dyn+po.join());return l}
+function pending(){if(S.choose.length)return [];const l=[],po=pathOpen();if(S.event&&evMon())l.push('e'+S.settled+S.event.k);if(S.relPick.length)l.push('r'+S.rel.length+S.relPick.join());if(S.teach.length)l.push('t'+S.teach.join());if(S.fair&&S.climbs&&!cupsAuto()&&entrants().length)l.unshift(fairKey());if(S.prize.length)l.push('p'+S.cup);if(S.root.pick)l.push('g'+S.root.gifts.length);if(po.length)l.push('w'+S.dyn+po.join());return l}
 let STOP=null,BRK=0,RES=null;const held=()=>!!(STOP&&STOP.cur);
 const pick1=()=>!(S.limb.voice&&S.regOn),brk=(t,p)=>{if(quiet)return;BRK++;RES={t,p,at:performance.now()}}; // a natural break: a climb or cup is over, or a child was born
 const askable=()=>pending().filter(k=>!S.later.includes(k));
@@ -885,6 +937,7 @@ const PSHORT={pure:'Breed alike: every purebred generation adds '+N.path.pure*10
 const ESHORT={well:['+15% to every stat, 8 weeks older','Your next child inherits 12 points more'],oath:['Keepers +12%, founding pays +25%'],cage:['A rare wild monster for your ranch'],stair:['Skip 4 floors, without their crests','Climbers heal 8% more between floors'],mask:['The weakest trait goes, the best one grows','A random new trait, 10% fewer stats'],nursery:['5 free drills for every young monster','Drill gains +8%'],scale:['Lose your last relic, choose two others'],letter:['Their champion 20% weaker, but they resent it','They think better of you']};
 const cap=t=>t[0].toUpperCase()+t.slice(1),R3=n=>'I'.repeat(n),PC={pure:'gale',woven:'moss',hungry:'cinder',still:'dawn',three:'accent'};
 function askCard(k){const m=evMon();switch(k[0]){
+  case 'c':return S.fair?cupCard():null;
   case 'e':{const e=S.event;if(!e||!m)return null;const E=EVENT[e.k];return {t:E.name,note:E.text(m),cards:E.opts.map((o,i)=>{const full=cap(o[1](m))+'.',d=(ESHORT[e.k]||[])[i]||cap(o[1](m));return {n:o[0],d,more:d+'.'===full?'':full,run:()=>settle(i)}})}}
   case 'r':return S.relPick.length?{t:'Take a relic',note:'For this dynasty',cards:S.relPick.map(k=>({n:RELIC[k].name,d:cap(RELIC[k].tip),run:()=>takeRelic(k)}))}:null;
   case 't':{const h=mon(S.hero);return S.teach.length?{t:`${h?h.n:'It'} can learn a trait`,cards:S.teach.map(k=>{const q=h?rank(h,k)+1:1;return {n:TR[k].name+' '+R3(q),d:cap(TR[k].tip(q)),run:()=>learnNew(k)}})}:null}
@@ -903,7 +956,7 @@ function goal(){if(S.choose.length)return ['Choose, then begin','A new dynasty b
   if(g>=2&&!(S.perm.match&&S.matchOn))return ['A pair is ready to fuse','Fuse both at their peak for the most traits.','fuse'];
   if(S.trial&&!S.won[S.trial])return [`Trial: floor ${TRIAL[S.trial].goal}${S.trial==='race'?`, ${FW.hms(Math.max(0,720-S.runT))} left`:''}`,`${TRIAL[S.trial].name}. ${TRIAL[S.trial].rule}`,'dyn'];
   if(canWake()&&S.age<2)return ['The Colossus can wake','Your founders are ready to become one. See the Dynasty tab.','dyn'];
-  if(!S.cup&&S.best>9&&S.fusions)return ['Ready for the first cup','Three bouts against bred rivals. Win, and one of them can join your ranch.','ranch'];
+  if(S.fair&&S.climbs&&!cupsAuto()&&canEnter(a)&&cupFor(a)&&odds(a,cupFor(a)))return [`${cap(cupName(cupFor(a)))}: enter or train on`,'It is open for a few weeks and comes round again next year.','ranch'];
   if(canFound())return [`Found a dynasty: ${echoGain(a)} echoes`,'Or climb on for more.','dyn'];
   if(S.age>1&&!S.slain&&S.best>=wakeFloor()-25){const t=titanNow();return [`${t.name}: floor ${wakeFloor()}`,`It fears ${t.need.map(k=>TR[k].name).join(' and ')} in one monster.`,'dyn']}
   return [`Next goal: floor ${needFloor()}`,`From floor ${needFloor()} you can found a new dynasty. Until then every new floor pays crests.`,'']}
@@ -1077,7 +1130,7 @@ const ENDS={
   walk: {name:'Let it walk on',share:0,ok:m=>way('still')&&m.id===S.hero&&(m.wk||0)<3,done:'walks on alone',tip:m=>`No echoes and no heirloom. ${m.n} itself begins the next dynasty, young again, with ${Math.round(N.end.walk*100)}% of its strength and every trait one rank lower. It can do this ${3-(m.wk||0)} more time${(m.wk||0)<2?'s':''}.`,ask:m=>`Let ${m.n} walk on alone? You gain no echoes and no heirloom. It begins the next dynasty itself.`,
     run:m=>{S.walker={n:m.n,h:m.h,b:m.b,c:m.c||'',x:m.x||'',kn:[...(m.kn||[])],wk:(m.wk||0)+1,g:m.g,age:0,st:each(k=>m.st[k]*N.end.walk),learn:{...m.learn},tr:Object.fromEntries(Object.entries(m.tr).map(([k,v])=>[k,Math.max(1,v-1)]))}}},
 };
-const chronLine=c=>c.sky?`${c.n} climbed past ${c.f}, the first of all, and saw the sky.`:c.u?`Era ${c.e} began when two Colossi became one ${KIND[c.h].front+KIND[c.b].back}.`:`${c.a>1?`Age ${c.a}, d`:'D'}ynasty ${c.d}: ${c.n} the ${KIND[c.h].front+KIND[c.b].back}${c.x?`, ${OLD[c.x].name}`:''}, generation ${c.g}, floor ${c.f}${c.p?`, on ${PATH[c.p].name.replace('The','the')}`:''}${c.o?c.o.startsWith('t:')?`, in the trial ${TRIAL[c.o.slice(2)].name}`:`, under ${OMEN[c.o].name}`:''}. ${{carve:'Carved into the spire.',wild:'Led the herd out of the gate.',guard:'Stayed to keep the stairs.',walk:'Walked on alone.'}[c.e]}`;
+const chronLine=c=>c.ch?`${c.n} the ${KIND[c.h].front+KIND[c.b].back} beat ${CHAMP.n}, dynasty ${c.d}. Champions beaten: ${c.k}.`:c.sky?`${c.n} climbed past ${c.f}, the first of all, and saw the sky.`:c.u?`Era ${c.e} began when two Colossi became one ${KIND[c.h].front+KIND[c.b].back}.`:`${c.a>1?`Age ${c.a}, d`:'D'}ynasty ${c.d}: ${c.n} the ${KIND[c.h].front+KIND[c.b].back}${c.x?`, ${OLD[c.x].name}`:''}, generation ${c.g}, floor ${c.f}${c.p?`, on ${PATH[c.p].name.replace('The','the')}`:''}${c.o?c.o.startsWith('t:')?`, in the trial ${TRIAL[c.o.slice(2)].name}`:`, under ${OMEN[c.o].name}`:''}. ${{carve:'Carved into the spire.',wild:'Led the herd out of the gate.',guard:'Stayed to keep the stairs.',walk:'Walked on alone.'}[c.e]}`;
 /* ===================== THE UNION: two Colossi are fused like any other pair, and a new era starts ===================== */
 const NATURE={ // two limbs passed on together wake a nature. Found once, kept for good
   stampede:{name:'Stampede',      of:['heart','feet'], tip:"every dynasty starts with a third of this age's best floor cleared"},
@@ -1136,13 +1189,13 @@ function aid(k){const s=SIDE[S.path];if(!s||s[0]!==k||S.aided||S.houses[k].mood<
 /* ===================== GAME ===================== */
 const D={};
 const GAME={
-  id:'chimera-spire',name:'Chimera Spire',version:'v0.23',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:15,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
+  id:'chimera-spire',name:'Chimera Spire',version:'v0.24',gameFirst:true,look:true,saveTag:'CHSP1',saveVersion:16,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf',sound:true,loud:false},
   sound:{get:()=>FW.prefs.sound!==false,set:on=>{FW.prefs.sound=on;keepPrefs();if(on){wakeSound();snd('good')}}},
   howto:()=>HOWTO,get howtoFirst(){return HOWFIRST},toastDrop:()=>S.choose.length?Math.round((([c,n,t,w,h])=>Math.min(t+n*h+4,LAY.H-44))(rowsOf())*LAY.s):LAY.sheet?0:Math.round((S.view!=='spire'?40:S.climb?LAY.small?pending().length?142:112:DR&&DR.cur?110:88:LAY.small&&pending().length?100:RES&&RES.t&&performance.now()-RES.at<4000?92:LAY.small||DR&&DR.cur?58:36)*LAY.s),
   layout:{areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
     panes:{hud:{bare:true},main:{canvas:{w:800,h:500,fill:{minW:800,minH:500,ax:0,ay:0}},bare:true,label:'Spire and ranch'},bar:{bare:true},tabs:{bare:true},side:{}}},
-  defaults,migrations:{1:s=>{s.forms=[...new Set((s.mons||[]).map(m=>m.h+m.b))];s.bestEver=s.best||0;return s},2:s=>{s.echoAge=s.echoAll||0;s.ageBest=s.bestEver||0;s.ageDyn=(s.dyn||1)-1;return s},3:s=>{s.rivals=[];return s},4:s=>s,5:s=>s,14:s=>{for(const m of s.mons||[])fitMoves(m);if(s.climb)s.climb={...stand(),wins:s.climb.w||0,...s.climb,w:0};return s},13:s=>s,12:s=>s,11:s=>s,10:s=>s,9:s=>s,8:s=>s,7:s=>s,6:s=>{s.walls=MURAL.filter(w=>w[0]<=(s.bestEver||0)).map(w=>w[0]);return s}},
+  defaults,migrations:{1:s=>{s.forms=[...new Set((s.mons||[]).map(m=>m.h+m.b))];s.bestEver=s.best||0;return s},2:s=>{s.echoAge=s.echoAll||0;s.ageBest=s.bestEver||0;s.ageDyn=(s.dyn||1)-1;return s},3:s=>{s.rivals=[];return s},4:s=>s,5:s=>s,15:s=>{for(const m of s.mons||[])m.rk=Math.min(5,s.cup||0);return s},14:s=>{for(const m of s.mons||[])fitMoves(m);if(s.climb)s.climb={...stand(),wins:s.climb.w||0,...s.climb,w:0};return s},13:s=>s,12:s=>s,11:s=>s,10:s=>s,9:s=>s,8:s=>s,7:s=>s,6:s=>{s.walls=MURAL.filter(w=>w[0]<=(s.bestEver||0)).map(w=>w[0]);return s}},
   slotMeta:s=>`${s.era>1?`Era ${s.era} · `:''}${s.age>1?`Age ${s.age} · `:''}Dynasty ${s.dyn||1} · Floor ${s.best} · Generation ${s.topGen} · ${s.mons.length} monsters`,
   actions:[
     {id:'tap',label:'Hit the drill marker, or use the move in a fight',key:'Space',run:()=>myFight()?order('use'):tap()},
@@ -1159,6 +1212,7 @@ const GAME={
 
   init(P){const U=FW.ui,el=U.el;
     P.hud.innerHTML='<span id="csCrest" class="c"></span><span id="csBest"></span><span id="csGen" class="muted"></span><span id="csEcho" class="e"></span>';
+    D.cal=U.btn(P.hud,'',()=>{if(S.fair&&!S.climb&&pending().includes(fairKey()))STOP.open([fairKey()]);else DR.open('ranch')});D.cal.className='cal';D.calT=el('b',D.cal);D.calC=el('span',D.cal);
     DR=FW.drawer('side',{w:430,above:'tabs',title:k=>k==='start'?'A new dynasty':TB[k],onchange:k=>{if(k&&k!=='start')S.tab=k;fit(P);if(FW.booted!==false)GAME.ui(P)}});
     const s=DR.body,ov=c=>el('div',P.main,'ov '+c);
     D.wait=U.btn(ov('wt'),'',()=>STOP.open());D.wait.className='wait';D.again=U.btn(ov('mid'),'Choose and begin',()=>DR.open('start'));D.again.className='csGo';
@@ -1175,7 +1229,7 @@ const GAME={
     const r=U.row(s);
     D.ren=U.btn(r,'Rename',()=>{const m=sel();if(m)FW.dialog.text('Name this monster',m.n).then(v=>{v=(v||'').replace(/\s+/g,' ').trim().slice(0,12);if(v){m.n=v;if(S.kin[m.id])S.kin[m.id].n=v;FW.save()}})});
     D.ret=U.armBtn(r,'Retire to coach',()=>{const m=sel();if(m&&!climbing(m)){toHall(m);say(`${m.n} now coaches at the ranch`);FW.save()}},'Tap again to retire');
-    D.cupB=U.btn(s,'',()=>startCup(sel()));D.cupB.className='csWide';D.cupT=el('span',D.cupB);D.cupS=el('small',D.cupB);
+    D.cupH=el('h3',s,'','Cups');FW.tip(D.cupH,'The calendar moves only while somebody works. Each year brings one tier cup and one house cup. A win in the tier cup lifts a monster one tier, and its children keep it. After tier S the champion waits.');D.rank=el('p',s);D.cupB=U.btn(s,'',()=>{if(startCup(sel()))FW.save()});D.cupB.className='csWide';D.cupT=el('span',D.cupB);D.cupS=el('small',D.cupB);
     D.viH=el('h3',s,'','Visitors');FW.tip(D.viH,'They pay well for the right blood, but the monster leaves with them.');
     D.vis=[0,1].map(i=>{const t=el('p',s),r=U.row(s),g=U.btn(r,'Hand over',()=>{if(handOver(i,sel()))FW.save()}),n=U.btn(r,'Send away',()=>{if(!S.asks[i].wait){S.asks[i]={wait:N.visit.wait/2};FW.save()}});return {t,r,g,n}});
     D.hoH=el('h3',s,'','Rival houses');FW.tip(D.hoH,'Each house has a sworn enemy, so you cannot please all four. An ally weakens keepers in the halls it holds, gives your first monster a trait, and can swear one pact for this dynasty. A feuding house hardens its halls, waits in ambush and raids your crests, but its cup champion carries a rare trait.');
@@ -1195,7 +1249,7 @@ const GAME={
     {const s=D.pg.up;D.up={};for(const k in N.up){const b=U.btn(s,'',()=>{buy(k);FW.save()});b.className='csWide';D.up[k]={b,t:el('span',b),s:el('small',b)}}
     D.auto=el('div',s);FW.tip(el('h3',D.auto,'','Automation'),'Auto-drill covers your first pens in order. It stops at the point you pick, so nobody ages past it by accident.');
     U.choice(D.auto,'Stop training at',[['start','Peak start'],['mid','Mid peak'],['end','Peak end']],()=>S.stop,v=>{S.stop=v;FW.save()});
-    D.planBox=el('div',D.auto);D.stew=el('div',D.auto);D.waitB=U.toggle(D.auto,'Stop for choices after a climb',()=>S.holdOn,v=>{S.holdOn=v;FW.save()});U.toggle(D.stew,'Steward buys upgrades',()=>S.stewOn,v=>{S.stewOn=v;FW.save()});
+    D.planBox=el('div',D.auto);D.stew=el('div',D.auto);U.toggle(D.auto,'Enter tier and house cups it should win',()=>S.cupAuto,v=>{S.cupAuto=v;FW.save()});D.waitB=U.toggle(D.auto,'Stop for choices after a climb',()=>S.holdOn,v=>{S.holdOn=v;FW.save()});U.toggle(D.stew,'Steward buys upgrades',()=>S.stewOn,v=>{S.stewOn=v;FW.save()});
     D.coach=el('p',s,'muted')}
     {const s=D.pg.dyn;D.oline=el('p',s);D.fdH=el('h3',s,'','Found a new dynasty');D.dnote=el('p',s);D.dtr=el('div',s,'csGrid');
     D.ends=el('div',s);D.found=U.btn(s,'Found a dynasty',()=>{const m=sel(),t=D.heirT,k=ENDS[S.end]&&m&&ENDS[S.end].ok(m)?S.end:'carve';if(!m||!m.tr[t]||!canFound())return;
@@ -1217,8 +1271,8 @@ const GAME={
     const two=(h,fn,c)=>{const b=U.btn(h,'',fn);b.className=c||'';return {b,t:el('b',b),s:el('i',b)}},B=P.bar;
     D.cl=two(B,()=>{const m=sel();if(!m)return;if(climbing(m))endClimb(m,'home');else{startClimb(m);if(innerWidth<=900)DR.close()}},'prim');D.climb=D.cl.b;
     const ac=el('div',B,'act');D.ta=two(ac,tap);D.tap=D.ta.b;D.rh=two(ac,()=>rally('hit'));D.rhit=D.rh.b;D.re=two(ac,()=>rally('heal'));D.rheal=D.re.b;
-    const dr=el('div',B,'drs');D.drs=dr;D.fgt=el('div',B,'fgt');D.fg={out:two(D.fgt,()=>order('out')),shove:two(D.fgt,()=>order('shove')),use:two(D.fgt,()=>order('use'),'use'),in:two(D.fgt,()=>order('in')),auto:two(D.fgt,()=>autoSwitch())};D.dr={};for(const k of ST)D.dr[k]=two(dr,()=>startDrill(sel(),k));
-    for(const e of ['pointerdown','keydown'])addEventListener(e,wakeSound,{capture:true});
+    const dr=el('div',B,'drs');D.drs=dr;D.fgt=el('div',B,'fgt');D.fg={out:two(D.fgt,()=>order('out')),shove:two(D.fgt,()=>order('shove')),use:two(D.fgt,()=>order('use'),'use'),in:two(D.fgt,()=>order('in')),auto:two(D.fgt,()=>autoSwitch())};D.dr={};for(const k of ST)D.dr[k]=two(dr,()=>startDrill(sel(),k));D.rest=two(dr,()=>startDrill(sel(),'rest'));
+    for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{LASTIN=performance.now();wakeSound()},{capture:true});
     P.main.canvas.addEventListener('pointerdown',e=>{const {x,y}=FW.toLogical(P.main.canvas,e);if(held())return;
       if(S.view==='spire'&&!S.choose.length){const i=penAt(x,y);if(i>=0){const m=S.mons[i];if(!m)openWild();else if(m.id!==S.sel)choose(m.id);else if(m.drill)tap();else if(!DR.cur)DR.open('ranch');return}
         if(y<LAY.scene&&S.climb){if(!myFight())choose(S.climb.id);else order('use');return}}tap()});
@@ -1228,9 +1282,11 @@ const GAME={
 
   update(dt){
     if(!quiet&&STOP&&S.holdOn&&pick1()&&!S.climb&&!S.choose.length&&STOP.at('b'+BRK))return;
+    if(cupStop())return;
     if((slow+=dt)>1){slow=0;if(S.limb.voice&&S.regOn)regent();if(!S.choose.length){deeds();readWalls();visitors();if(S.perm.steward&&S.stewOn)steward();if(S.perm.match&&S.matchOn&&!tri('hush')){byHand=false;try{matchmake()}finally{byHand=true}}}}
     if(S.choose.length)return;
     if(slow===0&&S.digOn&&S.perm.match&&S.matchOn&&!S.dug&&!S.climb&&doorOpen()&&S.root.best>=5&&S.best>=needFloor()){const m=S.mons.filter(m=>grown(m)&&!climbing(m)).sort((a,b)=>total(b)*mightDown(b)-total(a)*mightDown(a))[0];S.dug=true;if(m)goDown(m)}
+    if(S.fair&&!S.climb&&S.climbs&&cupsAuto())autoCup();
     if(S.runT>0||atWork())S.runT+=dt;if(tri('race')&&S.runT>720&&!S.won.race){abandon('Time is up. The dynasty falls.');return}
     if(S.climb)S.crest+=coachRate()/60*dt; // coaches bring crests only while someone climbs, so waiting earns nothing
     for(const k in bump)bump[k]=Math.max(0,bump[k]-dt);
@@ -1238,7 +1294,8 @@ const GAME={
     for(const m of S.mons){const d=m.drill;
       if(d){d.t+=dt;if(!d.hit&&autoPen(m)&&d.t/secs>=Math.min(1,d.z+N.drill.near)){d.how='Auto';d.hit=N.drill.good} // an auto-drill pen hits the band itself, after your own chance at a perfect
         if(d.t>=secs){m.drill=null;finishDrill(m,d.k,d.hit||1,d.free);if(m.q)startDrill(m,m.q)}}
-      else if(!climbing(m)&&autoPen(m)){if(!trained(m))startDrill(m,planStat(m));else if(S.up.auto&&!tri('hush')&&!S.climb&&(way('still')?m.id===S.hero:!m.climbed))startClimb(m)}}
+      else if(!climbing(m)&&autoPen(m)){if(!trained(m))startDrill(m,m.ti>=CAL.rest?'rest':planStat(m));else if(S.up.auto&&!tri('hush')&&!S.climb&&(way('still')?m.id===S.hero:!m.climbed))startClimb(m)}}
+    if(S.mons.some(m=>m.drill))tick(dt/secs*N.drill.weeks);
     if(S.climb)stepClimb(early()&&S.climbs<2?dt*N.calm.climb:dt);
     for(const v of GAME.telemetry.splits)if(S.best>=v)FW.telemetry.split('Floor '+v);
   },
@@ -1278,9 +1335,9 @@ const GAME={
       T(o.gift,m&&canGift(m)?`Give ${m.n} (+${N.house.gift})`:'Give a bred monster');en(o.gift,!!canGift(m)&&h.mood<5);hide(o.pact,!al||!!S.pact);T(o.pact,'Swear a pact')}
     S.asks.forEach((a,i)=>{const o=D.vis[i];if(!o)return;hide(o.r,!!a.wait);if(a.wait){T(o.t,'Nobody at the gate right now.');o.t.className='muted';return}
       const who=S.mons.filter(x=>fits(a,x)),me=who.includes(m);o.t.className=who.length?'csGood':'';T(o.t,`${askText(a)}. Pays ${payText(a)}.${who.length&&!me?` ${who[0].n} fits.`:''}`);T(o.g,me?`Hand over ${m.n}`:'Hand over');en(o.g,me)});
-    {const old=S.dyn>1||S.age>1,F=(h,v)=>hide(h.closest('details')||h,v);hide(D.tb.fuse,!old&&S.mons.length<2&&!S.fusions);hide(D.tb.dyn,!old&&S.best<15);hide(D.tb.walls,!old&&!S.walls.length&&!S.bloods.length);hide(D.tb.up,!old&&S.crest<8&&!S.climbs);hide(D.cupB,!old&&(S.best<8||!S.fusions)&&!S.cup);F(D.hoH,!old&&S.best<25&&!S.cup);F(D.viH,!old&&!(S.fusions&&S.best>=4)&&S.best<15);
+    {const old=S.dyn>1||S.age>1,F=(h,v)=>hide(h.closest('details')||h,v);hide(D.tb.fuse,!old&&S.mons.length<2&&!S.fusions);hide(D.tb.dyn,!old&&S.best<15);hide(D.tb.walls,!old&&!S.walls.length&&!S.bloods.length);hide(D.tb.up,!old&&S.crest<8&&!S.climbs);for(const o of [D.cupH,D.rank,D.cupB])hide(o,!old&&!S.climbs);F(D.hoH,!old&&S.best<25&&!S.cup);F(D.viH,!old&&!(S.fusions&&S.best>=4)&&S.best<15);
       F(D.wiH,!old&&!S.climbs&&S.mons.length===1&&S.mons[0].age<12);hide(D.ret,!old&&!S.climbs);hide(D.climb,!old&&!S.climbs&&!!m&&m.age<4);hide(D.rhit,!S.climb);hide(D.rheal,!S.climb);hide(D.tap,!!S.climb);hide(D.view,!old&&!S.climbs);hide(D.tb.ranch,!old&&!S.climbs&&S.mons.length<2&&S.mons[0]&&S.mons[0].age<4)}
-    T(D.cupT,`Enter cup ${S.cup+1}`);T(D.cupS,S.prize.length?'Choose your last prize first.':`Three bouts, about as strong as floor ${cupFloor(S.cup+1)}`);en(D.cupB,!!m&&!S.climb&&!S.prize.length);
+    uiCups(T,hide,en,m);
     {const rd=!!S.climb&&S.rally>=1,q=Math.floor(S.rally*100)+'%',st=D.tap.parentElement.style;en(D.rhit,rd);en(D.rheal,rd);T(D.rh.t,'Strike');T(D.re.t,'Heal');T(D.rh.s,rd?'Ready':q);T(D.re.s,rd?'Ready':q);D.rhit.classList.toggle('rdy',rd)}
     uiFight(T,hide,en);uiMoves(m);if(m&&DR.cur==='ranch')news1.delete(m.id);
     const tab=D.pg[S.tab]?S.tab:'ranch';for(const k in D.pg){hide(D.pg[k],k!==tab);const on=DR.cur===k;D.tb[k].classList.toggle('on',on);D.tb[k].setAttribute('aria-expanded',on)}
@@ -1289,9 +1346,10 @@ const GAME={
     for(const x of S.mons){const b=D.pens.items[x.id];T(b.t,x.n);T(b.s,climbing(x)?'Climbing':`Week ${Math.floor(x.age)}, ${STAGE[stage(x)].toLowerCase()}`);b.b.classList.toggle('on',x===m)}
     T(D.name,m?`${m.n} the ${kindName(m)}`:'No monster yet');
     T(D.age,m?`Week ${Math.floor(m.age)}. ${STAGE[stage(m)]}, ${Math.round(might(m)*100)}% strength. ${m.age<peakAt()?`Peak from week ${peakAt()}.`:stage(m)==='peak'?`Peak ends at week ${fadeAt(m)}.`:m.age>=lifeEnd(m)?'Too old to train.':''}`:'Take in a wild monster below.');
+    {const q=m&&m.drill&&m.drill.k==='rest';hide(D.rest.b,!m||!(m.ti>9||q));T(D.rest.t,'Rest');T(D.rest.s,m?`tired ${Math.round(m.ti||0)}%`:'');en(D.rest.b,!!canDrill(m));D.rest.b.classList.toggle('on',!!q)}
     for(const k of ST){const o=D.dr[k],q=m&&m.drill;T(o.t,m?`${SN[k]} ${f1(m.st[k])}`:SN[k]);T(o.s,m?canDrill(m)?`+${drillGain(m,k).toFixed(1)}`:climbing(m)?'climbing':'too old':'');en(o.b,!!canDrill(m));o.b.classList.toggle('on',!!q&&q.k===k)}
     sig(D.traits,m?m.id+JSON.stringify(m.tr)+m.c+(m.gut||[])+(m.kn||[])+(m.x||'')+(m.pu||0)+S.path+S.rel.join():'',o=>{if(m&&m.x){const li=FW.ui.el('li',o,'csSpec');FW.ui.el('b',li,'','Old blood, '+OLD[m.x].name);FW.ui.el('span',li,'',': '+OLD[m.x].tip)}for(const k in ORGAN)if(m&&gut(m,k)){const n=gut(m,k),li=FW.ui.el('li',o,'csOrg');FW.ui.el('b',li,'',`${ORGAN[k].name} x${n}`);FW.ui.el('span',li,'',': '+ORGAN[k].tip(n))}if(m&&pathMul(m)>1){const li=FW.ui.el('li',o,'csGood');FW.ui.el('b',li,'',PATH[S.path].name);FW.ui.el('span',li,'',`: +${Math.round((pathMul(m)-1)*100)}% to every stat in the spire`)}if(m&&m.c){const li=FW.ui.el('li',o,'csSpec');FW.ui.el('b',li,'',CREST[m.c].name);FW.ui.el('span',li,'',': '+CREST[m.c].tip)}for(const k in m?m.tr:{}){const li=FW.ui.el('li',o);FW.ui.el('b',li,'',TR[k].name+' '+'I'.repeat(m.tr[k])+(knotted(m,k)?', tied':''));FW.ui.el('span',li,'muted',': '+TR[k].tip(m.tr[k]))}for(const k of m?bondsOf(m.tr):[]){const li=FW.ui.el('li',o,'csGood');FW.ui.el('b',li,'','Bond, '+BOND[k].name);FW.ui.el('span',li,'',': '+BOND[k].tip)}for(const k of S.rel){const li=FW.ui.el('li',o);FW.ui.el('b',li,'csC','Relic, '+RELIC[k].name);FW.ui.el('span',li,'muted',': '+RELIC[k].tip)}});
-    T(D.cl.t,m&&climbing(m)?'Come home':'Climb');T(D.cl.s,m?m.n:'');T(D.ta.t,'Hit');T(D.ta.s,m&&m.drill?m.drill.hit?m.drill.how:TOUCH?'on the band':'Space':'no drill');en(D.climb,!!m&&(!S.climb||climbing(m))&&(climbing(m)||!law('old')||stage(m)==='old'));en(D.ret,!!m&&!climbing(m));
+    T(D.cl.t,m&&climbing(m)?'Come home':'Climb');T(D.cl.s,m?m.n:'');T(D.ta.t,'Hit');T(D.ta.s,m&&m.drill?m.drill.hit?m.drill.how||'resting':TOUCH?'on the band':'Space':'no drill');en(D.climb,!!m&&(!S.climb||climbing(m))&&(climbing(m)||!law('old')||stage(m)==='old'));en(D.ret,!!m&&!climbing(m));
     // fusion
     const cand=m&&canPair(m)?S.mons.filter(x=>x!==m&&canPair(x)):[],b=mate(),d=mate2();
     T(D.fnote,!m?'Two grown monsters are needed.':climbing(m)?`${m.n} is busy climbing.`:!grown(m)?`${m.n} can fuse from week ${peakAt()}.`:!cand.length?`${m.n} is ready. It needs a second grown monster.`:b?`${m.n} gives the head, ${b.n} gives the body${d?`, ${d.n} gives the third part`:trio()?'. Add a third monster if you like':''}.`:`Choose a partner for ${m.n}.`);
@@ -1440,20 +1498,22 @@ function hallArt(g,x0,W,G,floor){const st=170,sh=((LAY.tw*46)%st+st)%st;g.save()
 function paintSpire(g){const c=S.climb,cup=c&&c.cup,cur=c&&!cup?c.f:S.best+1,dn=cur<0,G=LAY.scene,H=cup?'calm':hallAt(cur),L=LAY.small,W=LAY.W,x0=LAY.x0,band=26,floor=G-band;if(G<70)return;
   g.fillStyle=C.panel;g.fillRect(0,0,W,G);
   if(!L){const T=tower(),n=Math.ceil(G/38)+1;g.save();g.beginPath();g.rect(0,0,x0-6,G);g.clip();for(let i=-1;i<n;i++){const f=T.lo+i;const y=G-14-(f-T.at+1)*38;if(!f||(dn?f>-1:f<1)||y<-20||y>G-10)continue;const w=Math.max(54,112-(f-T.at)*4.5),on=f===cur;g.fillStyle=on?C.accent:(dn?-f<=S.root.best:f<=S.best)?C['border-strong']:C.card;g.fillRect(66-w/2,y,w,34);
+    if(f===60){g.fillStyle=C.accent;g.fillRect(66-w/2,y-3,w,3);poly(g,C.accent,[66+w/2-24,y+24],[66+w/2-26,y+10],[66+w/2-20,y+16],[66+w/2-15,y+8],[66+w/2-10,y+16],[66+w/2-4,y+10],[66+w/2-6,y+24])}if(bandOfFloor(f)&&y>-10)txt(g,bandOfFloor(f),66-w/2+10,y+23,13,on?C['on-accent']:C.muted,'center');
     if(y>-10&&y<G-28)txt(g,(f%N.climb.gate?'':'◆ ')+(dn?'▼ '+-f:f),66,y+23,15,on?C['on-accent']:f<=S.best?C.fg:C.muted,'center',w-6)}g.restore()}
   g.fillStyle=C.bg;g.globalAlpha=.45;g.fillRect(x0,0,W-x0,G);g.globalAlpha=1;hallArt(g,x0,W,G,floor);
   if(HC[H]){g.save();g.beginPath();g.rect(x0,0,W-x0,G);g.clip();g.globalAlpha=.3;g.fillStyle=HC[H];g.fillRect(x0,0,W-x0,G);g.restore()}
-  const m=c?mon(c.id):sel(),e=m&&!cup?foeFor(m,cur):foe(cur),ho=cup?'':holder(cur),mood=ho?S.houses[ho].mood:0,rv=cup?rivals()[c.i]:null,mx=LAY.mx,ex=LAY.ex,A=W-x0,by=L?22:26,bw=L?Math.min(182,W*.45):Math.min(300,A*.36),sc=Math.max(.35,Math.min(1.62*(floor-(c?L?104:92:L?66:48))/215,A/(L?330:470)));
+  const m=c?mon(c.id):sel(),e=m&&!cup?foeFor(m,cur):foe(cur),ho=cup?'':holder(cur),mood=ho?S.houses[ho].mood:0,rv=cup?rivalsOf(cup)[c.i]:null,mx=LAY.mx,ex=LAY.ex,A=W-x0,by=L?22:26,bw=L?Math.min(182,W*.45):Math.min(300,A*.36),sc=Math.max(.35,Math.min(1.62*(floor-(c?L?104:92:L?66:48))/215,A/(L?330:470)));
   g.fillStyle=C.card;g.fillRect(x0,floor,W-x0,band);
-  const side=ho&&(mood>=N.house.ally||mood<=N.house.feud||scorned(cur))?`, ${HOUSE[ho].name.replace('House ','')} ${scorned(cur)?'scorns you':moodWord(S.houses[ho])}`:'',nm=(cup?'Cup '+c.cup:HALL[H].name)+side;
+  const side=ho&&(mood>=N.house.ally||mood<=N.house.feud||scorned(cur))?`, ${HOUSE[ho].name.replace('House ','')} ${scorned(cur)?'scorns you':moodWord(S.houses[ho])}`:'',nm=(cup?cap(cupName(c.cup)):(bandOfFloor(cur)?`Tier ${bandOfFloor(cur)}, ${HALL[H].name.toLowerCase()}`:HALL[H].name))+side;
   if(!L||!goal()[0]&&!D.hint?.firstChild)txt(g,nm,L?W/2:x0+12,floor+18,14,side?mood>0&&!scorned(cur)?C.good:C.bad:C.fg,L?'center':'left',L?W-20:A*.4);
-  const gv=gapNow(c),cx=x0+A/2,g0=(L?84:96)*sc,g1=Math.max(g0,A-(L?122:150)*sc),sep=c?g0+(g1-g0)*gv/3:ex-mx,px=c?cx-sep/2:mx,qx=c?cx+sep/2:ex;LAY.fx=qx;const walk=c&&c.rest>0&&!FW.reducedMotion()?(1-c.rest/N.climb.rest)*46:0;
-  if(m){const j=(bump.mon?-6:0)+lunge('mon',Math.min(60,sep*.4))+walk,wy=walk?-Math.abs(Math.sin(walk/6))*7:c?0:wob(0,1);glow(g,m,px+j,floor-40*sc,62*sc);beast(g,px+j,floor-2+wy,sc,m.h,m.b,false,m.c);txt(g,m.n,mx,by-(L?5:3),L?15:18,C.fg,'center',bw)}
-  if(rv){if(c.e>0){glow(g,rv,qx,floor-40*sc,62*sc);g.save();g.translate(qx+(bump.foe?8:0)-lunge('foe',Math.min(60,sep*.4)),0);g.scale(-1,1);beast(g,0,floor-2,sc,rv.h,rv.b);g.restore()}}else if(!c||c.e>0){const fx=qx+(bump.foe?8:0)-lunge('foe',Math.min(60,sep*.4));if(e.first){for(const [o,q,w] of [['thorn','thorn','spark'],['bog','bog','gale'],['moss','moss','bog'],['dawn','dawn','dawn']]){g.save();g.translate(fx+(o==='dawn'?0:o==='thorn'?46:o==='bog'?26:-14),0);g.scale(-1,1);g.globalAlpha=o==='dawn'?1:.35;beast(g,0,floor-2,sc*1.08,o,q,false,w);g.restore()}g.globalAlpha=1}else if(e.mason)mason(g,fx,floor-2,sc);else if(e.titan)titan(g,fx,floor-2,sc,e.titan);else if(e.own){g.save();g.translate(fx,0);g.scale(-1,1);beast(g,0,floor-2,sc,e.own.h,e.own.b,false,e.own.c);g.restore()}else if(e.ambush){g.save();g.translate(fx,0);g.scale(-1,1);beast(g,0,floor-2,sc,HOUSE[e.ambush].kind,HOUSE[e.ambush].kind);g.restore()}else guard(g,fx,floor-2,(e.boss?.92:.8)*sc,e)}
+  const gv=gapNow(c),cx=x0+A/2,g0=(L?122:130)*sc,g1=Math.max(g0,A-(L?122:150)*sc),sep=c?g0+(g1-g0)*gv/3:ex-mx,px=c?cx-sep/2:mx,qx=c?cx+sep/2:ex;LAY.fx=qx;const walk=c&&c.rest>0&&!FW.reducedMotion()?(1-c.rest/N.climb.rest)*46:0;
+  const drawM=()=>{const j=(bump.mon?-6:0)+lunge('mon',Math.min(60,sep*.4))+walk,wy=walk?-Math.abs(Math.sin(walk/6))*7:c?0:wob(0,1);glow(g,m,px+j,floor-40*sc,62*sc);beast(g,px+j,floor-2+wy,sc,m.h,m.b,false,m.c);txt(g,m.n,mx,by-(L?5:3),L?15:18,C.fg,'center',bw)};if(m&&!c)drawM();
+  if(rv){if(c.e>0){glow(g,rv,qx,floor-40*sc,62*sc);g.save();g.translate(qx+(bump.foe?8:0)-lunge('foe',Math.min(60,sep*.4)),0);g.scale(-1,1);if(rv.champ){poly(g,C.special,[14*sc,floor-62*sc],[-70*sc+wob(3,5),floor-2],[-10*sc,floor-2]);poly(g,C.accent,[-52*sc,floor-60*sc],[-52*sc,floor-128*sc],[-96*sc+wob(1,4),floor-112*sc],[-52*sc,floor-92*sc])}beast(g,0,floor-2,sc*(rv.champ?1.18:1),rv.h,rv.b,false,rv.c);g.restore()}}else if(!c||c.e>0){const fx=qx+(bump.foe?8:0)-lunge('foe',Math.min(60,sep*.4));if(e.first){for(const [o,q,w] of [['thorn','thorn','spark'],['bog','bog','gale'],['moss','moss','bog'],['dawn','dawn','dawn']]){g.save();g.translate(fx+(o==='dawn'?0:o==='thorn'?46:o==='bog'?26:-14),0);g.scale(-1,1);g.globalAlpha=o==='dawn'?1:.35;beast(g,0,floor-2,sc*1.08,o,q,false,w);g.restore()}g.globalAlpha=1}else if(e.mason)mason(g,fx,floor-2,sc);else if(e.titan)titan(g,fx,floor-2,sc,e.titan);else if(e.own){g.save();g.translate(fx,0);g.scale(-1,1);beast(g,0,floor-2,sc,e.own.h,e.own.b,false,e.own.c);g.restore()}else if(e.ambush){g.save();g.translate(fx,0);g.scale(-1,1);beast(g,0,floor-2,sc,HOUSE[e.ambush].kind,HOUSE[e.ambush].kind);g.restore()}else guard(g,fx,floor-2,(e.boss?.92:.8)*sc,e)}
+  if(m&&c)drawM(); // yours stands in front
   txt(g,rv?rv.n:e.n,ex,by-(L?5:3),L?15:18,(e.boss||e.titan||e.ambush)&&!rv?C.bad:C.fg,'center',bw);
-  const mid=(mx+ex)/2,tag=c?cup?`Bout ${c.i+1} of 3`:flo(c.f):'Next: floor '+cur,y=L?24:32,h=L?12:16,low=L||ex-mx-bw<110;
+  const mid=(mx+ex)/2,tag=c?cup?cup===107?'Champion':`Bout ${c.i+1} of 3`:flo(c.f):'Next: floor '+cur,y=L?24:32,h=L?12:16,low=L||ex-mx-bw<110;
   if(c){bar(g,mx-bw/2,y,bw,h,c.hp/c.max,C.good);bar(g,ex-bw/2,y,bw,h,c.e/c.emax,C.bad);const v=m&&MV[m.eq[c.g]];bar(g,mx-bw/2,y+h+3,bw,8,(c.en||0)/F.max,C.info);if(v){g.fillStyle=C.fg;g.fillRect(mx-bw/2+bw*v.e/F.max-1,y+h+1,2,12)}
-    if(m&&kc===c&&kk&&!(c.rest>0)){const sy=L?70:low?84:60;strip(g,c,L?W/2:mid,sy,L?Math.min(W-20,330):Math.min(340,A*.5),kk);shots(g,px,qx,floor-52*sc,C[m.h],rv?C[rv.h]:C.stone);warnFoe(g,c,qx,Math.max(sy+40,floor-(e.type===3?142:118)*sc),L?170:260)}pops(g,px,qx,Math.max(L?112:104,floor-100*sc))}
+    if(m&&kc===c&&kk&&!(c.rest>0)){const sy=L?70:low?84:60;strip(g,c,L?W/2:mid,sy,L?Math.min(W-20,330):Math.min(340,A*.5),kk);shots(g,px,qx,floor-52*sc,C[m.h],rv?C[rv.h]:C.stone);warnFoe(g,c,qx,sy+46,L?170:260)}pops(g,px,qx,Math.max((L?70:low?84:60)+142,floor-95*sc))}
   const R=RES&&RES.t&&!c&&performance.now()-RES.at<4000?RES:null,X=L?W/2:mid;if(R){txt(g,R.t,X,low&&!L?62:L?44:52,L?15:22,C.accent,'center',low&&!L?A*.5:A*.8);if(R.p)txt(g,R.p,X,L?63:low?86:76,L?16:20,C.good,'center',W*.5)}
   else txt(g,tag,X,L?c?62:44:low?c?74:52:c?46:26,L?c?20:15:c?22:16,c?C.accent:C.muted,'center',low?190:ex-mx-bw-8)}
 /* which floors the tower shows: at is the floor (a fraction while it slides) at the foot */
@@ -1467,11 +1527,12 @@ function paintPens(g){const n=Math.max(1,pens(),S.mons.length),L=LAY.small;if(LA
     g.strokeStyle=on?C.accent:C.border;g.lineWidth=on?3:1;g.strokeRect(x,y,w,h);
     if(!m){const q=Math.min(26,h*.16);g.fillStyle=C.muted;g.fillRect(cx-q/2,y+h/2-14-2,q,4);g.fillRect(cx-2,y+h/2-14-q/2,4,q);if(w>110&&i===S.mons.length)txt(g,'Take one in',cx,y+h/2+16,14,C.fg,'center',w-10);continue}
     if(climbing(m))txt(g,S.climb.cup?'At the cup':S.climb.f<0?'Below':w<100?'Climbing':'In the spire',cx,y+h/2+5,14,C.accent,'center',w-8);else{glow(g,m,cx,gr-32*sc,48*sc);beast(g,cx-3,gr+(m.drill?-Math.abs(Math.sin(m.drill.t*7))*8:wob(i,1)),sc,m.h,m.b,false,m.c)}
-    const big=w>150&&h>150;txt(g,m.n,x+7,y+(big?21:17),big?17:L?13:14,C.fg,'left',w<100?w-12:w-44);if(w>=100)txt(g,'G'+m.g,x+w-7,y+(big?20:17),12,C.muted,'right');
+    const big=w>150&&h>150;txt(g,m.n,x+7,y+(big?21:17),big?17:L?13:14,C.fg,'left',w<100?w-12:w-(m.rk>6?70:50));if(w>=100){txt(g,`${(m.rk||0)>6?'Champion':'Tier '+TIERS[Math.min(5,m.rk||0)]}`,x+w-7,y+(big?20:17),12,(m.rk||0)>5?C.accent:C.muted,'right');if(m.ti>9)txt(g,`Tired ${Math.round(m.ti)}%`,x+7,y+(big?40:32),12,C.warn,'left',w-14)}
     if(m.drill)bar(g,x+6,y+h-23,w-12,4,m.drill.t/drillSecs(),C.accent);
     ageBar(g,x+6,y+h-11,w-12,m)}}
-function paintDrill(g){const m=sel(),d=m&&m.drill,fam=S.view==='family',L=LAY.small,y=fam?LAY.H-32:LAY.drill;if(!d)return;const w=Math.min(720,LAY.W-(L?12:40)),x=(LAY.W-w)/2,D=N.drill,p=d.t/drillSecs();
+function paintDrill(g){const m=sel(),d=m&&m.drill,fam=S.view==='family',L=LAY.small,y=fam?LAY.H-32:LAY.drill;if(!d)return;const w=Math.min(720,LAY.W-(L?12:40)),x=(LAY.W-w)/2,D=N.drill,p=d.t/drillSecs(),rs=d.k==='rest';
   if(!fam&&LAY.dr<.9)return;if(fam){g.fillStyle=C.bg;g.fillRect(0,y-8,LAY.W,40)}
+  if(rs){g.fillStyle=C.border;g.fillRect(x,y,w,24);g.fillStyle=C.good;g.globalAlpha=.5;g.fillRect(x,y,w*p,24);g.globalAlpha=1;txt(g,'Resting',x+7,y+17,13,C.fg);return}
   g.fillStyle=C.border;g.fillRect(x,y,w,24);g.globalAlpha=.4;g.fillStyle=C.info;g.fillRect(x+w*(d.z-D.near),y,w*D.near*2,24);g.globalAlpha=1;g.fillStyle=C.accent;g.fillRect(x+w*(d.z-D.zone),y,w*D.zone*2,24);g.strokeStyle=C.fg;g.lineWidth=1.5;g.strokeRect(x+w*(d.z-D.zone),y,w*D.zone*2,24);
   txt(g,`${SN[d.k]}${S.streak>1?`, ${S.streak} in a row`:''}`,x+7,y+17,13,C.fg);
   if(d.hit){const t=(d.how==='Perfect'?'★ ':d.how==='Miss'?'✕ ':'✓ ')+d.how+`, +${(drillGain(m,d.k)*d.hit).toFixed(1)}`+(d.free?', no weeks':'');g.font='600 14px system-ui,sans-serif';const q=g.measureText(t).width/2+6,X=Math.max(x+q,Math.min(x+w-q,x+w*d.z));g.fillStyle=C.bg;g.fillRect(X-q,y+2,q*2,20);txt(g,t,X,y+17,14,d.how==='Miss'?C.bad:C.fg,'center')}
@@ -1515,6 +1576,7 @@ const HOWTO=[
   ['Train','Press one of the four drills at the bottom. Each one raises a stat and uses up 2 weeks of the monster’s life. While it runs, a white marker crosses the bar under the spire. '+(TOUCH?'Tap as it crosses':'Press Space or tap as it crosses')+' the bright band for a bigger gain. Doing nothing still works.'],
   ['Climb','Send a monster up. It fights one keeper per floor, and every new floor pays crests, which buy upgrades. Coming home early costs nothing. Being beaten costs 2 weeks, never the monster.'],
   ['Fight','Every move works at one distance only. Step in, back off or shove to fight where your monster is strong and the foe is weak. ! marks where its next blow lands: be somewhere else, then hit back. Auto fights when you don’t.'],
+  ['Cups','Every year has a tier cup and a house cup. Enter, or skip and train: a cup takes weeks and leaves a monster tired. Tier cups lead from E to S, and children keep the tier. Then the champion waits. The first 60 floors show how strong each tier is.'],
   ['Fuse','When two monsters are grown, at week 40, fuse them. The child starts young, with part of their stats and traits you pick, and gets further than they did. That is the heart of the game.'],
   ['Take your time','Monsters age only when they work, never while you read or think. Nothing attacks until you send someone up. A choice waits until you want it.'],
   ['Later','From floor 40 you can end a dynasty. You start again with something lasting: a trait every later dynasty can have, and points for permanent upgrades.'],
@@ -1537,7 +1599,7 @@ const HINTS=[ // one short sentence each. The game runs on
   {id:'auto',when:()=>early()&&S.up.hand===1&&S.fusions<4,t:'Auto-drill trains your first pen and stops at its peak.'},
   {id:'hall',when:()=>early()&&S.best>=10&&S.best<30,t:()=>`Every ten floors the rule changes. Now: ${HALL[hallAt(S.best+1)].tip}.`},
   {id:'choice',when:()=>pending().length>0&&!held(),t:'A choice waits behind the framed button. Take it whenever you like.',done:()=>!pending().length},
-  {id:'cup',when:()=>early()&&!S.cup&&S.fusions>0&&S.best>=8&&S.best<40,t:'A grown monster can enter a cup, under Ranch.',done:()=>S.cup>0},
+  {id:'cup',when:()=>early()&&S.climbs>1&&S.wk>12&&S.wk<60&&!S.topRk,t:'Cups have dates: see the calendar at the top. Entering tires a monster, so training on is a choice too.',done:()=>S.cup>0},
   {id:'visit',when:()=>early()&&S.fusions>0&&S.asks.some(a=>!a.wait&&S.mons.some(m=>fits(a,m))),t:'A visitor would pay well for one of yours. See Visitors, under Ranch.'},
   {id:'old',when:()=>early()&&S.fusions<4&&S.mons.some(m=>stage(m)==='old'&&!m.drill)&&!law('old'),t:()=>`${S.mons.find(m=>stage(m)==='old')?.n} is past its peak. It can still fuse, or retire to coach.`},
   {id:'house',when:()=>early()&&S.cup===1&&!S.prize.length,t:'Four houses remember how you treat them. See Rival houses, under Ranch.'},
@@ -1549,7 +1611,7 @@ const HINTS=[ // one short sentence each. The game runs on
 const STIP={pow:'How hard each move hits.',grd:'How much of each hit it shrugs off.',spd:'How fast its energy fills for moves and steps, and how slowly the keeper’s does.',vit:'Health. Each point is 7 more.'};
 const TTIP={ranch:'Your monsters: train them, send them up, take in new ones.',fuse:'Make one monster out of two. This is how your bloodline grows.',up:'Spend crests. These last until the dynasty ends.',dyn:'End this dynasty for something lasting, and spend echoes.',walls:'Writing you have found in the spire, old bloods, and the latest messages.'};
 const traitTip=k=>k&&k[0]==='#'?`Both traits of ${BOND[k.slice(1)].name} tied together. They count as one pick.`:TR[k]?`${TR[k].name}: ${TR[k].tip(1)} at rank I, ${TR[k].tip(2)} at rank II.${Object.keys(BOND).filter(b=>BOND[b].of.includes(k)&&(!BOND[b].hid||S.egg)).map(b=>`\nBonds with ${BOND[b].of.filter(t=>t!==k).map(t=>TR[t].name).join(', ')}: ${BOND[b].tip}.`).join('')}`:'';
-const monTip=m=>`${m.n} the ${kindName(m)}, generation ${m.g}\n${ST.map(k=>`${SN[k]} ${FW.fmt(Math.round(m.st[k]))}`).join(', ')}\n${STAGE[stage(m)]}, week ${Math.floor(m.age)}. ${stage(m)==='young'?`Its peak starts at week ${peakAt()}.`:stage(m)==='peak'?`Its peak ends at week ${fadeAt(m)}.`:'It grows weaker with every week.'}`;
+const monTip=m=>`${m.n} the ${kindName(m)}, generation ${m.g}, ${(m.rk||0)>6?'champion':tierName(m.rk||0).replace('T','t')}\n${ST.map(k=>`${SN[k]} ${FW.fmt(Math.round(m.st[k]))}`).join(', ')}\n${STAGE[stage(m)]}, week ${Math.floor(m.age)}. ${stage(m)==='young'?`Its peak starts at week ${peakAt()}.`:stage(m)==='peak'?`Its peak ends at week ${fadeAt(m)}.`:'It grows weaker with every week.'}`;
 const LTIP={ // buttons made from lists, by list name
   ends:k=>`${sel()&&ENDS[k]?ENDS[k].tip(sel(),D.heirT):''}\nPress End the dynasty below when you are sure.`,ses:()=>'It lasts until the Colossus wakes again.',las:()=>'A law binds every dynasty of this age.',tes:k=>traitTip(k),prs:()=>'A rival joins your ranch, or you take the purse.',
   pens:id=>{const m=mon(id);return m?monTip(m)+'\nPress to select it.':''},mates:id=>{const m=mon(id);if(!m)return '';const r=sel()&&shared(sel(),m).length;return monTip(m)+(r?'\nThey are related, so the child gets less.':'')+`\nIt can fuse ${maxBonds()-m.bonds} more time${maxBonds()-m.bonds===1?'':'s'}.`},
@@ -1565,7 +1627,7 @@ function tips(P){const t=FW.tip,has=(n,c)=>c<n?` You have ${FW.fmt(Math.floor(c)
   t(D.age,()=>`Weeks pass only when it trains, fights or fuses. Young monsters fight at ${N.might.young*100}% strength, at their peak at ${N.might.peak*100}%, and it drops from there.`);
   t(D.climb,()=>{const m=sel();if(!m)return 'Take in a monster first.';if(climbing(m))return 'Brings it home with everything it earned. It costs no weeks.';if(S.climb)return `${mon(S.climb.id)?.n||'Someone'} is up there. Only one can climb at a time.`;if(law('old')&&stage(m)!=='old')return 'In this age only monsters past their peak may climb.';return 'It fights floor after floor. Auto does well enough, and you get further when you choose the distance. Being beaten costs 2 weeks.'});
   t(D.ret,()=>{const m=sel();return m&&climbing(m)?`${m.n} is climbing.`:`It leaves its pen for good and brings in crests while someone climbs, more the higher it has climbed. The best ${N.crest.coaches} coaches count.`});
-  t(D.cupB,()=>S.climb?'Someone is already up there. Wait until it is home.':'The selected monster fights three rivals in a row and heals a little in between. If it loses, you lose only the weeks.');
+  t(D.cupB,()=>S.climb?'Someone is already fighting. Wait until it is home.':'The selected monster fights three rivals in a row and heals a little in between. It comes home tired. If it loses, the cup comes round again next year.');
   D.vis.forEach((v,i)=>{t(v.g,()=>{const m=sel(),a=S.asks[i];return a&&!a.wait&&m&&fits(a,m)?`${m.n} leaves for good, and you are paid ${payText(a)}.`:'The selected monster doesn’t fit what they ask for, or isn’t grown yet.'});t(v.n,'Someone else comes later.')});
   for(const k in D.ho){const o=D.ho[k];t(o.t,()=>`${o.long||''}\nThe number is what they think of you, from -5 to 5. At ${N.house.ally} they are an ally, at ${N.house.feud} it is a feud.`);t(o.gift,()=>canGift(sel())?`${sel().n} goes to them for good. They like you ${N.house.gift} better, and their enemy likes you less.`:'Only a grown monster that you bred yourself makes a gift, and not one that is climbing.');t(o.pact,()=>`One pact a dynasty. It gives: ${HOUSE[k].pact}. Their enemy will take it badly.`);t(o.aid,()=>S.houses[k].mood<N.house.ally?`They help once they are an ally, at ${N.house.ally}.`:S.mons.length>=pens()?'You need a free pen first.':`${HOUSE[k].name} ${AID[S.path]?AID[S.path][1]:'helps'}, once a dynasty.`)}
   D.wb.forEach((w,i)=>t(w.b,()=>{const o=S.offers[i];if(!o)return '';const ks=[...new Set([...(o.v?[o.v]:[]),KIND[o.k].trait,...o.y||[],o.x])];return `${wildRoom()?'Free. It moves into an empty pen, and three new ones come by.':'There is no room for it right now.'}\n${ks.map(k=>`${TR[k].name}: ${TR[k].tip(1)}`).join('\n')}`}));
@@ -1579,7 +1641,7 @@ function tips(P){const t=FW.tip,has=(n,c)=>c<n?` You have ${FW.fmt(Math.floor(c)
   t(D.tap,()=>{const m=sel();return m&&m.drill?m.drill.hit?'Already hit. Wait for the next drill.':'Press as the marker crosses the bright band. Space does the same.':'Works while the selected monster is in a drill.'});
   const rl=how=>()=>!S.climb?`Works during a climb. ${how}`:S.rally<1?`Charging: ${Math.floor(S.rally*100)}%. ${how}`:how;t(D.rhit,rl(`A great blow, from any distance.`));t(D.rheal,rl(`Gives back ${N.rally.heal*100}% of its health.`));
   for(const [k,x] of [['out','One step away. A blow that misses you leaves the foe open: your next move does more than double.'],['in','One step closer.'],['shove','Throws it two steps back. Works at Close and Near.'],['use','Uses the move for this distance. Pressing the picture does the same.'],['auto','Auto fights for you and waits 3 seconds after each press of yours. When it is off, it only steps in after 12 seconds.']])t(D.fg[k].b,()=>{const v=k==='use'&&S.climb&&sel()&&MV[sel().eq[S.climb.g]];return v?`${v.n}: ${mvText(v)}.\n${x}`:x});
-  t(D.begin,'You can’t change these until the next dynasty.');
+  t(D.rest.b,'Takes two weeks of the calendar and one of its life. A tired monster learns less. Doing nothing helps a little too.');t(D.cal,()=>S.fair?'A cup is open. Press to enter or skip.':'Weeks pass only while somebody works.');t(D.begin,'You can’t change these until the next dynasty.');
   FW.tipArea(P.main.canvas,areaTip)}
 const foeTip=f=>{const m=S.climb&&!S.climb.cup?mon(S.climb.id):sel(),e=m?foeFor(m,f):foe(f);return `${e.n}, ${flo(f).toLowerCase()}\n${ST.map(k=>`${SN[k]} ${FW.fmt(Math.round(e.st[k]))}`).join(', ')}${f>0&&f%N.climb.gate===0?'\nA gate keeper, stronger than the others.':''}`};
 const hallTip=f=>{const H=hallAt(f),h=f>0?holder(f):'';return `${HALL[H].name}: ${HALL[H].tip}.${h?`\n${HOUSE[h].name} holds it, ${moodWord(S.houses[h])}.${S.houses[h].mood>=N.house.ally?' As your ally it weakens the keepers here.':S.houses[h].mood<=N.house.feud?' It hardens the keepers here and waits in ambush.':''}`:''}`};
@@ -1587,7 +1649,7 @@ function areaTip(x,y){const L=LAY.small,W=LAY.W;
   if(S.view==='colossus'&&S.col){const i=Math.round((y-(L?18:35))/(L?18:22)),k=Object.keys(N.limb)[i];return x>W-(L?80:140)&&k?`${N.limb[k].name}: ${N.limb[k].tip}.${S.limb[k]?'':' Still asleep.'}`:'The Colossus, made of all your founders. Marrow wakes its limbs.'}
   if(S.choose.length||S.view==='founders'){const [cols,rows,top,cw,ch]=rowsOf(),o=S.statues[Math.floor((y-top)/ch)*cols+Math.floor(x/cw)];return y<top||y>top+rows*ch||x>W?'':o?`${o.n} was carved here. ${TR[o.t].name}, rank ${'I'.repeat(o.r)}: ${TR[o.t].tip(o.r)}.`:'An empty place for a founder.'}
   const fam=S.view==='family',dy=fam?LAY.H-32:LAY.drill,m=sel();
-  if(m&&m.drill&&y>=dy-6&&y<=dy+28)return `${SN[m.drill.k]} drill. Bright band: 40% more. Wider band: 20% more. Outside: 20% less. No press: the normal gain.\nEvery perfect in a row adds 12%, and every fifth costs no weeks.`;
+  if(m&&m.drill&&y>=dy-6&&y<=dy+28)return m.drill.k==='rest'?'Resting. A tired monster learns less.':`${SN[m.drill.k]} drill. Bright band: 40% more. Wider band: 20% more. Outside: 20% less. No press: the normal gain.\nEvery perfect in a row adds 12%, and every fifth costs no weeks.`;
   if(fam)return 'The selected monster on the left, then its parents and theirs. An orange frame marks an ancestor on both sides: related parents pass on less.';
   if(x>W)return '';if(y>=LAY.penY){const i=penAt(x,y),q=S.mons[i];if(i<0)return '';return q?`${monTip(q)}\nThe strip shows its life: young, peak, fading. The arrow is now.`:'An empty pen. Press it to take in a wild monster, for free.'}
   if(y>LAY.scene)return '';const c=S.climb,cur=c&&!c.cup?c.f:S.best+1;
@@ -1597,7 +1659,7 @@ function areaTip(x,y){const L=LAY.small,W=LAY.W;
   const mx=LAY.mx,ex=LAY.ex,left=Math.abs(x-mx)<Math.abs(x-ex);
   if(c&&y<(L?46:60))return left?`Health ${FW.fmt(Math.max(0,Math.round(c.hp)))} of ${FW.fmt(Math.round(c.max))}. The thin bar is energy. The tick marks what the move for this distance costs.`:`Health ${FW.fmt(Math.max(0,Math.round(c.e)))} of ${FW.fmt(Math.round(c.emax))}.`;
   if(left){const q=c?mon(c.id):m;return q?monTip(q):''}
-  if(c&&c.cup){const q=rivals()[c.i];return q?`${q.n} the ${kindName(q)}, bout ${c.i+1} of 3. ${houseLine(q)}.`:''}
+  if(c&&c.cup){const q=rivalsOf(c.cup)[c.i];return q?`${q.n} the ${kindName(q)}, ${c.cup===107?'the champion. Its favourite distance changes with every quarter of its health.':`bout ${c.i+1} of 3. ${houseLine(q)}.`}`:''}
   return (c?'':'Next in line. ')+foeTip(cur)}
 </script>
 
