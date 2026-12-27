@@ -65,6 +65,7 @@ const GAMES=[
  {dir:'Cube-Rift',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
+ {dir:'Seven-Runes',id:'sevenrunes2',name:'Seven Runes',line:'Early look: seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
 ];
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
