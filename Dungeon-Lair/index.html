@@ -72,7 +72,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson{position:fixed;left:50%;top:calc(var(--gap) + 48px);transform:translateX(-50%);z-index:45;width:min(520px,94vw);max-height:60dvh;overflow:auto;padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);box-shadow:0 10px 34px #000a;line-height:1.4}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
-#splashMore{display:flex;gap:8px}
+#splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
 .fwMk{position:relative}.fwMk[data-mark]::before{content:"◆";position:absolute;z-index:2;top:2px;left:4px;font-size:12px;line-height:1;color:var(--accent);text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);pointer-events:none}
@@ -134,6 +135,8 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 #dlTabs{display:flex;gap:4px}.pane[data-pane="hud"] #dlTabs{margin-left:auto}
 #dlTabs button{position:relative;padding:4px 14px;min-height:34px}
 .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--warn);border:1px solid var(--bg)}
+/* the digs left: the biggest number up there */
+#dlDigs b{font-size:calc(20px*var(--fs));line-height:1;color:var(--accent)}#dlDigs.none b{color:var(--bad);text-decoration:underline}
 /* tools: picture, name, price */
 .pane[data-pane="side"]{padding-right:2px}
 .dlLab{color:var(--muted);font-size:calc(12px*var(--fs));margin:7px 2px 3px}
@@ -199,14 +202,17 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 <script>
 /* a finger and no mouse: texts then leave out the keys */
 const TOUCH=typeof matchMedia==='function'&&matchMedia('(hover:none)').matches;
-/* Dungeon Lair v0.12: carve, bait, trap. Everything lives in one closure so names never clash with the framework. */
+/* Dungeon Lair v0.21: carve, bait, trap. Everything lives in one closure so names never clash with the framework. */
 const GAME=(()=>{
 /* ===================== NUMBERS (all placeholders, tune here) ===================== */
 const N={
   startGold:40, firstWait:45, waveWait:14,
-  rock:   {hp:3,gold:1,mana:0}, gold:{hp:5,gold:14,mana:0}, mana:{hp:6,gold:0,mana:6}, rubble:{hp:2,gold:0,mana:0}, old:{hp:7,gold:0,mana:0},
-  digEvery:.16, fillCost:6, sellBack:.5, seamEvery:25, seamMax:12,
-  digs:{first:40,wave:15,impFirst:12,imp:6},   // tiles you can break before the first wave of a realm ends, then per wave. The same for each imp
+  rock:   {hp:3,gold:1,mana:0}, gold:{hp:5,gold:14,mana:0}, mana:{hp:6,gold:0,mana:6}, rubble:{hp:2,gold:0,mana:0}, old:{hp:7,gold:0,mana:0}, vein:{hp:9,gold:45,mana:0},
+  fillCost:6, sellBack:.5, seamEvery:25, seamMax:12,
+  digs:{first:[14,20,30,30],wave:[9,10,12,14],impFirst:8,imp:4},   // tiles you can mark before the first wave of a realm ends, then per wave, by how far the map has opened. imp: what each hired imp digs by itself
+  strip:{first:[3,6,10],later:[0,2,5],vein:[0,2,3,7],seams:1.25,breach:[12,7],far:7},   // waves cleared that open the next piece of the map (first realm, later realms), rich veins in it, and the wave after which a second gate breaks in
+  brace:.25,                                   // each side of rock beside a trap (two at most) makes it hit this much harder
+  lost:{each:3,len:3,peeks:2,wait:.6},         // every third hero does not know the way: looks into dead ends of three steps or more, twice
   wavePay:180,                                 // rooms, posts and new seams only count while a wave runs, for this many seconds a wave at most
   heartHp:100, heartRegen:.2, lossGold:.1, lossWaves:3,
   build:{ // gold, mana, grow = price growth per copy owned
@@ -246,20 +252,20 @@ const N={
     throat:  {name:'Stone throat',kind:'site',gold:0,mana:0,grow:1,tip:"While a room touches it, the Heart's spell comes back three times as fast.",v:3},
   },
   link:{other:1.35,same:1.15,temple:1.8,crystal:1.4},          // each neighbour multiplies a room by this
-  imp:{gold:80,mana:8,grow:2,max:6,speed:4,dig:2.2,mend:1.2},
+  imp:{gold:80,mana:8,grow:2,max:6,base:2,speed:5.5,dig:2.2,mark:6,mend:1.2,bag:3},
   hero:{
-    squire:  {hp:16, speed:1.15,dmg:10,gold:3, size:9},
-    scout:   {hp:8,  speed:1.9, dmg:6, gold:3, size:7},
-    knight:  {hp:34, speed:.8, dmg:18,gold:7, size:12},
-    thief:   {hp:14, speed:1.5, dmg:6, gold:6, size:8, steal:.04},
-    priest:  {hp:14, speed:1,   dmg:6, gold:6, size:9, heal:.05,healR:1.7},
-    lamp:    {hp:20, speed:1,   dmg:8, gold:7, size:9, light:1.8},
-    sapper:  {hp:14, speed:1,   dmg:12,gold:6, size:9, rock:.8},
+    squire:  {hp:20, speed:1.15,dmg:10,gold:3, size:9},
+    scout:   {hp:10,  speed:1.9, dmg:6, gold:3, size:7},
+    knight:  {hp:44, speed:.8, dmg:18,gold:7, size:12},
+    thief:   {hp:18, speed:1.5, dmg:6, gold:6, size:8, steal:.04},
+    priest:  {hp:18, speed:1,   dmg:6, gold:6, size:9, heal:.05,healR:1.7},
+    lamp:    {hp:26, speed:1,   dmg:8, gold:7, size:9, light:1.8},
+    sapper:  {hp:18, speed:1,   dmg:12,gold:6, size:9, rock:.8},
     seeker:  {hp:42, speed:.85,dmg:0, gold:14,size:10,rock:.5},
     husk:    {hp:15, speed:.95,dmg:9, gold:2, size:8, rock:.55},
-    champion:{hp:120,speed:.75,dmg:45,gold:40,size:16},
+    champion:{hp:160,speed:.75,dmg:36,gold:40,size:16},
   },
-  hpGrow:1.27, goldGrow:1.09, countBase:2, countPer:.5, countMax:12, spawnGap:1.1,
+  hpGrow:1.31, goldGrow:1.09, countBase:2, countPer:.5, countMax:12, spawnGap:1.1,
   load:{slow:.8,gold:.5}, baitWait:.7, patience:120,   // seconds inside before a hero stops listening to anything that holds, slows or throws them
   armour:.5, trail:10, rushGold:.4,
   passive:.05, deedBonus:.05, sparkBonus:.35,      // per ember earned, per deed, per spark: gold, mana and trap damage
@@ -382,7 +388,7 @@ const N={
   },
   king:{ward:20}, powerSoft:{from:20,by:.6},      // trap power from rooms grows slower past this point
   clash:{night:['iron','burned'],lonely:['burned']}, // omens that never meet these companies
-  trialFrom:2,
+  trialFrom:2, trialEase:{hp:.8,grow:.97},      // trials have a fixed kit, so the harder waves of the realms don't count there
   trial:{ // set pieces with fixed kit, outside your realm. One fall ends them. Win once, keep the prize.
     road:{name:'The long road',   realm:2,stone:'plain', host:'mixed',omen:'',      gold:165,mana:0, need:8, tools:['spikes','bait'],tip:'Spikes and bait, nothing else.',prize:'the Pit, a trap that holds heroes still'},
     nest:{name:'Nothing but teeth',realm:2,stone:'comb', host:'guild',omen:'',      gold:540,mana:70,need:6, tools:['den','hatchery','library','training','temple'],tip:'No traps. Dens must do the work.',prize:'the Arrow gallery, a room that shoots down tunnels'},
@@ -431,7 +437,7 @@ const N={
     rust:  {name:'Vow of Rust',   tip:'Traps jam five times as fast.',mark:'traps last half as long again',at:5,v:1.5},
     few:   {name:'Vow of Few',    tip:'Nine rooms, no more.',mark:'two more rooms',at:9,v:2},
     haste: {name:'Vow of Haste',  tip:'Four seconds between waves.',mark:'sending waves early pays more',at:4,v:.4},
-    still: {name:'Vow of Stillness',tip:'Imps do not build or send waves, and dig at a third of their pace.',dig:.35,mark:'one more free imp',v:1},
+    still: {name:'Vow of Stillness',tip:'Imps only dig what you mark. They do not build, mine by themselves or send waves.',mark:'one more free imp',v:1},
   },
   postFrom:3, post:{ // an imp left behind to run a finished realm. Its score comes from the layout you leave
     gold: {name:'Gold',  tip:'pays gold while a wave runs, more in deeper realms',rate:1.1},
@@ -491,44 +497,47 @@ const N={
     hollow:{t:'Stop # heroes who carry three hoards or more',n:30},
     pale:  {t:'Let # heroes strike a False heart',n:10},
   },
-  realm:{needWave:10,needMore:1.5,hp:3,rich:1.7},
+  realm:{needWave:10,needMore:1.5,hp:3.2,rich:1.7,bite:.8,biteMax:2.6,digger:.55},   // hp, bite: what a realm deeper does to a hero's life and to the harm done to the Heart. digger: those who come through the rock, past your traps, do less
   offlineShare:.5, offlineToll:.08,
 };
-const W=16,H=10,C=50,GATE=4*W,HEART=5*W+15;
-const T_FLOOR=0,T_ROCK=1,T_GOLD=2,T_MANA=3,T_RUB=4,T_BED=5,T_OLD=6,TYPE=[null,'rock','gold','mana','rubble',null,'old'];
+const W=20,H=14,C=50,GATE=6*W,HEART=7*W+15;   // the whole rock. RECT says how much of it is open
+const T_FLOOR=0,T_ROCK=1,T_GOLD=2,T_MANA=3,T_RUB=4,T_BED=5,T_OLD=6,T_VEIN=7,T_SEAL=8,TYPE=[null,'rock','gold','mana','rubble',null,'old','vein',null],hard=t=>t===T_BED||t===T_SEAL;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const X=i=>i%W,Y=i=>i/W|0;
 let tall=false,cvs=null;   // on a tall screen the map is drawn turned: the gate at the top, the Heart at the bottom. The rules never see this
-const DX=i=>tall?Y(i):X(i),DY=i=>tall?X(i):Y(i),BW=()=>(tall?H:W)*C,BH=()=>(tall?W:H)*C,tileAt=(x,y)=>{const a=Math.floor(x/C),b=Math.floor(y/C);return a<0||b<0||a>=BW()/C||b>=BH()/C?-1:tall?a*W+b:b*W+a};
+/* the map starts as a strip around the first tunnel and opens in three steps. left, right, top, bottom */
+const RECT=[[0,15,4,9],[0,15,3,10],[0,15,2,11],[0,19,0,13]],rc=()=>RECT[S.st],inside=(i,st=S.st)=>{const r=RECT[st],x=X(i),y=Y(i);return x>=r[0]&&x<=r[1]&&y>=r[2]&&y<=r[3]};
+const DX=i=>tall?Y(i)-rc()[2]:X(i)-rc()[0],DY=i=>tall?X(i)-rc()[0]:Y(i)-rc()[2],CO=()=>rc()[1]-rc()[0]+1,RO=()=>rc()[3]-rc()[2]+1,BW=()=>(tall?RO():CO())*C,BH=()=>(tall?CO():RO())*C,
+  tileAt=(x,y)=>{const a=Math.floor(x/C),b=Math.floor(y/C),r=rc();return a<0||b<0||a>=BW()/C||b>=BH()/C?-1:tall?(a+r[2])*W+b+r[0]:(b+r[2])*W+a+r[0]};
 const near=[...Array(W*H)].map((_,i)=>DIRS.map(([a,b])=>[X(i)+a,Y(i)+b]).filter(([x,y])=>x>=0&&y>=0&&x<W&&y<H).map(([x,y])=>y*W+x));
 
 const near8=near.map((a,i)=>[...a,...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([p,q])=>[X(i)+p,Y(i)+q]).filter(([x,y])=>x>=0&&y>=0&&x<W&&y<H).map(([x,y])=>y*W+x)]);
 /* ===================== STATE ===================== */
-const GATE2=9*W+3;
-function newMap(kind,omen){
-  const Q=N.stone[kind],t=Array(W*H).fill(T_ROCK),free=i=>t[i]===T_ROCK;
-  const jog=6+(Math.random()*4|0);                                          // one plain tunnel, gate to Heart, with a small jog
-  for(let x=0;x<W;x++)t[(x<=jog?4:5)*W+x]=T_FLOOR; t[5*W+jog]=T_FLOOR;
-  if(omen==='twin'){t[GATE2]=T_FLOOR;for(let x=3;x<=12;x++)t[8*W+x]=T_FLOOR;for(let y=5;y<8;y++)t[y*W+12]=T_FLOOR}
-  const put=(type,n,ok)=>{for(let k=0,tries=0;k<n&&tries<900;tries++){const i=Math.random()*W*H|0;if(free(i)&&ok(i)){t[i]=type;k++}}};
+const GATE2=11*W+3;
+function newMap(kind,omen,st){
+  const Q=N.stone[kind],t=Array(W*H).fill(T_SEAL),cells=[],free=i=>t[i]===T_ROCK,any=()=>cells[Math.random()*cells.length|0];for(let i=0;i<W*H;i++)if(inside(i,st)){t[i]=T_ROCK;cells.push(i)}
+  const part=cells.length/160,jog=6+(Math.random()*4|0);                   // one plain tunnel, gate to Heart, with a small jog
+  for(let x=0;x<16;x++)t[(x<=jog?6:7)*W+x]=T_FLOOR; t[7*W+jog]=T_FLOOR;
+  if(omen==='twin'){t[GATE2]=T_FLOOR;for(let x=3;x<=12;x++)t[10*W+x]=T_FLOOR;for(let y=7;y<10;y++)t[y*W+12]=T_FLOOR}
+  const put=(type,n,ok)=>{for(let k=0,tries=0;k<n&&tries<900;tries++){const i=any();if(free(i)&&ok(i)){t[i]=type;k++}}};
   const touching=i=>near[i].some(j=>t[j]===T_FLOOR),apart=i=>!near8[i].some(j=>t[j]===T_FLOOR);
   put(T_GOLD,3,i=>touching(i)&&X(i)>0); put(T_MANA,1,touching);            // first steps are always in reach
-  const n=Math.round(18*(Q.seams||1)),m=Math.round(n*(Q.mana||.4));
-  if(Q.bed)put(T_BED,Q.bed,i=>!touching(i)&&near[i].filter(j=>t[j]===T_BED).length<2);
+  const n=Math.round(18*part*(Q.seams||1)),m=Math.round(n*(Q.mana||.4));
+  if(Q.bed)put(T_BED,Q.bed*part,i=>!touching(i)&&near[i].filter(j=>t[j]===T_BED).length<2);
   const tunnel=t.map((v,i)=>v===T_FLOOR&&i);
-  for(let c=0,tries=0;c<(Q.caves||0)&&tries<200;tries++){let i=Math.random()*W*H|0;const own=[];
-    if(!free(i)||!apart(i))continue;for(let k=0;k<6;k++){if(free(i)&&!near[i].some(j=>tunnel.includes(j))){own.push(i);t[i]=T_FLOOR}const g=near[i].filter(j=>free(j)&&!near[j].some(q=>tunnel.includes(q)));if(!g.length)break;i=g[Math.random()*g.length|0]}c++}
+  for(let c=0,tries=0;c<(Q.caves||0)*part&&tries<200;tries++){let i=any();
+    if(!free(i)||!apart(i))continue;for(let k=0;k<6;k++){if(free(i)&&!near[i].some(j=>tunnel.includes(j)))t[i]=T_FLOOR;const g=near[i].filter(j=>free(j)&&!near[j].some(q=>tunnel.includes(q)));if(!g.length)break;i=g[Math.random()*g.length|0]}c++}
   put(T_GOLD,n-m,()=>true); put(T_MANA,m,()=>true);
   return t}
 /* old things in the rock: landmarks and one carving a realm. Odd stones on the map, never touching the first tunnel */
 const SITES=Object.keys(N.build).filter(k=>N.build[k].kind==='site'&&!['door','shaft'].includes(k));
-function placeSites(t,realm,lone){const o={},floor=i=>t[i]===T_FLOOR,gap=i=>{let d=99;t.forEach((v,j)=>{if(!v)d=Math.min(d,Math.abs(X(i)-X(j))+Math.abs(Y(i)-Y(j)))});return d};
-  const lay=(k,lo,hi)=>{for(let n=0;n<600;n++){const i=Math.random()*W*H|0,x=X(i),y=Y(i),d=t[i]===T_ROCK&&x>1&&x<14&&y>0&&y<9?gap(i):0;if(d>=lo&&d<=hi&&!near8[i].some(j=>o[j])){t[i]=T_OLD;o[i]=k;return}}};
-  const l=[...SITES];const pull=()=>l.splice(Math.random()*l.length|0,1)[0];lay('carving',2,realm<2?2:9);lay(pull(),2,realm<2?2:3);if(realm>1)lay(pull(),2,4);if(realm>=4&&lone&&Math.random()<.5){const i=[...Array(11)].map((_,n)=>n+2).filter(i=>t[i]===T_ROCK&&t[i+W]!==T_FLOOR&&!near8[i].some(j=>o[j]));if(i.length){const q=i[Math.random()*i.length|0];t[q]=T_OLD;o[q]='shaft'}}return o}
-function bury(t,life){for(let n=0;n<900;n++){const x=5+Math.random()*7|0,y=Math.random()<.5?1+Math.random()*2|0:7+Math.random()*2|0,i=y*W+x;if(t[i]&&near8[i].every(j=>t[j]!==T_FLOOR)){t[i]=T_FLOOR;return {i,hp:life,mx:life,cd:0,t:4,n:0}}}return null}
-function fresh(realm,stone='plain',host='mixed',purse=0,extra=0,omen=''){const t=newMap(stone,omen),riv=omen==='rival'?bury(t,N.rival.life):null,site=placeSites(t,realm,omen!=='twin');return {evQ:[],realm,stone,host,omen,site,riv,cpt:'',omen2:'',shaft:0,carry:'',sled:0,gildOk:0,sought:0,tun:t.map((v,i)=>v?-1:i).filter(i=>i>=0),planT:0,word:'quiet',wordAt:0,dread:0,bones:0,broke:0,gate2:omen==='twin'?GATE2:-1,alt:0,creepT:0,gold:N.startGold*rich(realm)*(1+purse),mana:0,heart:N.heartHp,wave:1,best:0,phase:'wait',timer:N.firstWait,digs:N.digs.first,impDug:0,refills:0,payT:0,
+function placeSites(t,realm,lone,st){const o={},r=RECT[st],e=st?1:0,floor=i=>t[i]===T_FLOOR,gap=i=>{let d=99;t.forEach((v,j)=>{if(v===T_FLOOR)d=Math.min(d,Math.abs(X(i)-X(j))+Math.abs(Y(i)-Y(j)))});return d};
+  const lay=(k,lo,hi)=>{for(let n=0;n<600;n++){const i=Math.random()*W*H|0,x=X(i),y=Y(i),d=t[i]===T_ROCK&&x>1&&x<14&&y>=r[2]+e&&y<=r[3]-e?gap(i):0;if(d>=lo&&d<=hi&&!near8[i].some(j=>o[j])){t[i]=T_OLD;o[i]=k;return}}};
+  const l=[...SITES];const pull=()=>l.splice(Math.random()*l.length|0,1)[0];lay('carving',2,realm<2?2:9);lay(pull(),2,realm<2?2:3);if(realm>1)lay(pull(),2,4);if(realm>=4&&lone&&Math.random()<.5){const i=[...Array(11)].map((_,n)=>r[2]*W+n+2).filter(i=>t[i]===T_ROCK&&t[i+W]!==T_FLOOR&&!near8[i].some(j=>o[j]));if(i.length){const q=i[Math.random()*i.length|0];t[q]=T_OLD;o[q]='shaft'}}return o}
+function bury(t,life){for(let n=0;n<900;n++){const x=5+Math.random()*7|0,y=Math.random()<.5?3+Math.random()*2|0:9+Math.random()*2|0,i=y*W+x;if(t[i]&&near8[i].every(j=>t[j]!==T_FLOOR)){t[i]=T_FLOOR;return {i,hp:life,mx:life,cd:0,t:4,n:0}}}return null}
+function fresh(realm,stone='plain',host='mixed',purse=0,extra=0,omen='',st=omen==='twin'||omen==='rival'?2:realm===1?0:1){const t=newMap(stone,omen,st),riv=omen==='rival'?bury(t,N.rival.life):null,site=placeSites(t,realm,omen!=='twin',st);return {evQ:[],st,mk:[],hg:0,hm:0,brG:-1,brAt:N.strip.breach[realm===1?0:1],realm,stone,host,omen,site,riv,cpt:'',omen2:'',shaft:0,carry:'',sled:0,gildOk:0,sought:0,tun:t.map((v,i)=>v?-1:i).filter(i=>i>=0),planT:0,word:'quiet',wordAt:0,dread:0,bones:0,broke:0,gate2:omen==='twin'?GATE2:-1,alt:0,creepT:0,gold:N.startGold*rich(realm)*(1+purse),mana:0,heart:N.heartHp,wave:1,best:0,phase:'wait',timer:N.firstWait,digs:N.digs.first[st],impDug:0,refills:0,payT:0,
   t,dmg:Array(W*H).fill(0),b:Array(W*H).fill(''),uses:Array(W*H).fill(0),cd:Array(W*H).fill(0),heartCd:0,
-  heroes:[],spawn:[],spawnT:0,hurt:0,seamT:N.seamEvery,imps:realm-1+extra,relics:[],relicQ:0,relicOffer:[],offers:[],clean:true,begun:false,path:{},pathQ:'',capTr:'',soft:0,lore:0,ed:[],drumT:0,guardQ:[],gd:{},nemHere:0,early:0,rush:0,fellHere:0,wall:0,plot:-1,lv:Array(W*H).fill(1),vows:[],powCd:0,toll:0,stack:0,bk:{},bounty:newBounties(realm,()=>0),ev:'',lastEv:'',evNext:N.event.first,bonusE:0,glove:0,half:0,brisk:0}}
+  heroes:[],spawn:[],spawnT:0,hurt:0,seamT:N.seamEvery,imps:N.imp.base+realm-1+extra,relics:[],relicQ:0,relicOffer:[],offers:[],clean:true,begun:false,path:{},pathQ:'',capTr:'',soft:0,lore:0,ed:[],drumT:0,guardQ:[],gd:{},nemHere:0,early:0,rush:0,fellHere:0,wall:0,plot:-1,lv:Array(W*H).fill(1),vows:[],powCd:0,toll:0,stack:0,bk:{},bounty:newBounties(realm,()=>0),ev:'',lastEv:'',evNext:N.event.first,bonusE:0,glove:0,half:0,brisk:0}}
 function newBounties(realm,open){const p=Object.keys(N.bounty).filter(k=>!N.bounty[k].need||open(N.bounty[k].need)),o=[];while(o.length<N.bounties)o.push({k:p.splice(Math.random()*p.length|0,1)[0],d:0});return o.map(q=>({...q,n:N.bounty[q.k].n(realm)}))}
 const defaults=()=>({...fresh(1),tool:'dig',tab:'build',kills:0,falls:0,dug:0,bestEver:0,impsOn:true,embers:0,emTotal:0,up:{},deeds:{},hosts:{},stones:{},sappers:0,maxRealm:1,
   sigils:{},carv:0,court:0,rivals:0,two:0,twoSeen:0,posts:[],plan:null,seekers:0,react:{},sparks:0,kindled:0,marks:{},memory:{},second:'',sound:true,laden:0,crown:0,crownSeen:0,leg:[],bonds:{},legOffer:[],legAt:0,calmHurt:0,nem:null,trophies:0,trial:'',stash:null,won:{},omens:{},ch:{},spent:0,nature:'young',auto:{wave:false,plan:true,trap:true,room:true,horn:true,relic:false,down:false},runs:0});
@@ -539,8 +548,8 @@ const note=(t,ms=0,at='')=>FW.toast(t,ms,{keep:ms>=4000,at});   // 4000 or more:
 const asking=()=>S.phase==='wait'&&!!(S.legOffer.length&&!S.trial||S.relicOffer.length||S.relicQ>0||S.ev||S.pathQ),
   firstHeld=()=>!S.begun&&!(S.auto.down&&S.kindled),flows=()=>S.auto.wave||vow('haste');
 /* nothing pays while a wave waits: rooms, posts and new seams run on the time of a wave. Digging has a limit that fills up again when a wave ends */
-const paying=()=>S.phase==='fight'&&S.payT>0,impLeft=()=>S.imps*(S.refills?N.digs.imp:N.digs.impFirst)-S.impDug,
-  refill=(n=N.digs.wave)=>{S.digs=Math.max(S.digs,n);S.impDug=0;S.refills++;D.noJob=false},noDigs=()=>S.phase==='fight'?'No digs left. You get more when this wave is over.':'No digs left. You get more after the next wave.';
+const paying=()=>S.phase==='fight'&&S.payT>0,impLeft=()=>Math.max(0,S.imps-N.imp.base)*(S.refills?N.digs.imp:N.digs.impFirst)-S.impDug,
+  refill=(n=N.digs.wave[S.st])=>{S.digs=Math.max(S.digs,n);S.impDug=0;S.refills++;D.noJob=false},noDigs=()=>S.phase==='fight'?'No digs left. You get more when this wave is over.':'No digs left. You get more after the next wave.';
 /* everything that waits for an answer, the most important first. Strangers and captives are only talked to between waves */
 const pend=()=>[...S.legOffer.length&&!S.trial?['leg']:[],...S.relicOffer.length?['relic:'+S.relicOffer.join()]:[],...S.ev&&S.phase==='wait'?['ev:'+S.ev+S.evQ.length]:[],...S.pathQ?['path:'+S.pathQ]:[]],
   waiting=()=>(S.legOffer.length&&!S.trial?1:0)+S.relicQ+(S.ev?1+S.evQ.length:0)+(S.pathQ?1:0);
@@ -583,7 +592,7 @@ const usesOf=k=>Math.round(N.build[k].uses*mods().uses),unlocked=k=>N.build[k].k
 const rockHp=i=>N[TYPE[S.t[i]]].hp*mods().rock;
 const own=k=>S.b.reduce((n,b)=>n+(b===k),0);
 function cost(k){const b=N.build[k],m=Math.pow(b.grow,own(k))*rich(S.realm);return {gold:Math.ceil(b.gold*m),mana:Math.ceil(b.mana*m)}}
-const freeImps=()=>inT()?0:Math.max(0,S.realm-1-S.posts.length+(S.kindled?1:0)+mark('still')+(ch('crew')?N.chamber.crew.v:0));
+const freeImps=()=>inT()?N.imp.base:Math.max(0,N.imp.base+S.realm-1-S.posts.length+(S.kindled?1:0)+mark('still')+(ch('crew')?N.chamber.crew.v:0));
 const impCost=()=>{const n=Math.max(0,S.imps-freeImps()),m=Math.pow(N.imp.grow,n)*rich(S.realm);return {gold:Math.ceil(N.imp.gold*m),mana:Math.ceil(N.imp.mana*m)}};
 const upCost=i=>{const b=N.build[S.b[i]],m=N.level.first*Math.pow(N.level.grow,S.lv[i]-1)*rich(S.realm)*(lg('wide')?N.legacy.wide.down:1);return {gold:Math.ceil(b.gold*m),mana:Math.ceil(b.mana*m)}},canLevel=i=>S.b[i]&&N.build[S.b[i]].kind!=='site'&&!['bait','icewall','guard','maw','table'].includes(S.b[i])&&S.lv[i]<N.level.max;
 function level(i){if(!canLevel(i)||!can(upCost(i)))return false;pay(upCost(i));S.lv[i]++;touch();float(i,'level '+S.lv[i],'--good');sfx('level');FW.save();return true}
@@ -600,12 +609,33 @@ function field(goal){const d=Array(W*H).fill(-1),q=[goal];d[goal]=0;for(let h=0;
 const idle=i=>ed('dues')&&S.lv[i]<N.edict.dues.v;
 function derive(){
   if(D.for===S)return D;
-  D={for:S,f:{},mult:Array(W*H).fill(0),gold:0,mana:0,power:1,regen:mods().regen,baits:[],noJob:false,fan:Array(W*H).fill(0),core:Array(W*H).fill(0),drums:[],mints:[],off:{},sight:{},pay:0,sig:{},wet:{},kneel:{},ring8:{},graves:[],anvil:{},keep:{},hall:{},run:{},solo:-1,lost:-1,homes:[HEART]};if(S.riv)D.homes.push(S.riv.i);S.b.forEach((k,i)=>{if(k==='decoy'&&S.uses[i]>0)D.homes.push(i)});if(S.riv)for(const j of near8[S.riv.i])D.keep[j]=1;early();
-  S.b.forEach((k,i)=>{if(!k)return;if(k==='bait')D.baits.push(i);const b=N.build[k];if(b.kind==='site'){const mark=(m,n)=>{for(const j of n)m[j]=1};if(k==='spring')mark(D.wet,near[i]);if(k==='idol')mark(D.kneel,near[i]);if(k==='geode')mark(D.ring8,near8[i]);if(k==='graves')D.graves.push(i);if(k==='anvil'){mark(D.anvil,near8[i]);for(const j of near8[i])D.fan[j]+=b.by}return}if(k==='core')for(const j of near8[i])D.core[j]+=b.by*lvMul(i);if(k==='drum')D.drums.push(px(i));if(k==='bellows')for(const j of near[i])D.fan[j]+=b.by*lvMul(i);if(b.kind!=='room')return;
+  D={for:S,f:{},mult:Array(W*H).fill(0),gold:0,mana:0,power:1,regen:mods().regen,baits:[],noJob:false,fan:Array(W*H).fill(0),core:Array(W*H).fill(0),drums:[],mints:[],off:{},sight:{},pay:0,sig:{},wet:{},kneel:{},ring8:{},graves:[],anvil:{},keep:{},hall:{},run:{},solo:-1,lost:-1,homes:[HEART],w:{},side:{},ends:[],br:null};if(S.riv)D.homes.push(S.riv.i);S.b.forEach((k,i)=>{if(k==='decoy'&&S.uses[i]>0)D.homes.push(i)});if(S.riv)for(const j of near8[S.riv.i])D.keep[j]=1;early();
+  S.b.forEach((k,i)=>{if(!k)return;if(k==='bait')D.baits.push(i);const b=N.build[k];if(b.kind==='trap')D.side[i]=sides(i);if(b.kind==='site'){const mark=(m,n)=>{for(const j of n)m[j]=1};if(k==='spring')mark(D.wet,near[i]);if(k==='idol')mark(D.kneel,near[i]);if(k==='geode')mark(D.ring8,near8[i]);if(k==='graves')D.graves.push(i);if(k==='anvil'){mark(D.anvil,near8[i]);for(const j of near8[i])D.fan[j]+=b.by}return}if(k==='core')for(const j of near8[i])D.core[j]+=b.by*lvMul(i);if(k==='drum')D.drums.push(px(i));if(k==='bellows')for(const j of near[i])D.fan[j]+=b.by*lvMul(i);if(b.kind!=='room')return;
     if(k==='gallery'){const q=D.sight[i]=[];for(const [a,c] of DIRS)for(let see=ch('reach')?1:0,n=1,x=X(i)+a,y=Y(i)+c;n<=(pt('gallery',0)?16:b.reach)&&x>=0&&y>=0&&x<W&&y<H;n++,x+=a,y+=c){const j=y*W+x;if(!isWalk(j)){if(see&&S.b[j]){see=0;continue}break}q.push(j)}}
     const m=D.mult[i]=roomMult(i,k)*(D.solo===i?N.sig.wall.v:1),o=idle(i)?0:b.out*m*lvMul(i);
     if(k==='hatchery')D.gold+=o*(pt(k,0)?1.8:1);else if(k==='library'){D.mana+=o*(pt(k,0)?2:1);if(pt(k,1))D.power+=N.build.training.out*.5*m*lvMul(i)}else if(k==='mint')D.mints.push([...px(i),o]);else if(k==='training')D.power+=o;else if(k==='temple')D.regen+=pt(k,0)?0:o*(pt(k,1)?2:1);else if(k==='treasury')D.pay+=o*(pt(k,0)?2:pt(k,1)?.5:1)});
-  if(bd('wide+greed'))D.gold*=N.bond['wide+greed'].v;D.route=route();D.route2=S.gate2>=0?route(S.gate2):[];D.all=D.route.concat(D.route2);{let c=D.route[D.route.length-1];for(let n=0;n<200&&c>=0&&c!==HEART;n++){c=stepTo(c,HEART);if(c>=0)D.all.push(c)}}shapes();if(ed('step'))for(const g of S.gate2>=0?[GATE,S.gate2]:[GATE])field(g).forEach((d,i)=>{if(d>=0&&d<=N.edict.step.v)D.off[i]=1});if(has('choir'))D.power*=1+N.relic.choir.v*new Set(S.b.filter(b=>b&&N.build[b].kind==='room')).size;if(D.power>N.powerSoft.from)D.power=N.powerSoft.from*(D.power/N.powerSoft.from)**N.powerSoft.by;D.low=has('dark')?1+N.relic.dark.v*D.route.length:1;if(has('dark'))D.power*=1+N.relic.dark.v*D.route.length;return D}
+  if(bd('wide+greed'))D.gold*=N.bond['wide+greed'].v;D.route=route();D.route2=S.gate2>=0?route(S.gate2):[];D.all=D.route.concat(D.route2);{let c=D.route[D.route.length-1];for(let n=0;n<200&&c>=0&&c!==HEART;n++){c=stepTo(c,HEART);if(c>=0)D.all.push(c)}}shapes();deadEnds();if(S.brG>=0&&S.gate2<0)D.br=breachPath(S.brG);if(ed('step'))for(const g of S.gate2>=0?[GATE,S.gate2]:[GATE])field(g).forEach((d,i)=>{if(d>=0&&d<=N.edict.step.v)D.off[i]=1});if(has('choir'))D.power*=1+N.relic.choir.v*new Set(S.b.filter(b=>b&&N.build[b].kind==='room')).size;if(D.power>N.powerSoft.from)D.power=N.powerSoft.from*(D.power/N.powerSoft.from)**N.powerSoft.by;D.low=has('dark')?1+N.relic.dark.v*D.route.length:1;if(has('dark'))D.power*=1+N.relic.dark.v*D.route.length;return D}
+/* rock beside a trap holds it up: it hits harder. Two sides count at most, and the edge of the map is rock too */
+const sides=i=>Math.min(2,near[i].filter(j=>S.t[j]).length+4-near[i].length),brace=i=>1+N.brace*(D.side[i]||0);
+/* dead ends worth a look: heroes who don't know the way walk into them, and back out past your traps */
+function deadEnds(){const on=new Set(D.all);for(let i=0;i<W*H;i++)if(isWalk(i)&&!on.has(i)&&!special(i)&&S.b[i]!=='bait'&&near[i].filter(isWalk).length===1){let c=i,n=0;while(c>=0&&!on.has(c)&&n<60){c=stepTo(c,HEART);n++}if(c>=0&&on.has(c)&&n>=N.lost.len)D.ends.push({i,f:c,n})}}
+/* the second gate: the way they will dig from the edge to the nearest tunnel of yours, not right beside the Heart */
+function breachPath(g){const d=dist(HEART),from={[g]:-1},q=[g],close=j=>d[j]>=0&&d[j]<N.strip.far,shy=j=>S.t[j]&&near[j].some(close);if(shy(g))return null;for(let h=0;h<q.length;h++){const i=q[h];if(isWalk(i)&&d[i]>=N.strip.far&&!special(i)){const p=[];for(let c=i;c>=0;c=from[c])p.unshift(c);return p}
+  for(const j of near[i])if(from[j]===undefined&&j!==HEART&&!close(j)&&!shy(j)&&!hard(S.t[j])&&S.t[j]!==T_OLD&&!(S.b[j]&&solid(S.b[j]))){from[j]=i;q.push(j)}}return null}
+/* a new piece of the map opens. Its seams are richer than those near the first tunnel */
+let opened=[],openT=0;
+const opensAt=()=>S.trial||S.st>2?0:N.strip[S.realm===1?'first':'later'][S.st];
+function openStrip(quiet){const st=++S.st,Q=N.stone[S.stone],add=[];for(let i=0;i<W*H;i++)if(S.t[i]===T_SEAL&&inside(i)){S.t[i]=T_ROCK;S.dmg[i]=0;add.push(i)}
+  const n=add.length*18/160*N.strip.seams*(Q.seams||1),put=(type,k)=>{for(let z=0;k>.5&&z<400;z++){const i=add[Math.random()*add.length|0];if(S.t[i]===T_ROCK){S.t[i]=type;k--}}};
+  if(Q.bed)put(T_BED,Q.bed*add.length/160);put(T_VEIN,N.strip.vein[st]);put(T_MANA,n*(Q.mana||.4));put(T_GOLD,n*(1-(Q.mana||.4)));
+  if(st===3){const l=SITES.filter(k=>!S.b.includes(k)&&!Object.values(S.site).includes(k)),c=add.filter(i=>S.t[i]===T_ROCK&&X(i)>1&&X(i)<W-1&&Y(i)>0&&Y(i)<H-1&&!near8[i].some(j=>S.site[j]||S.b[j]));if(l.length&&c.length){const i=c[Math.random()*c.length|0];S.t[i]=T_OLD;S.site[i]=l[Math.random()*l.length|0]}}
+  D.noJob=false;touch();if(cvs){floats.length=bites.length=0;turn()}derive();if(quiet)return;opened=add;openT=3;FW.fx.shake(.35);sfx('descend');
+  if(st<3)note('The rock gives way above and below. The new strips are richer.',5000)}
+function grow(quiet){if(S.trial)return;while(S.st<3&&S.best>=opensAt()){openStrip(quiet);if(S.st===3){pickBreach();if(!quiet)note('The deep rock opens, behind your Heart too.'+(S.brG>=0?` Someone is digging in from the far side: a second gate after wave ${S.brAt}. The dashes show where. Dig toward them to choose where they come out.`:''),9000)}}
+  if(S.brG>=0&&S.gate2>=0)S.brG=-1;if(S.brG>=0&&S.best>=S.brAt)breakIn(quiet)}
+function pickBreach(){if(S.gate2>=0||S.riv)return;derive();const c=[];for(let i=0;i<W*H;i++)if((X(i)===W-1&&Y(i)>0&&Y(i)<H-1||(Y(i)===0||Y(i)===H-1)&&X(i)>5&&X(i)<W-1)&&S.t[i]===T_ROCK)c.push(i);shuffle(c);let best=-1,bv=-1;
+  for(const i of c.slice(0,24)){const p=breachPath(i);if(!p)continue;const v=Math.min(7,dist(HEART)[p[p.length-1]])+Math.min(7,p.length)+(X(i)>10?3:0);if(v>bv){bv=v;best=i}}S.brG=best;S.brAt=Math.max(S.brAt,S.best+2);touch()}
+function breakIn(quiet){derive();const p=D.br;if(!p){S.brAt=S.best+1;pickBreach();return}for(const i of p)if(S.t[i]){S.t[i]=T_FLOOR;S.dmg[i]=0}S.mk=S.mk.filter(i=>S.t[i]);S.gate2=S.brG;S.brG=-1;touch();derive();if(quiet)return;FW.fx.shake(.5);sfx('fall');float(S.gate2,'second gate','--bad');note(`They broke through. Every second hero now comes in by the new gate, ${D.route2.length-1} steps from your Heart.`,7000)}
 /* shapes in the stone. early() needs only the buildings, shapes() needs the route */
 const rim=q=>[...new Set(q.flatMap(j=>near[j]))].filter(j=>!q.includes(j)),doors=q=>rim(q).filter(isWalk).length;
 function early(){const room=i=>S.b[i]&&N.build[S.b[i]].kind==='room';
@@ -626,7 +656,7 @@ function roomMult(i,k){let m=1,n=0;const M=mods(),cry=S.stone==='crystal';for(co
   if(o==='geode'){m*=N.build.geode.v**e;n++}if(o&&N.build[o].kind==='room'){n++;m*=(o===k?rv('kin',N.link.same):o==='temple'?(pt('temple',0)?2.2:N.link.temple):N.link.other)**e}}if(omen('lonely'))return n?1:N.omen.lonely.v;return n>=3?m*rv('echo',1):m}
 /* sappers burrow: rock is open to them, rooms and slabs are not */
 function burrow(to=HEART){const K='s'+to;if(D.f[K])return D.f[K];const d=Array(W*H).fill(1e9),q=[to];d[to]=0; // they like rock better than tunnels, where the spikes are
-  for(let h=0;h<q.length&&h<4000;h++)for(const j of near[q[h]])if(S.t[j]!==T_BED&&(S.t[j]||isWalk(j))){const v=d[q[h]]+(S.t[j]?1:2.5);if(v<d[j]){d[j]=v;q.push(j)}}return D.f[K]=d.map(v=>v>=1e9?-1:v)}
+  for(let h=0;h<q.length&&h<4000;h++)for(const j of near[q[h]])if(!hard(S.t[j])&&(S.t[j]||isWalk(j))){const v=d[q[h]]+(S.t[j]?1:2.5);if(v<d[j]){d[j]=v;q.push(j)}}return D.f[K]=d.map(v=>v>=1e9?-1:v)}
 const dist=g=>D.f[g]||(D.f[g]=field(g));
 /* where a hero at tile c, who already visited `seen`, wants to go */
 function goalFrom(c,seen,no){let best=HEART,bd=1e9;if(!no&&S.host!=='fast'&&seen.length<(ed('wary')?Math.min(N.edict.wary.v,baitCap()):baitCap()))for(const b of D.baits)if(!seen.includes(b)){const d=dist(b)[c];if(d>=0&&d<bd){bd=d;best=b}}if(bd<1e9)return best;for(const b of D.homes){const d=dist(b)[c];if(d>=0&&d<bd){bd=d;best=b}}return best}
@@ -644,14 +674,21 @@ const px=i=>[DX(i)*C+C/2,DY(i)*C+C/2];
 const addFloat=o=>{const w=q=>String(q.t).length*4.5*zoom+4,h=14*Math.min(1.5,zoom);if(floats.some(q=>q.t===o.t&&q.a>.35&&/[a-z]/i.test(q.t)&&Math.abs(q.x-o.x)<70&&Math.abs(q.y-o.y)<60))return;for(let k=0;k<5&&floats.some(q=>q.a>.1&&Math.abs(q.x-o.x)<w(q)+w(o)&&Math.abs(q.y-o.y)<h);k++)o.y-=h;floats.push(o)};
 const float=(i,t,c)=>{const [x,y]=px(i);addFloat({x,y,t,c,a:1});if(floats.length>40)floats.shift()};
 const exposed=i=>near[i].some(j=>S.t[j]===T_FLOOR&&!(S.riv&&S.riv.i===j));
-function hit(i,power=1,imp=false){ // one pick strike. Breaking a tile uses up a dig, yours or the imps'. What Long memory rebuilds is free
-  if(!S.t[i]||S.t[i]===T_BED||!exposed(i))return false;const free=imp&&planOn()&&S.plan.t.includes(i);if(!free&&(imp?impLeft():S.digs)<=0)return false;
+/* marks: the player marks rock, imps dig it. A mark holds one dig back, and rubbing it out gives it back */
+const marked=i=>S.mk.includes(i),digsFree=()=>S.digs-S.mk.length;
+function chalk(i,on=!marked(i)){if(i<0)return '';if(!on){S.mk=S.mk.filter(j=>j!==i);return ''}if(!S.t[i]||marked(i))return '';if(hard(S.t[i]))return 'Nobody can dig this slab.';if(digsFree()<=0)return noDigs();S.mk.push(i);D.noJob=false;return ''}
+/* what the heroes' way becomes once every marked tile, and the one under the pointer, is gone */
+let _pv=null;
+function preview(){const x=S.tool==='dig'&&hover>=0&&S.t[hover]&&!hard(S.t[hover])&&!marked(hover)&&digsFree()>0?[hover]:[],q=S.mk.concat(x);if(!q.length)return null;const k=q.join();if(_pv&&_pv.k===k&&_pv.D===D)return _pv;
+  const o=q.map(i=>S.t[i]),f=D.f;for(const i of q)S.t[i]=T_FLOOR;D.f={};const a=route(),b=S.gate2>=0?route(S.gate2):[];q.forEach((i,n)=>S.t[i]=o[n]);D.f=f;return _pv={k,D,a,b,less:D.route.length-a.length,less2:D.route2.length-b.length}}
+function hit(i,power=1,how='',imp=null){ // one pick strike. how: '' a marked tile, 'own' an imp's own idea, 'free' what Long memory rebuilds. An imp carries home what a seam pays
+  if(!S.t[i]||hard(S.t[i])||!exposed(i))return false;if(how==='free'?false:(how==='own'?impLeft():S.digs)<=0)return false;
   const def=N[TYPE[S.t[i]]];S.dmg[i]+=power;const [x,y]=px(i);
   if(S.dmg[i]<rockHp(i)-1e-6){FW.fx.burst(x,y,2,FW.css('--rubble'));sfx('dig');return true}
-  if(!free){if(imp)S.impDug++;else if(!--S.digs)float(i,'last dig','--bad')}
+  if(how==='own')S.impDug++;else if(how!=='free')S.digs--;S.mk=S.mk.filter(j=>j!==i);while(S.mk.length>S.digs)S.mk.pop();
   if(S.t[i]===T_OLD){unearth(i);return true}
-  sfx(def.gold>1||def.mana?'gold':'dig');const k=rich(S.realm)*mods().gold*mods().dig,g=def.gold*k,m=def.mana*k;S.gold+=g;S.mana+=m;S.dug++;count('dig');S.t[i]=T_FLOOR;S.dmg[i]=0;touch();
-  if(m)float(i,'+'+FW.fmt(m),'--info');else if(g)float(i,'+'+FW.fmt(g),'--warn');
+  const seam=def.gold>1||def.mana;sfx('dig');const k=rich(S.realm)*mods().gold*mods().dig,g=def.gold*k,m=def.mana*k;S.dug++;count('dig');S.t[i]=T_FLOOR;S.dmg[i]=0;touch();
+  if(seam&&imp){const l=imp.load||(imp.load={g:0,m:0,n:0});l.g+=g;l.m+=m;l.n++;S.hg+=g;S.hm+=m}else{S.gold+=g;S.mana+=m;if(m)float(i,'+'+FW.fmt(m),'--info');else if(seam)float(i,'+'+FW.fmt(g),'--warn')}
   FW.fx.burst(x,y,8,FW.css(m?'--info':def.gold>1?'--warn':'--rubble'));return true}
 const CARVINGS=[
   ['The sleeping stone','They walked all the way round one stone, eight steps, a hoard on the ring to draw them on and three ways out at most, and never noticed it counting them. When they came out they had forgotten where they had been.'],
@@ -710,16 +747,16 @@ function remove(i){ // take a building down for half price, or fill an empty tun
   S.gold-=fc;S.t[i]=T_RUB;S.dmg[i]=0;touch();FW.save();return ''}
 const jammed=i=>S.b[i]&&N.build[S.b[i]].kind==='trap'&&S.uses[i]<=0;
 const rearm=i=>{S.uses[i]=usesOf(S.b[i]);float(i,'reset','--good')};
-let sel=-1;
+let sel=-1,rub=false,warned=0,said0=0;
 function press(i,first){ // pointer went down on, or dragged onto, a tile
-  if(i<0)return;if(first){sel=S.b[i]?i:-1;selT=performance.now()+6500;if(sel>=0)saidT=0}
+  if(i<0)return;if(first){warned=said0=0;sel=S.b[i]?i:-1;selT=performance.now()+6500;if(sel>=0)saidT=0}
   if(first&&S.b[i]==='door'){askCourt();return}
   if(first&&S.b[i]==='shaft'){askShaft(i);return}
   if(jammed(i)&&S.tool!=='remove'){rearm(i);return}
   if(S.tool==='remove'){if(!first)return;const m=remove(i);if(m)tip(m);return}
-  if(S.t[i]){if(S.digs<=0&&exposed(i)&&S.t[i]!==T_BED)float(i,'no digs left','--bad');if(!hit(i)&&first)tip(S.t[i]!==T_BED&&exposed(i)?noDigs():S.t[i]===T_BED?'Nobody can dig this slab.':S.t[i]===T_OLD?'Something old sits in this rock. Dig a tunnel to it first.':'Dig rock that touches an open tunnel.');return}
+  if(S.t[i]){if(first)rub=marked(i);const n=S.mk.length,m=chalk(i,!rub);if(S.mk.length!==n){sfx('dig');const p=preview();if(!rub&&p&&(p.less>0||p.less2>0)&&!warned){warned=1;float(i,'shorter way in','--bad')}}else if(m&&(first||!said0)){said0=1;tip(m);if(!hard(S.t[i]))float(i,'no digs left','--bad')}return}
   if(S.tool!=='dig'){if(!first&&S.b[i])return;const m=build(i,S.tool);if(m&&first)tip(m)}}
-function buyImp(){const c=impCost();if(S.imps>=N.imp.max+freeImps()||!can(c))return false;pay(c);S.imps++;D.noJob=false;note(S.imps===1?'An imp joins you. It mines seams and resets jammed traps.':'Another imp joins the squad.');FW.save();return true}
+function buyImp(){const c=impCost();if(S.imps>=N.imp.max+freeImps()||!can(c))return false;pay(c);S.imps++;D.noJob=false;note(S.imps===freeImps()+1?'A hired imp also mines seams by itself, a few each wave.':'Another imp joins the squad.');FW.save();return true}
 const canStack=()=>S.phase==='fight'&&!S.spawn.length&&S.heroes.length>0&&S.stack<N.stackMax;
 function callWave(byImp){const own=byImp!==true;if(own&&FW.reading())return false;
   if(canStack()){S.wave++;S.stack++;if(own){S.early++;count('early')}startWave();S.rush=(N.rushGold+mark('haste'))*(1+N.stackGold*S.stack);return true}
@@ -739,7 +776,7 @@ function rollEdicts(){const o=[];if(S.kindled)for(const k of shuffle(Object.keys
 function enter(realm,o){ // shared by both prestiges
   if(DR)DR.close();const keep=ch('locket')&&S.relics.length?[S.relics[S.relics.length-1]]:[];
   Object.assign(S,fresh(realm,o.s,o.h,N.tree.purse.by*up('purse'),(S.kindled?1:0)+mark('still')+(ch('crew')?N.chamber.crew.v:0),o.o||''),{tool:'dig',relics:keep,ed:o.e||rollEdicts(),cpt:realm<N.captFrom||realm===N.crownRealm?'':N.capt[o.c]?o.c:rollCapt(),word:S.word});if(ch('start')){S.wave=N.chamber.start.v;S.best=S.wave-1}S.omen2=N.omen[o.o2]?o.o2:'';S.imps=Math.max(0,S.imps-S.posts.length);if(S.riv)S.riv.tp=N.temper[o.tp]?o.tp:'still';for(const q of S.posts)if(q.k==='relic'){q.t+=q.s/N.post.relic.per;while(q.t>=1){q.t--;S.relicQ++}}S.maxRealm=Math.max(S.maxRealm,realm);S.runs++;if(S.kindled&&realm!==S.legAt&&S.leg.length<N.legacies){S.legAt=realm;S.legOffer=shuffle(Object.keys(N.legacy).filter(k=>!S.leg.some(q=>q.k===k))).slice(0,3)}
-  S.bounty=newBounties(realm,up);if(up('relic'))S.relicQ++;imps=[];pets=[];floats=[];held=null;touch();S.heart=mods().heart;FW.save()}
+  S.bounty=newBounties(realm,up);if(up('relic'))S.relicQ++;imps=[];pets=[];floats=[];held=null;touch();S.heart=mods().heart;grow(true);FW.save()}
 function descend(n=0,vows=[],post=''){if(S.trial)return false;const e=emberGain();if(!e)return false;const o=offers()[n]||offers()[0];
   for(const v of S.vows)if(!S.marks[v]){S.marks[v]=1;note(`Vow kept. For good: ${N.vow[v].mark}.`,6000)}sfx('descend');
   S.hosts[S.host]=1;S.stones[S.stone]=1;{const q=legHere();if(q&&!S.legOffer.length&&S.best>=legWave()){q.d=N.legDeep;touch()}}if(S.omen)S.omens[S.omen]=1;S.embers+=e;S.emTotal+=e;deeds();leavePost(post);if(up('plan')&&!S.plan)savePlan();FW.telemetry.split('Realm '+(S.realm+1));enter(S.realm+1,o);S.vows=vows.filter(v=>N.vow[v]).slice(0,vowMax());touch();S.heart=mods().heart;
@@ -752,7 +789,7 @@ function postTick(dt,away){let g=0,e=0;for(const q of S.posts){if(q.k==='gold')g
 /* the plan: one dungeon the imps know by heart */
 const savePlan=()=>{S.plan={r:S.realm,t:S.t.map((v,i)=>v?-1:i).filter(i=>i>=0&&!(S.b[i]&&N.build[S.b[i]].kind==='site')&&!(S.riv&&S.riv.i===i)),b:S.b.map((k,i)=>[i,k]).filter(([,k])=>k&&!['site','guard'].includes(N.build[k].kind)&&k!=='lantern'&&k!=='table')}};
 const planOn=()=>!!(S.plan&&up('plan')&&S.auto.plan&&!S.trial&&!vow('still')&&S.imps);
-const planDig=i=>(S.t[i]===T_ROCK||S.t[i]===T_RUB||S.t[i]===T_GOLD||S.t[i]===T_MANA)&&exposed(i)&&!D.keep[i];
+const planDig=i=>(S.t[i]===T_ROCK||S.t[i]===T_RUB||S.t[i]===T_GOLD||S.t[i]===T_MANA||S.t[i]===T_VEIN)&&exposed(i)&&!D.keep[i];
 function planStep(){ // true while the plan still has something it can do
   const P=S.plan,digs=P.t.some(planDig),rooms=countKind('room');let left=null,g=1/0;
   for(const [i,k] of P.b){if(S.t[i]||S.b[i]||!unlocked(k)||special(i)||S.riv&&k==='bait')continue;const b=N.build[k];if(b.kind==='room'&&rooms>=roomCap()||k==='bait'&&own('bait')>=baitCap()||k==='decoy'&&own(k)>=b.max||solid(k)&&blocks(i))continue;const c=cost(k).gold;if(c<g){g=c;left=[i,k]}}
@@ -781,7 +818,7 @@ function takeRelic(k){if(!S.relicOffer.includes(k))return false;S.relics.push(k)
 /* trials: the realm you are in is put aside untouched, and comes back when the trial ends */
 const RUN=Object.keys(fresh(1));
 function startTrial(k){const T=N.trial[k];if(!T||S.trial||S.maxRealm<T.realm)return false;
-  S.stash={};for(const q of RUN)S.stash[q]=S[q];S.stash.tool=S.tool;Object.assign(S,fresh(1,T.stone,T.host,0,0,T.omen),{gold:T.gold,mana:T.mana,timer:75,evNext:1e9,bounty:[],trial:k,tool:'dig',tab:'build',site:{}});S.t=S.t.map(v=>v===T_OLD?T_ROCK:v);
+  S.stash={};for(const q of RUN)S.stash[q]=S[q];S.stash.tool=S.tool;Object.assign(S,fresh(1,T.stone,T.host,0,0,T.omen,2),{gold:T.gold,mana:T.mana,timer:75,evNext:1e9,bounty:[],trial:k,tool:'dig',tab:'build',site:{}});S.t=S.t.map(v=>v===T_OLD?T_ROCK:v);
   imps=[];pets=[];floats=[];held=null;touch();S.heart=mods().heart;sfx('descend');note(`${T.name}: clear wave ${T.need}. One fall ends it.`,5000);FW.save();return true}
 function endTrial(win){const k=S.trial;if(!k)return false;const first=win&&!S.won[k];Object.assign(S,S.stash);S.trial='';S.stash=null;if(win&&k!=='court')S.won[k]=1;
   imps=[];pets=[];floats=[];held=null;touch();S.heart=Math.min(S.heart,mods().heart);sfx(win?'relic':'fall');
@@ -789,16 +826,16 @@ function endTrial(win){const k=S.trial;if(!k)return false;const first=win&&!S.wo
 /* the low door: five shapes open it. Behind it lies another Heart, and only heroes can bring that one down */
 const deepDoor=()=>S.court===1&&S.rivals>=N.court2.rivals&&Object.keys(S.sigils).length>=Object.keys(N.sig).length;
 function knock(){if(S.court&&!deepDoor()||S.trial||Object.keys(S.sigils).length<N.sigNeed||S.b.includes('door')||Object.values(S.site).includes('door'))return;
-  const i=[W*H-1,W*H-2,W*(H-1)-1,W-1,W-2].find(i=>S.t[i]&&S.t[i]!==T_OLD);if(i===undefined)return;S.t[i]=T_OLD;S.site[i]='door';S.dmg[i]=0;touch()}
+  const q=rc(),e=q[3]*W+q[1],i=[e,e-1,e-W,q[2]*W+q[1],q[2]*W+q[1]-1].find(i=>S.t[i]&&S.t[i]!==T_OLD);if(i===undefined)return;S.t[i]=T_OLD;S.site[i]='door';S.dmg[i]=0;touch()}
 function startCourt(){if(S.trial||!S.b.includes('door'))return false;const r=S.realm,C0=N.court;S.stash={};for(const q of RUN)S.stash[q]=S[q];S.stash.tool=S.tool;const im=S.imps,re=S.relics;
-  Object.assign(S,fresh(r),{gold:C0.gold*rich(r)*mods().gold,mana:C0.mana*rich(r)*mods().gold,timer:60,evNext:1e9,bounty:[],trial:'court',tool:'dig',tab:'build',site:{},imps:im,relics:re.slice()});S.t=S.t.map(v=>v===T_OLD?T_ROCK:v);S.riv=bury(S.t,S.court?N.court2.life:C0.life);if(S.court&&S.riv){S.riv.deep=1;S.riv.tp=N.court2.tp}
+  Object.assign(S,fresh(r,'plain','mixed',0,0,'',2),{gold:C0.gold*rich(r)*mods().gold,mana:C0.mana*rich(r)*mods().gold,timer:60,evNext:1e9,bounty:[],trial:'court',tool:'dig',tab:'build',site:{},imps:im,relics:re.slice()});S.t=S.t.map(v=>v===T_OLD?T_ROCK:v);S.riv=bury(S.t,S.court?N.court2.life:C0.life);if(S.court&&S.riv){S.riv.deep=1;S.riv.tp=N.court2.tp}
   imps=[];pets=[];floats=[];held=null;touch();S.heart=mods().heart;sfx('descend');FW.save();return true}
 const askCourt=()=>FW.dialog.open('The low door',(b,close)=>{const u=FW.ui;
   if(S.court)u.el('p',b,'','The water behind the door is deeper now. What beats there is older than the first one, moves more often, and raises every hero it kills.');else u.el('p',b,'','Behind the door another Heart is beating. It is pale, and much older than yours, and it has heard you digging.');
   u.el('p',b,'','It sends husks through the rock at your Heart. Your traps cannot touch it. Only a hero can, and heroes go to whichever Heart is nearer. So for once, some of them must get through alive.');
   u.el('p',b,'muted','Your upgrades and relics come with you. Your realm waits as you left it. If your Heart goes dark you are back here, and can knock again.');
   const w=u.row(b);u.btn(w,'Go through',()=>{close(true);startCourt();ui()});u.btn(w,'Not now',()=>close(null))});
-function rivalDead(){const at=S.riv.i,deep=S.riv.deep;S.riv=null;S.digs=Math.max(S.digs,N.digs.wave);touch();FW.fx.shake(.5);const [x,y]=px(at);FW.fx.burst(x,y,40,FW.css('--fg'));sfx('relic');
+function rivalDead(){const at=S.riv.i,deep=S.riv.deep;S.riv=null;S.digs=Math.max(S.digs,N.digs.wave[S.st]);touch();FW.fx.shake(.5);const [x,y]=px(at);FW.fx.burst(x,y,40,FW.css('--fg'));sfx('relic');
   if(S.trial==='court'){Object.assign(S,S.stash);S.trial='';S.stash=null;S.court=deep?2:1;S.embers+=N.court.ember;S.emTotal+=N.court.ember;S.b.forEach((k,i)=>{if(k==='door')S.b[i]=''});S.offers=[];imps=[];pets=[];floats=[];held=null;touch();S.heart=Math.min(S.heart,mods().heart);FW.save();
     if(deep)FW.dialog.open('The oldest Heart goes dark',(b,close)=>{const u=FW.ui;u.el('p',b,'','It does not die like the others. It slows, and stops, and the husks turn round and look at you. They are waiting to be told what to do.');for(const [h,t] of [['Husk warren','A new room. Its husks are yours, and walk out to meet the heroes.'],['Five embers','They are in your Hearth now.']]){u.el('b',b,'',h);u.el('p',b,'muted',t).style.margin='2px 0 8px'}u.btn(u.row(b),'Come with me',()=>close(null))});else FW.dialog.open('The Pale Heart goes dark',(b,close)=>{const u=FW.ui;u.el('p',b,'','The husks fall down where they stand. In the quiet you can hear others, further down, and further. You were never the only one.');
       for(const [h,t] of [['Five embers','They are in your Hearth now.'],['Another Heart','From realm 4, some realms hold a Pale Heart of their own.'],['A sixth nature','The next time you rekindle, your Heart can turn pale.']]){u.el('b',b,'',h);u.el('p',b,'muted',t).style.margin='2px 0 8px'}u.btn(u.row(b),'Back to my own',()=>close(null))});return}
@@ -857,7 +894,7 @@ function deeds(){if(S.trial)return;if(S.nature==='gilded'&&!S.gildOk&&S.best>=ne
 /* windows for the two prestiges: say what goes and what stays before anything happens */
 function askDescend(back){back=back===true;const e=emberGain();if(back?S.realm<2:!e)return;FW.dialog.open(back?'Give up this realm':'Choose the next realm',(b,close)=>{const u=FW.ui;b.classList.add('dlBrief');
   u.el('p',b,'',back?'You start this depth again, without embers. This dungeon is lost.':`+${e} ember${e>1?'s':''}. This dungeon stays behind, your upgrades come along.`);
-  u.el('p',b,'more',back?`Rooms, traps, relics, gold, mana, bounties and any vow here are lost. Embers, upgrades and deeds stay.`:`You keep embers, upgrades, deeds and ${freeImps()+1} free imp${freeImps()+1>1?'s':''}. ${legHere()&&S.best<legWave()?`If you clear wave ${legWave()} first, ${N.legacy[legHere().k].name} grows half again as strong. `:''}Rooms, traps, relics, gold and mana stay behind. Below, heroes have ${N.realm.hp} times the life, and prices and pay rise by ${Math.round(N.realm.rich*100-100)}%.`);
+  u.el('p',b,'more',back?`Rooms, traps, relics, gold, mana, bounties and any vow here are lost. Embers, upgrades and deeds stay.`:`You keep embers, upgrades, deeds and ${freeImps()+1} free imp${freeImps()+1>1?'s':''}. ${legHere()&&S.best<legWave()?`If you clear wave ${legWave()} first, ${N.legacy[legHere().k].name} grows half again as strong. `:''}Rooms, traps, relics, gold and mana stay behind. Below, heroes have ${N.realm.hp} times the life and hurt the Heart more, and prices and pay rise by ${Math.round(N.realm.rich*100-100)}%.`);
   const vs=[];let post='';
   u.el('b',b,'','Where to?');
   offers().slice(0,3+up('map')).forEach((o,n)=>{const st=N.stone[o.s],h=N.host[o.h],q=u.btn(b,'',()=>{close(true);back?retreat(n,vs):descend(n,vs,post)});q.className='dlOffer';
@@ -958,7 +995,7 @@ function autoRoom(){
   const score=i=>roomMult(i,k)+(k==='den'||k==='gallery'?by(i):0);
   for(let i=0;i<W*H;i++)if(!S.t[i]&&!S.b[i]&&!D.keep[i]&&!D.all.includes(i)&&!blocks(i)){const v=score(i);if(v>bs){bs=v;best=i}}
   if(best>=0&&(bs>1||!n)){if(can(cost(k)))build(best,k);return}
-  if(S.plot<0||!S.t[S.plot]){let pi=-1,ps=1;for(let i=0;i<W*H;i++)if((S.t[i]===T_ROCK||S.t[i]===T_RUB)&&exposed(i)){const v=score(i);if(v>ps&&!D.keep[i]&&safeDig(i)){ps=v;pi=i}}S.plot=pi;if(pi>=0)D.noJob=false;else if(best>=0&&can(cost(k)))build(best,k)}}
+  if(S.plot<0||!S.t[S.plot]){let pi=-1,ps=1;for(let i=0;i<W*H;i++)if((S.t[i]===T_ROCK||S.t[i]===T_RUB)&&exposed(i)){const v=score(i);if(v>ps&&!D.keep[i]&&!holds(i)&&safeDig(i)){ps=v;pi=i}}S.plot=pi;if(pi>=0)D.noJob=false;else if(best>=0&&can(cost(k)))build(best,k)}}
 let autoT=0;
 function runAuto(dt){if((autoT-=dt)>0)return;autoT=1;derive();
   const plan=planOn()&&planStep();derive();
@@ -981,10 +1018,10 @@ function startWave(){const w=S.wave,n=Math.max(2,Math.round(Math.min(N.countMax,
   if(!S.begun)S.dread=S.word==='dread'?1:0;S.begun=true;S.drumT=0;if(S.stack)refill();S.payT=(S.stack?S.payT:0)+N.wavePay;S.spawn=list;S.spawnT=0;S.hurt=0;S.rush=0;S.phase='fight'}
 function spawnHero(k){const nm=k==='nem'&&S.nem;if(k==='nem'){if(!nm)return;k=nm.k}
   const d=N.hero[k];let hp=d.hp*Math.pow(N.hpGrow,S.wave-1)*Math.pow(N.realm.hp,S.realm-1)*(N.host[S.host].hp||1)*(W0().hp||1);
-  const cap=k==='champion'&&S.wave===needWave(),cp=cap&&!S.trial&&N.capt[S.cpt]?S.cpt:'';if(cp){hp*=N.capt[cp].hp/(W0().hp||1);note(`${N.capt[cp].name} ${N.capt[cp].tip}.`,5000);if(cp==='heir')for(let i=0;i<N.capt.heir.guard;i++)S.spawn.push('knight')}if(k==='champion'&&S.soft){hp*=N.captive.soft;S.soft=0}if(cap)hp*=S.trial?N.captainTrial:N.captain;
+  const cap=k==='champion'&&S.wave===needWave(),cp=cap&&!S.trial&&N.capt[S.cpt]?S.cpt:'';if(cp){hp*=N.capt[cp].hp/(W0().hp||1);note(`${N.capt[cp].name} ${N.capt[cp].tip}.`,5000);if(cp==='heir')for(let i=0;i<N.capt.heir.guard;i++)S.spawn.push('knight')}if(inT())hp*=N.trialEase.hp*N.trialEase.grow**(S.wave-1);if(k==='champion'&&S.soft){hp*=N.captive.soft;S.soft=0}if(cap)hp*=S.trial?N.captainTrial:N.captain;
   const g=S.gate2>=0&&(S.alt=1-S.alt)?S.gate2:GATE;
   if(nm)hp=hp*(N.nem.hp+N.nem.grow*nm.lv)+N.hero.squire.hp;
-  S.heroes.push({k,hp,mx:hp,g,c:g,n:g,p:1,seen:[],load:0,slow:0,wait:0,hitT:0,fresh:1,trail:[],...(k==='champion'?{cap:cap?1:0,cp,tr:cp?'':champOf(S.wave),ward:!cp&&champOf(S.wave)==='warded'?N.champ.warded.v:0}:{}),...(nm?{nm:1,tr:nm.tr,ward:nm.tr==='warded'?N.champ.warded.v:0}:{})});if(cap&&S.realm===N.crownRealm&&!S.trial){const K=S.heroes[S.heroes.length-1];K.king=1;K.tr='breaker';K.ward=N.king.ward;note('The Gilded King has come in person.',5000)}if(nm)note(`${nm.n} is back.`);if(k==='seeker')note('Someone is digging for your lost hoard.',4000);if(k==='champion')sfx('champ')}
+  S.heroes.push({k,hp,mx:hp,g,c:g,n:g,p:1,seen:[],load:0,slow:0,wait:0,hitT:0,fresh:1,trail:[],...(k==='champion'?{cap:cap?1:0,cp,tr:cp?'':champOf(S.wave),ward:!cp&&champOf(S.wave)==='warded'?N.champ.warded.v:0}:{}),...(k!=='champion'&&!nm&&cp!=='courier'&&S.spawn.length%N.lost.each===1?{lost:N.lost.peeks,peek:[],look:-1}:{}),...(nm?{nm:1,tr:nm.tr,ward:nm.tr==='warded'?N.champ.warded.v:0}:{})});if(cap&&S.realm===N.crownRealm&&!S.trial){const K=S.heroes[S.heroes.length-1];K.king=1;K.tr='breaker';K.ward=N.king.ward;note('The Gilded King has come in person.',5000)}if(nm)note(`${nm.n} is back.`);if(k==='seeker')note('Someone is digging for your lost hoard.',4000);if(k==='champion')sfx('champ')}
 const digs=h=>N.hero[h.k].rock||h.cp==='auger'&&N.capt.auger.rock;
 const herop=h=>[(DX(h.c)+(DX(h.n)-DX(h.c))*h.p)*C+C/2,(DY(h.c)+(DY(h.n)-DY(h.c))*h.p)*C+C/2];
 function moveHero(h,dt){
@@ -1003,13 +1040,15 @@ function moveHero(h,dt){
   if(!rk&&S.riv&&h.c===S.riv.i){if(S.riv.hp>0)strikeRival(h);return}
   if(!rk&&S.b[h.c]==='decoy'&&S.uses[h.c]>0){const L=N.build.decoy;S.uses[h.c]=Math.max(0,S.uses[h.c]-K.dmg);h.hp=0;h.gone=1;const g=K.gold*Math.pow(N.goldGrow,S.wave-1)*(1+M.loadGold*Math.min(8,h.load))*rich(S.realm)*M.gold;S.gold+=g;wishing('pale');float(h.c,'+'+FW.fmt(g),'--warn');sfx('hurt');if(!S.uses[h.c]){float(h.c,'dark','--bad');touch();derive()}return}
   if(S.b[h.c]==='lantern')h.lit=N.build.lantern.lit;
-  if(h.c===HEART){const dmg=bd('few+patience')?Math.min(N.bond['few+patience'].v,K.dmg):K.dmg;S.heart-=dmg;S.hurt+=dmg;S.clean=false;S.calmHurt=1;if(h.nm&&S.nem){S.nem.lv++;note(`${S.nem.n} got away again, and grows bolder.`,4000)}else if(!S.nem&&!S.trial&&S.wave>=N.nem.from&&h.k!=='champion'&&!rk){S.nem=newNem(h.k);note(`${S.nem.n} touched the Heart and lived. They will be back.`,5000)}h.hp=0;if(K.steal){S.gold*=1-K.steal;float(h.g??GATE,'gold stolen','--bad')}h.gone=1;float(HEART,'-'+dmg,'--bad');sfx('hurt');FW.fx.shake(.25);return}
+  if(h.c===HEART){const dmg=bd('few+patience')?Math.min(N.bond['few+patience'].v,harm(K.dmg)):Math.round(harm(K.dmg)*(rk?N.realm.digger:1));S.heart-=dmg;S.hurt+=dmg;S.clean=false;S.calmHurt=1;if(h.nm&&S.nem){S.nem.lv++;note(`${S.nem.n} got away again, and grows bolder.`,4000)}else if(!S.nem&&!S.trial&&S.wave>=N.nem.from&&h.k!=='champion'&&!rk){S.nem=newNem(h.k);note(`${S.nem.n} touched the Heart and lived. They will be back.`,5000)}h.hp=0;if(K.steal){S.gold*=1-K.steal;float(h.g??GATE,'gold stolen','--bad')}h.gone=1;float(HEART,'-'+dmg,'--bad');sfx('hurt');FW.fx.shake(.25);return}
+  if(h.look>=0){const got=h.c===h.look;if(got||h.des||!isWalk(h.look)||dist(h.look)[h.c]<0){h.look=-1;if(got&&!h.des){h.wait=N.lost.wait;h.n=h.c;h.p=1;const [x,y]=px(h.c);addFloat({x,y:y-16,t:'?',c:'--fg',a:1});return}}}
+  else if(h.lost>0&&!rk&&!h.des){const e=D.ends.find(e=>e.f===h.c&&!h.peek.includes(e.i));if(e){h.peek.push(e.i);h.lost--;h.look=e.i}}
   if(!rk&&S.b[h.c]==='bait'&&!h.seen.includes(h.c)&&h.seen.length<baitCap()&&cp!=='courier'){h.seen.push(h.c);h.load++;if(cp==='collector'){const v=h.mx*N.capt.collector.by;h.mx+=v;h.hp+=v;float(h.c,'stronger','--bad')}h.wait=M.linger;h.n=h.c;h.p=1;return}
   if(!rk||!S.t[h.c]){if(D.wet[h.c])h.wet=N.build.spring.wet;
     if(D.kneel[h.c]&&!h.kn){h.kn=1;h.wait=N.build.idol.hold*(h.k==='priest'||S.host==='dawn'?3:1)*(h.k==='champion'?.5:1);h.n=h.c;h.p=1;return}
     if(D.hall[h.c]===2&&!h.up){h.up=1;h.wait=N.sig.ball.hold*(h.k==='champion'?.5:1);h.n=h.c;h.p=1;return}
     if(D.sig.ring&&!h.diz&&D.sig.ring.includes(h.c)&&(h.rg=(h.rg||0)+1)>=N.sig.ring.steps&&h.seen.length){h.diz=1;h.seen.shift();const [x,y]=herop(h);addFloat({x,y:y-18,t:'?',c:'--special',a:1})}}
-  const n=rk?stepTo(h.c,HEART,true):stepTo(h.c,goalFrom(h.c,h.seen,cp==='courier'));if(n>=0){const q=n-h.c;if(h.dd&&q!==h.dd){h.tn=(h.tn||0)+1;if(cp==='bell')h.hp=Math.min(h.mx,h.hp+h.mx*N.capt.bell.heal)}h.dd=q}h.n=n<0?h.c:n;if(n<0){if(h.k==='husk'){h.gone=1;h.hp=0;return}h.c=h.n=h.g??GATE;h.p=1}}
+  const n=rk?stepTo(h.c,HEART,true):stepTo(h.c,h.look>=0?h.look:goalFrom(h.c,h.seen,cp==='courier'));if(n>=0){const q=n-h.c;if(h.dd&&q!==h.dd){h.tn=(h.tn||0)+1;if(cp==='bell')h.hp=Math.min(h.mx,h.hp+h.mx*N.capt.bell.heal)}h.dd=q}h.n=n<0?h.c:n;if(n<0){if(h.k==='husk'){h.gone=1;h.hp=0;return}h.c=h.n=h.g??GATE;h.p=1}}
 let lastR=-60;
 const react=(k,h)=>{if(floats.length<24){const [x,y]=herop(h);addFloat({x,y:y-22,t:N.react[k].name.toLowerCase(),c:'--special',a:1})}if(!S.react[k]&&animT-lastR>60){lastR=animT;S.react[k]=1;sfx('relic');note(`Found: ${N.react[k].name}. ${N.react[k].tip}`,7000,'deeds');FW.save()}return N.react[k].by||1};
 function wound(h,d,kind){if(h.gone)return;if(h.ward>0){h.ward--;h.hitT=.12;return}
@@ -1052,44 +1091,53 @@ function traps(dt){rivalTick(dt);const M=mods(),nap=asleep(),pow=(nap?Math.max(D
     const [x,y]=px(i),r=rad?rad*C:C*.55,hits=S.heroes.filter(h=>{if(h.gone||(b.push&&(h.des||h.k==='champion'||digs(h)||!(h.trail&&h.trail.length>2))))return false;const p=herop(h);return Math.hypot(p[0]-x,p[1]-y)<=r});
     if(!hits.length)continue;
     if(k==='maw'){const h=hits[0];if(h.k==='champion'||h.nm)wound(h,h.mx/6,k);else{h.ward=0;h.hp=0;h.last='';wound(h,1,'maw')}S.cd[i]=b.cd;S.uses[i]=Math.max(0,S.uses[i]-1);FW.fx.burst(x,y,14,FW.css('--bad'));continue}
-    const d=b.dmg*lvMul(i)*pow*(1+D.core[i])*legT(k)*(k==='spikes'&&pt('training',0)||k==='vent'&&pt('training',1)?1.6:1)*(k==='spikes'&&ed('boots')?N.edict.boots.v:k==='vent'&&ed('cloaks')?N.edict.cloaks.v:1)*(k==='vent'&&pt(k,0)?1.7:k==='shove'&&pt(k,1)?12:k==='pit'&&pt(k,0)?10:1)*(k==='vent'&&nat('cold')?N.nature.cold.vent:1);
+    const d=b.dmg*brace(i)*lvMul(i)*pow*(1+D.core[i])*legT(k)*(k==='spikes'&&pt('training',0)||k==='vent'&&pt('training',1)?1.6:1)*(k==='spikes'&&ed('boots')?N.edict.boots.v:k==='vent'&&ed('cloaks')?N.edict.cloaks.v:1)*(k==='vent'&&pt(k,0)?1.7:k==='shove'&&pt(k,1)?12:k==='pit'&&pt(k,0)?10:1)*(k==='vent'&&nat('cold')?N.nature.cold.vent:1);
     for(const h of rad||b.slow?hits:hits.slice(0,1)){if(b.slow){h.slow=b.slow*(pt('frost',1)?2:1);h.fz=1;if(h.wet>0){h.wet=0;h.wait=Math.max(h.wait,N.build.spring.ice*(h.k==='champion'?.5:1))}}if(k==='vent'&&bd('fire+patience'))h.slow=Math.max(h.slow,N.bond['fire+patience'].v);if(k==='spikes'&&pt(k,1))h.slow=Math.max(h.slow,1);if(k==='pit'&&pt(k,1)&&h.k!=='champion'&&!h.nm&&Math.random()<.125){h.hp=0;h.last=''}wound(h,d,k);if(b.hold&&!h.gone){h.wait=Math.max(h.wait,b.hold*rv('mire',1)*(h.k==='champion'?.5:1));h.inp=h.wait}if(b.push&&!h.gone){h.c=h.n=h.trail.slice(Math.max(0,h.trail.length-1-(pt(k,0)?b.far:b.push))).find(j=>isWalk(j))??h.g??GATE;h.p=1;h.trail=[];const o=S.heroes.find(q=>q!==h&&!q.gone&&!q.des&&(q.c===h.c||q.n===h.c)&&!digs(q));if(o){react('bowl',h);for(const q of [h,o]){q.wait=Math.max(q.wait,N.react.bowl.hold);wound(q,N.react.bowl.dmg*lvMul(i)*pow,'bowl')}}}}
     S.cd[i]=b.cd;S.uses[i]=Math.max(0,S.uses[i]-M.wear*(D.anvil[i]||D.cross&&D.cross.includes(i)?0:k==='spikes'&&bd('spear+few')?0:k==='vent'&&pt(k,0)?2:1));if(k==='vent')FW.fx.burst(x,y,10,FW.css('--accent'))}}
 /* imps: reset jams first, then mine seams, tunnelling to buried ones, and never open a shortcut */
 function safeDig(i){const o=S.t[i],f=D.f;S.t[i]=T_FLOOR;D.f={};const v=route().length>=D.route.length&&(S.gate2<0||route(S.gate2).length>=D.route2.length);S.t[i]=o;D.f=f;return v}
-function findJob(){const taken=imps.map(m=>m.job);
-  for(let i=0;i<W*H;i++)if(jammed(i)&&!taken.includes(i))return i;
-  const out=impLeft()<=0;   // out of digs: repairs and the plan only
-  if(!out&&S.plot>=0&&(S.t[S.plot]===T_ROCK||S.t[S.plot]===T_RUB)&&exposed(S.plot)&&!D.keep[S.plot]&&!taken.includes(S.plot)&&safeDig(S.plot))return S.plot;
-  if(planOn())for(const i of S.plan.t)if(planDig(i)&&!taken.includes(i))return i;
-  if(out||!S.impsOn||D.noJob||(S.trial&&!S.imps))return -1;
-  const open=[],buried=[];S.t.forEach((t,i)=>{if(t===T_GOLD||t===T_MANA){if(t===T_MANA&&S.stone==='crystal'&&(S.b[i]||mods().near[i].some(j=>D.mult[j])))return;(exposed(i)?open:buried).push(i)}});
-  for(const i of open)if(!D.keep[i]&&!taken.includes(i)&&safeDig(i))return i;
-  let best=[];for(let i=0;i<W*H;i++)if((S.t[i]===T_ROCK||S.t[i]===T_RUB)&&exposed(i)&&!D.keep[i]&&!taken.includes(i)){let d=99;for(const s of buried)d=Math.min(d,Math.abs(X(s)-X(i))+Math.abs(Y(s)-Y(i)));if(d<99)best.push([d,i])}
+const holds=i=>near[i].some(j=>S.b[j]&&N.build[S.b[j]].kind==='trap');   // rock that braces a trap: imps leave it to the player
+/* steps over open floor to tile g. Imps walk past buildings, and g may be the rock they are after */
+function floorTo(g){if(D.w[g])return D.w[g];const d=Array(W*H).fill(-1),q=[g];d[g]=0;for(let h=0;h<q.length;h++)for(const j of near[q[h]])if(d[j]<0&&S.t[j]===T_FLOOR){d[j]=d[q[h]]+1;q.push(j)}return D.w[g]=d}
+function findJob(m){const taken=imps.map(o=>o.job),R=floorTo(HEART),A=floorTo(m.c),ok=i=>!taken.includes(i)&&exposed(i)&&near[i].some(j=>S.t[j]===T_FLOOR&&R[j]>=0);
+  for(let i=0;i<W*H;i++)if(jammed(i)&&!taken.includes(i)&&R[i]>=0)return [i,'jam'];
+  {let b=-1,bd=1e9;for(const i of S.mk)if(ok(i))for(const j of near[i])if(A[j]>=0&&A[j]<bd){bd=A[j];b=i}if(b>=0)return [b,'']}
+  if(vow('still'))return null;
+  const out=impLeft()<=0;   // out of digs: repairs, marks and the plan only
+  if(!out&&S.plot>=0&&(S.t[S.plot]===T_ROCK||S.t[S.plot]===T_RUB)&&ok(S.plot)&&!D.keep[S.plot]&&safeDig(S.plot))return [S.plot,'own'];
+  if(planOn())for(const i of S.plan.t)if(planDig(i)&&ok(i))return [i,'free'];
+  if(out||!S.impsOn||D.noJob)return null;
+  const open=[],buried=[];S.t.forEach((t,i)=>{if(t===T_GOLD||t===T_MANA||t===T_VEIN){if(t===T_MANA&&S.stone==='crystal'&&(S.b[i]||mods().near[i].some(j=>D.mult[j])))return;(ok(i)?open:buried).push(i)}});
+  for(const i of open)if(!D.keep[i]&&safeDig(i))return [i,'own'];
+  const best=[];for(let i=0;i<W*H;i++)if((S.t[i]===T_ROCK||S.t[i]===T_RUB)&&ok(i)&&!D.keep[i]&&!holds(i)){let d=99;for(const s of buried)d=Math.min(d,Math.abs(X(s)-X(i))+Math.abs(Y(s)-Y(i)));if(d<99)best.push([d,i])}
   best.sort((a,b)=>a[0]-b[0]);
-  for(const [,i] of best)if(safeDig(i))return i;
-  if(!taken.some(j=>j>=0))D.noJob=true;return -1}
-function runImps(dt){dt*=rv('quick',1)*(vow('still')?N.vow.still.dig:1);
-  while(imps.length<S.imps)imps.push({x:X(HEART),y:Y(HEART),job:-1,idle:imps.length*.2,t:0});
-  if(imps.length>S.imps)imps.length=S.imps;
+  for(const [,i] of best)if(safeDig(i))return [i,'own'];
+  if(!taken.some(j=>j>=0))D.noJob=true;return null}
+/* one imp goes a step nearer. True when it stands beside the goal */
+function goTo(m,g,dt){const f=floorTo(g);if(m.p<1&&(m.p+=N.imp.speed*(m.load?.85:1)*rv('quick',1)*dt)<1)return false;m.p=1;m.c=m.n;if(f[m.c]<0){m.lost=1;return false}if(f[m.c]<=1)return true;for(const j of near[m.c])if(f[j]>=0&&f[j]<f[m.c]){m.n=j;m.p=0;break}return false}
+const bank=m=>{const l=m.load;m.load=null;S.gold+=l.g;S.mana+=l.m;S.hg=Math.max(0,S.hg-l.g);S.hm=Math.max(0,S.hm-l.m);if(l.g>0)float(HEART,'+'+FW.fmt(l.g),'--warn');if(l.m>0)float(HEART,'+'+FW.fmt(l.m),'--info');sfx('gold')};
+function runImps(dt){const qk=rv('quick',1);
+  while(imps.length<S.imps)imps.push({c:HEART,n:HEART,p:1,job:-1,how:'',idle:imps.length*.15,t:0,load:null});
+  while(imps.length>S.imps){const m=imps.pop();if(m.load)bank(m)}
+  if((S.hg>0||S.hm>0)&&!imps.some(m=>m.load)){S.gold+=S.hg;S.mana+=S.hm;S.hg=S.hm=0}   // what was on the way when the page closed
   for(const m of imps){
-    if(m.job>=0&&!(jammed(m.job)||(S.t[m.job]&&(S.impsOn||m.job===S.plot||planOn()))))m.job=-1;
-    if(m.job<0){if((m.idle-=dt)>0)continue;m.idle=.4;m.job=findJob();m.t=0;if(m.job<0)continue}
-    const dx=X(m.job)-m.x,dy=Y(m.job)-m.y,d=Math.hypot(dx,dy);
-    if(d>.75){const s=Math.min(1,N.imp.speed*dt/d);m.x+=dx*s;m.y+=dy*s;continue}
-    m.t+=dt;
-    if(jammed(m.job)){if(m.t>=N.imp.mend){rearm(m.job);m.job=-1}}
-    else if(m.t>=1/N.imp.dig){m.t=0;if(!safeDig(m.job)&&!(planOn()&&S.plan.t.includes(m.job))){m.job=-1;continue}if(!hit(m.job,1,true))m.job=-1}}}
+    if(S.t[m.c]!==T_FLOOR||S.t[m.n]!==T_FLOOR||m.lost){m.c=m.n=HEART;m.p=1;m.lost=0;m.job=-1;if(m.load)bank(m)}
+    if(m.job>=0&&!(m.how==='jam'?jammed(m.job):S.t[m.job]&&(m.how===''?marked(m.job):m.how==='free'?planOn():!marked(m.job)&&(S.impsOn||m.job===S.plot))))m.job=-1;
+    if(m.job<0&&!m.home){if((m.idle-=dt)>0)continue;m.idle=S.mk.length?.1:.4;m.t=0;const q=m.load&&m.load.n>=N.imp.bag?null:findJob(m);if(q)[m.job,m.how]=q;else if(m.load)m.home=1;else if(floorTo(HEART)[m.c]>2)goTo(m,HEART,dt+m.idle),m.idle=0;if(m.job<0&&!m.home)continue}
+    if(m.home){if(!m.load)m.home=0;else if(goTo(m,HEART,dt)){bank(m);m.home=0}continue}
+    if(!goTo(m,m.job,dt))continue;
+    m.t+=dt*qk;
+    if(m.how==='jam'){if(m.t>=N.imp.mend){rearm(m.job);m.job=-1}}
+    else if(m.t>=1/(m.how===''?N.imp.mark:N.imp.dig)){m.t=0;if(m.how==='own'&&!safeDig(m.job)){m.job=-1;continue}if(!hit(m.job,1,m.how,m))m.job=-1}}}
 function update(dt){
   if(STOP&&STOP.cur){STOP.sync();if(STOP.cur)return}   // everything stands still while a choice is on screen
   derive();
-  if(held&&(held.t-=dt)<=0){held.t=N.digEvery;if(held.i>=0&&S.t[held.i]&&S.tool!=='remove')hit(held.i);derive()}
   const run=paying();if(run){S.payT-=dt;postTick(dt)}S.powCd=Math.max(0,S.powCd-dt*(S.powCd&&S.b.some((b,i)=>b==='throat'&&near[i].some(j=>S.b[j]&&N.build[S.b[j]].kind==='room'))?N.build.throat.v:1));S.toll=Math.max(0,S.toll-dt);runAuto(dt);derive();const M=mods(),k=M.gold*rich(S.realm);
   if(run&&!asleep()){S.gold+=D.gold*k*dt;S.mana+=D.mana*k*dt}
   if(S.phase==='fight'&&omen('creeping')&&(S.creepT+=dt)>=N.omen.creeping.every){S.creepT=0;const e=[];for(let i=0;i<W*H;i++)if(!S.t[i]&&!S.b[i]&&!special(i)&&!D.all.includes(i)&&!S.heroes.some(h=>h.c===i||h.n===i))e.push(i);if(e.length){const i=e[Math.random()*e.length|0];S.t[i]=T_ROCK;S.dmg[i]=0;touch();derive()}}
 S.heart=Math.min(M.heart,S.heart+D.regen*dt);
-  if(run&&(S.seamT-=dt)<=0){S.seamT=N.seamEvery/rv('moss',1);let n=0;const r=[];S.t.forEach((t,i)=>{if(t===T_GOLD||t===T_MANA)n++;else if((t===T_ROCK||t===T_RUB)&&i!==S.plot)r.push(i)});
-    if(n<N.seamMax&&r.length){const i=r[Math.random()*r.length|0];S.t[i]=Math.random()<.65?T_GOLD:T_MANA;S.dmg[i]=0;D.noJob=false}}
+  if(run&&(S.seamT-=dt)<=0){S.seamT=N.seamEvery/rv('moss',1);let n=0;const r=[];S.t.forEach((t,i)=>{if(t===T_GOLD||t===T_MANA||t===T_VEIN)n++;else if((t===T_ROCK||t===T_RUB)&&i!==S.plot)r.push(i)});
+    if(n<N.seamMax+3*S.st&&r.length){const i=r[Math.random()*r.length|0];S.t[i]=Math.random()<.65?T_GOLD:T_MANA;S.dmg[i]=0;D.noJob=false}}
   runImps(dt);derive();
   if(S.phase==='wait'){S.timer=Math.max(0,S.timer-dt);breather(dt);if(!S.timer&&flows()&&!firstHeld()&&!(STOP&&STOP.cur))startWave()}
   else{
@@ -1110,13 +1158,13 @@ S.heart=Math.min(M.heart,S.heart+D.regen*dt);
       if(D.pay){const v=Math.min(S.gold*D.pay,N.build.treasury.cap*S.wave*k*D.pay/N.build.treasury.out);S.gold+=v;const i=S.b.indexOf('treasury');if(i>=0)float(i,'+'+FW.fmt(v),'--warn')}
       if(S.glove){S.glove=0;S.relicQ++}S.half=Math.max(0,S.half-1);S.brisk=Math.max(0,S.brisk-1);
       if(S.wave>=S.evNext&&S.evQ.length<3){rollEvent();while(S.evNext<=S.wave)S.evNext+=everyEv()}
-      S.wave++;S.phase='wait';refill();S.timer=waitFor();if(S.trial&&S.best>=needWave()){endTrial(true);return}}}
-  animT+=dt;for(const q of bites)q.t-=dt;while(bites.length&&bites[0].t<=0)bites.shift();for(const f of floats){f.a-=dt*.9;f.y-=dt*22}if(floats.length&&floats[0].a<=0)floats.shift()}
+      S.wave++;S.phase='wait';grow();refill();S.timer=waitFor();if(S.trial&&S.best>=needWave()){endTrial(true);return}}}
+  animT+=dt;openT=Math.max(0,openT-dt);for(const q of bites)q.t-=dt;while(bites.length&&bites[0].t<=0)bites.shift();for(const f of floats){f.a-=dt*.9;f.y-=dt*22}if(floats.length&&floats[0].a<=0)floats.shift()}
 function offline(sec){if(S.trial)return `Away ${FW.hms(sec)}: trials wait for you`;if(!flows()||firstHeld())return own('hatchery')||own('library')||S.posts.length?`Away ${FW.hms(sec)}: the wave waited for you, so nothing was earned.${newbie()?'':' Turn on Auto to earn while away.'}`:'';derive();const g0=S.gold,e=postTick(sec*N.offlineShare,1),pg=S.gold-g0,k=mods().gold*rich(S.realm)*N.offlineShare*sec,g=(D.gold+S.best*N.offlineToll)*k,m=D.mana*k;S.gold+=g;S.mana+=m;
   return g+m+pg>=1||e?`Away ${FW.hms(sec)}: +${FW.fmt(g+pg)} gold, +${FW.fmt(m)} mana`+(e?`, +${e} ember${e>1?'s':''} from your posts`:''):''}
 
 /* ===================== DRAWING ===================== */
-const GLYPH={hatchery:'H',library:'L',training:'T',temple:'+',den:'D',gallery:'A',treasury:'$',mint:'M',warren:'N'},TINT={warren:'--fg',gallery:'--accent',treasury:'--warn',mint:'--warn',den:'--special',hatchery:'--warn',library:'--info',training:'--bad',temple:'--good'};
+const TINT={warren:'--fg',gallery:'--accent',treasury:'--warn',mint:'--warn',den:'--special',hatchery:'--warn',library:'--info',training:'--bad',temple:'--good'};
 function poly(g,x,y,pts){g.beginPath();pts.forEach(([a,b],n)=>n?g.lineTo(x+a,y+b):g.moveTo(x+a,y+b));g.closePath();g.fill()}
 function disc(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 let zoom=1;   // small words grow on a small screen, and none leaves the map
@@ -1130,12 +1178,29 @@ function drawSite(g,k,x,y,col,still){g.fillStyle='#2a2230';g.fillRect(x-23,y-23,
   if(k==='shaft'){g.fillStyle='#fff3c4';poly(g,x,y,[[-9,-20],[9,-20],[15,18],[-15,18]]);g.strokeStyle='#7a5638';g.lineWidth=3;for(const q of [-12,-3,6]){g.beginPath();g.moveTo(x-6,y+q);g.lineTo(x+6,y+q);g.stroke()}}
   if(k==='door'){g.fillStyle='#0a070b';g.beginPath();g.arc(x,y+2,14,Math.PI,0);g.lineTo(x+14,y+18);g.lineTo(x-14,y+18);g.closePath();g.fill();g.strokeStyle=col['--accent'];g.lineWidth=3;g.stroke()}
   if(k==='throat'){g.fillStyle='#000';g.beginPath();g.ellipse(x,y,9,16,0,0,7);g.fill();g.strokeStyle=col['--accent'];g.stroke()}}
+/* rooms are small pictures: a nest, shelves, a straw target, an altar, eyes in the dark, a bow, a chest, a coin press, husks */
+function drawRoom(g,k,x,y,c){const w='#f5ece4',o='#120d14',rect=(a,b,p,q,f)=>{g.fillStyle=f;g.fillRect(x+a,y+b,p,q)},oval=(a,b,p,q,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x+a,y+b,p,q,0,0,7);g.fill()},arc=(a,b,q,m,n,f,l)=>{g.strokeStyle=f;g.lineWidth=l;g.beginPath();g.arc(x+a,y+b,q,m,n);g.stroke()};
+  if(k==='hatchery'){oval(-6,-1,5.5,8,w);oval(6,-1,5.5,8,w);oval(0,-4,5.5,8,'#ffe9b0');g.fillStyle=c;poly(g,x,y,[[-16,2],[16,2],[11,13],[-11,13]]);g.strokeStyle=o;g.lineWidth=2;g.beginPath();g.moveTo(x-13,y+6);g.lineTo(x+13,y+6);g.moveTo(x-11,y+10);g.lineTo(x+11,y+10);g.stroke()}
+  if(k==='library'){rect(-15,-14,30,28,'#7a5638');rect(-12,-11,24,9,o);rect(-12,2,24,9,o);[[-11,c],[-6,w],[-2,c],[4,'#c98f5a'],[8,w]].forEach(([a,f])=>rect(a,-10,4,8,f));[[-11,w],[-7,c],[0,c],[5,w]].forEach(([a,f])=>rect(a,3,4,8,f))}
+  if(k==='training'){rect(-2,8,4,8,'#7a5638');g.fillStyle=w;disc(g,x,y-2,13);g.fillStyle=c;disc(g,x,y-2,9.5);g.fillStyle=w;disc(g,x,y-2,6);g.fillStyle=c;disc(g,x,y-2,2.8);g.strokeStyle='#e8c07a';g.lineWidth=2.5;g.beginPath();g.moveTo(x+1,y-3);g.lineTo(x+15,y-15);g.stroke()}
+  if(k==='temple'){rect(-13,7,26,6,'#8f8896');rect(-9,2,18,5,'#b9b0bd');g.fillStyle=c;poly(g,x,y,[[0,-16],[7,-5],[4,2],[-4,2],[-7,-5]]);g.fillStyle=w;poly(g,x,y,[[0,-8],[3,-3],[0,2],[-3,-3]])}
+  if(k==='den'){g.fillStyle='#3a2440';g.beginPath();g.arc(x,y+4,15,Math.PI,0);g.lineTo(x+15,y+13);g.lineTo(x-15,y+13);g.closePath();g.fill();g.fillStyle=c;for(const a of [-1,1])poly(g,x+a*6,y,[[-4,-2],[4,-2],[a*-1,3]]);g.fillStyle=w;for(const a of [-8,-3,3,8])poly(g,x+a,y+7,[[-2.5,0],[2.5,0],[0,6]])}
+  if(k==='gallery'){arc(-6,0,14,-1.25,1.25,c,3.5);g.strokeStyle=w;g.lineWidth=1.5;g.beginPath();g.moveTo(x-1.6,y-13.3);g.lineTo(x-8,y);g.lineTo(x-1.6,y+13.3);g.stroke();g.lineWidth=2.5;g.beginPath();g.moveTo(x-8,y);g.lineTo(x+12,y);g.stroke();g.fillStyle=w;poly(g,x+16,y,[[0,0],[-7,-4],[-7,4]])}
+  if(k==='treasury'){g.fillStyle='#7a5638';g.beginPath();g.arc(x,y-1,14,Math.PI,0);g.closePath();g.fill();rect(-14,1,28,12,'#8a5a34');rect(-14,-2,28,4,c);rect(-3,-2,6,8,w);g.fillStyle=c;disc(g,x-7,y-10,4);disc(g,x+6,y-11,4)}
+  if(k==='mint'){rect(-13,8,26,6,'#8f8896');rect(-4,-15,8,9,'#8f8896');rect(-10,-7,20,4,'#b9b0bd');g.fillStyle=c;disc(g,x,y+3,7);g.fillStyle=o;poly(g,x,y+3,[[0,-4],[3,0],[0,4],[-3,0]])}
+  if(k==='warren'){g.fillStyle='#cfc8e0';disc(g,x-7,y+3,6);disc(g,x+7,y+3,6);disc(g,x,y-5,7);g.fillStyle=o;for(const [a,b] of [[-7,2],[7,2],[0,-6]])g.fillRect(x+a-4,y+b,8,2.5)}}
 /* the rock around the map: it fills the window, but nobody can dig there. Only the way in to each gate is open */
-function around(g,v,col){if(!(v.w>0&&v.w<9e3&&v.h<9e3))return;g.fillStyle='#0c090e';g.fillRect(v.x0,v.y0,v.w,v.h);const cw=BW()/C,chh=BH()/C,gs=S.gate2>=0?[GATE,S.gate2]:[GATE];
-  for(let b=Math.floor(v.y0/C);b*C<v.y0+v.h;b++)for(let a=Math.floor(v.x0/C);a*C<v.x0+v.w;a++){if(a>=0&&b>=0&&a<cw&&b<chh)continue;const way=gs.some(q=>tall?b<0&&a===DX(q):a<0&&b===DY(q));
-    g.globalAlpha=way?1:.28;g.fillStyle=way?col['--tunnel']:col[(((a*7+b*3)%5)+5)%5<2?'--rock2':'--rock'];g.fillRect(a*C+1,b*C+1,C-2,C-2)}g.globalAlpha=1;g.strokeStyle='#0c090e';g.lineWidth=6;g.strokeRect(-3,-3,BW()+6,BH()+6)}
+function around(g,v,col){if(!(v.w>0&&v.w<9e3&&v.h<9e3))return;g.fillStyle='#0c090e';g.fillRect(v.x0,v.y0,v.w,v.h);const cw=BW()/C,chh=BH()/C,gs=(S.gate2>=0?[GATE,S.gate2]:[GATE]).map(q=>[DX(q),DY(q),...edgeOf(q)]);
+  for(let b=Math.floor(v.y0/C);b*C<v.y0+v.h;b++)for(let a=Math.floor(v.x0/C);a*C<v.x0+v.w;a++){if(a>=0&&b>=0&&a<cw&&b<chh)continue;const way=gs.some(([p,q,u,w])=>u?b===q&&(a-p)*u>0:w?a===p&&(b-q)*w>0:false);
+    g.globalAlpha=way?1:.28;g.fillStyle=way?col['--tunnel']:col[(((a*7+b*3)%5)+5)%5<2?'--rock2':'--rock'];g.fillRect(a*C+1,b*C+1,C-2,C-2)}g.globalAlpha=1;g.strokeStyle='#0c090e';g.lineWidth=6;g.strokeRect(-3,-3,BW()+6,BH()+6);
+  const n=opensAt();if(n&&!S.trial){const t=S.st===2?`the deep rock opens after wave ${n}`:`richer rock opens after wave ${n}`,say=(x,y)=>{g.font=`700 ${Math.min(20,15*zoom)}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='#0c090e';g.strokeText(t,x,y);g.fillStyle='#cdbfd0';g.fillText(t,x,y)};if(v.y0<-26)say(BW()/2,-16);else if(v.y0+v.h>BH()+26)say(BW()/2,BH()+16)}}
+/* which edge of the map a gate stands on, as it is drawn: right or left, down or up */
+const edgeOf=q=>{const a=DX(q),b=DY(q);return a===0?[-1,0]:a===BW()/C-1?[1,0]:b===0?[0,-1]:b===BH()/C-1?[0,1]:[0,0]};
+const counts=i=>i===hover||i===sel||S.tool&&N.build[S.tool]&&N.build[S.tool].kind==='room';   // how hard a room works is only written on it while you build rooms or point at it
 function drawB(g,k,i,x,y,col,still){const b=N.build[k],hot=i>=0&&S.cd[i]>b.cd-.15,nap=i>=0&&asleep(),rest=(k==='hatchery'||k==='library')&&!paying();   // rooms that earn are dim while nothing pays. i = -1: the picture on a tool button
-    if(b.kind==='room'){g.globalAlpha=nap||idle(i)?.4:i>=0&&rest?.55:1;g.fillStyle='#120d14';g.fillRect(x-20,y-20,40,40);g.strokeStyle=col[TINT[k]];g.lineWidth=3;g.strokeRect(x-19,y-19,38,38);word(g,GLYPH[k],x,i<0?y+1:y-5,i<0?28:19,col[TINT[k]]);if(i>=0)word(g,nap?'zzz':idle(i)?'LV 2':'x'+D.mult[i].toFixed(1),x,y+12,11,'#f5ece4');g.globalAlpha=1}
+    if(b.kind==='room'){g.globalAlpha=nap||idle(i)?.4:i>=0&&rest?.55:1;const c=col[TINT[k]];g.fillStyle='#18111b';g.fillRect(x-24,y-24,48,48);g.fillStyle=c;g.save();g.globalAlpha*=.16;g.fillRect(x-24,y-24,48,48);g.restore();   // rooms of one kind side by side grow into one
+      for(const [a,b2] of DIRS){const j=i<0?-1:near[i].find(q=>DX(q)-DX(i)===a&&DY(q)-DY(i)===b2);if(j>=0&&S.b[j]===k)continue;g.fillStyle=c;g.fillRect(a>0?x+21:x-24,b2>0?y+21:y-24,a?3:48,b2?3:48)}
+      drawRoom(g,k,x,i<0?y:y-1,c);const t=nap?'zzz':i>=0&&idle(i)?'LV 2':i>=0&&counts(i)?'x'+D.mult[i].toFixed(1):'';if(i>=0&&t)word(g,t,x,y+15,12,'#f5ece4');g.globalAlpha=1}
     else if(b.kind==='site')drawSite(g,k,x,y,col,still);
     else if(k==='lantern'){g.fillStyle='#ffe27a33';disc(g,x,y,20);g.fillStyle='#7a5638';g.fillRect(x-1.5,y-2,3,18);g.fillStyle='#ffe27a';disc(g,x,y-6,7)}
     else if(k==='decoy'){const f=i<0?1:S.uses[i]/falseLife(i);g.globalAlpha=f>0?1:.35;g.fillStyle=col['--fg'];poly(g,x,y,[[0,-15],[11,-3],[7,13],[-7,13],[-11,-3]]);g.fillStyle='#120d14';g.fillRect(x-16,y+16,32,4);g.fillStyle=col['--good'];g.fillRect(x-16,y+16,32*f,4);g.globalAlpha=1}
@@ -1154,34 +1219,47 @@ function drawB(g,k,i,x,y,col,still){const b=N.build[k],hot=i>=0&&S.cd[i]>b.cd-.1
       if(k==='shove'){g.fillStyle=col['--good'];const o=hot?-8:0,q=[[-14,0],[2,-13],[2,-5],[14,-5],[14,5],[2,5],[2,13]];tall?poly(g,x,y+o,q.map(([a,b])=>[b,a])):poly(g,x+o,y,q)}
       if(k==='frost'){g.strokeStyle=col['--info'];g.lineWidth=hot?5:3;for(let a=0;a<3;a++){const q=a*Math.PI/3;g.beginPath();g.moveTo(x-15*Math.cos(q),y-15*Math.sin(q));g.lineTo(x+15*Math.cos(q),y+15*Math.sin(q));g.stroke()}}
       g.globalAlpha=1;if(dead)word(g,D.off[i]?'OFF':'JAM',x,y,13,col['--bad'])}}
+const brk1=(i,x)=>Math.min(2,near[i].filter(j=>S.t[j]&&j!==x).length+4-near[i].length);   // sides left to trap i once tile x is gone
 function render(g){
   derive();const vw=FW.view(cvs);zoom=Math.max(1,Math.min(2,1.2/(vw.s||1.2)));const c=FW.css,sc=N.stone[S.stone].c,Mo=mods(),still=FW.reducedMotion(),col={};for(const k of ['--rock','--rock2','--rubble','--tunnel','--tunnel-line','--warn','--info','--good','--bad','--accent','--special','--fg'])col[k]=c(k)||'#888';
-  col['--rock']=sc[0];col['--rock2']=sc[1];g.fillStyle=S.stone==='sunken'?'#13242a':col['--tunnel'];around(g,vw,col);g.fillStyle=S.stone==='sunken'?'#13242a':col['--tunnel'];g.fillRect(0,0,BW(),BH());
-  for(let i=0;i<W*H;i++){const x=DX(i)*C,y=DY(i)*C,t=S.t[i],mx=x+C/2,my=y+C/2;
+  col['--rock']=sc[0];col['--rock2']=sc[1];zoom=Math.max(1,Math.min(2,1.2/(vw.s||1.2)));around(g,vw,col);g.fillStyle=S.stone==='sunken'?'#13242a':col['--tunnel'];g.fillRect(0,0,BW(),BH());
+  for(let i=0;i<W*H;i++){if(!inside(i))continue;const x=DX(i)*C,y=DY(i)*C,t=S.t[i],mx=x+C/2,my=y+C/2;
     if(t===T_BED){g.fillStyle='#17131a';g.fillRect(x+1,y+1,C-2,C-2);g.strokeStyle='#5c5360';g.lineWidth=2;for(let q=-1;q<2;q++){g.beginPath();g.moveTo(x+8,my+q*13+6);g.lineTo(x+C-8,my+q*13-6);g.stroke()}}
     else if(t){
       g.fillStyle=t===T_RUB?col['--rubble']:col[(X(i)*7+Y(i)*3)%5<2?'--rock2':'--rock'];g.fillRect(x+1,y+1,C-2,C-2);
       g.fillStyle='#ffffff12';g.fillRect(x+1,y+1,C-2,4);g.fillStyle='#00000030';g.fillRect(x+1,y+C-7,C-2,6);
       if(t===T_GOLD){g.fillStyle=col['--warn'];for(const [a,b,s] of [[-11,-6,7],[6,-10,5],[9,7,8],[-6,10,5]])poly(g,mx+a,my+b,[[0,-s],[s,0],[0,s],[-s,0]])}
+      if(t===T_VEIN){g.fillStyle=col['--warn'];for(const [a,b,s] of [[-10,-9,10],[10,-8,8],[8,10,11],[-9,11,8],[0,1,6]])poly(g,mx+a,my+b,[[0,-s],[s,0],[0,s],[-s,0]]);g.fillStyle='#fff8dc';for(const [a,b,s] of [[-12,-12,3],[6,6,3.5],[8,-10,2.5]])poly(g,mx+a,my+b,[[0,-s],[s,0],[0,s],[-s,0]])}
       if(t===T_MANA){g.fillStyle=col['--info'];for(const [a,s] of [[-11,13],[0,20],[11,11]])poly(g,mx+a,my+13,[[-5,0],[0,-s*1.4],[5,0]])}
       if(t===T_OLD){g.strokeStyle=col['--special'];g.globalAlpha=still?.8:.6+.25*Math.sin(animT*2+i);g.lineWidth=2;if(S.site[i]==='door'){g.strokeStyle=col['--accent'];g.beginPath();g.arc(mx,my+4,11,Math.PI,0);g.lineTo(mx+11,my+16);g.lineTo(mx-11,my+16);g.closePath();g.stroke()}else if(S.site[i]==='carving'){for(const q of [-9,0,9]){g.beginPath();g.moveTo(mx-12,my+q);g.lineTo(mx+(q?6:12),my+q);g.stroke()}}else{g.beginPath();g.arc(mx,my,12,0,7);g.stroke();word(g,'?',mx,my+1,15,col['--special'])}g.globalAlpha=1}
       if(S.dmg[i]){const f=S.dmg[i]/rockHp(i);g.strokeStyle='#120d14';g.lineWidth=2.5;g.beginPath();g.moveTo(mx-20*f,my-14*f);g.lineTo(mx-3,my);g.lineTo(mx+4,my-8);g.lineTo(mx+20*f,my+16*f);g.stroke()}
+      if(openT>0&&opened.includes(i)){g.fillStyle='#fff3c4';g.globalAlpha=still?.12:.3*openT/3;g.fillRect(x+1,y+1,C-2,C-2);g.globalAlpha=1}
+      if(marked(i)){g.fillStyle=col['--accent'];g.globalAlpha=.2;g.fillRect(x+1,y+1,C-2,C-2);g.globalAlpha=1;g.strokeStyle=col['--accent'];g.lineWidth=3;g.beginPath();for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(mx+a*21,my+b*10);g.lineTo(mx+a*21,my+b*21);g.lineTo(mx+a*10,my+b*21)}g.stroke();const q=still?0:Math.sin(animT*3)*1.5;g.strokeStyle='#120d14';for(const w of [5,2.5]){g.lineWidth=w;g.beginPath();g.moveTo(mx-7,my+9+q);g.lineTo(mx+5,my-5+q);g.moveTo(mx-4,my-9+q);g.quadraticCurveTo(mx+8,my-9+q,mx+9,my+4+q);g.stroke();g.strokeStyle='#f5ece4'}}
     }else{g.strokeStyle=col['--tunnel-line'];g.lineWidth=1;g.strokeRect(x+.5,y+.5,C-1,C-1)}}
+  // rock that holds a trap up: a wedge on each side that counts
+  g.fillStyle='#d9d0dc';for(let i=0;i<W*H;i++)if(D.side[i]){let n=0;for(const j of near[i])if(S.t[j]&&n<2){n++;const [x,y]=px(i),a=DX(j)-DX(i),b=DY(j)-DY(i);poly(g,x+a*24,y+b*24,[[b*9,a*9],[-a*7,-b*7],[-b*9,-a*9]])}}
+  if(D.ends)for(const e of D.ends){const [x,y]=px(e.i);if(!S.b[e.i]){g.globalAlpha=.55;word(g,'?',x,y,15,col['--fg']);g.globalAlpha=1}}
   // the route heroes will take
   if(D.sig)for(const q in D.sig){g.fillStyle=col['--special'];g.globalAlpha=.16;for(const i of D.sig[q])g.fillRect(DX(i)*C+3,DY(i)*C+3,C-6,C-6)}g.globalAlpha=1;
   const off=still?0:(animT*1.6)%1,nap=asleep();g.globalAlpha=.5;
   for(const r of [D.route2,D.route]){g.fillStyle=col[r===D.route2?'--info':'--accent'];for(let n=0;n<r.length-1;n++){const [ax,ay]=px(r[n]),[bx,by]=px(r[n+1]);disc(g,ax+(bx-ax)*off,ay+(by-ay)*off,2.2)}}g.globalAlpha=1;
+  // what the marks will do to the way in, before the wall breaks
+  {const p=preview();if(p&&(p.less>0||p.less2>0)){g.strokeStyle=col['--bad'];g.lineWidth=5;g.setLineDash([9,7]);g.globalAlpha=.85;for(const [r,o] of [[p.a,p.less],[p.b,p.less2]])if(o>0){g.beginPath();r.forEach((i,n)=>{const [x,y]=px(i);n?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}g.setLineDash([]);g.globalAlpha=1;const at=hover>=0&&S.t[hover]?hover:S.mk[S.mk.length-1],[x,y]=px(at??HEART);word(g,`their way: ${Math.max(p.less,p.less2)} steps shorter`,x,y-34,14,col['--bad'])}}
+  // the second gate, before it opens
+  if(D.br){const [x,y]=px(D.br[0]),e=edgeOf(D.br[0]);g.strokeStyle=col['--info'];g.lineWidth=4;g.setLineDash([6,8]);g.lineDashOffset=still?0:-animT*14;g.beginPath();D.br.forEach((i,n)=>{const [a,b]=px(i);n?g.lineTo(a,b):g.moveTo(a+e[0]*24,b+e[1]*24)});g.stroke();g.setLineDash([]);g.lineDashOffset=0;const [ex,ey]=px(D.br[D.br.length-1]);g.beginPath();g.arc(ex,ey,14,0,7);g.stroke();word(g,`2ND GATE AFTER WAVE ${S.brAt}`,x,y+(e[1]<0?20:-20),12,'#f5ece4')}
   // links between rooms
-  g.lineWidth=6;for(let i=0;i<W*H;i++)if(D.mult[i])for(const j of near[i])if(j>i&&D.mult[j]){const [ax,ay]=px(i),[bx,by]=px(j);g.strokeStyle=S.b[i]==='temple'||S.b[j]==='temple'?col['--good']:col['--accent'];g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+  g.lineWidth=6;for(let i=0;i<W*H;i++)if(D.mult[i])for(const j of near[i])if(j>i&&D.mult[j]&&S.b[i]!==S.b[j]){const [ax,ay]=px(i),[bx,by]=px(j);g.strokeStyle=S.b[i]==='temple'||S.b[j]==='temple'?col['--good']:col['--accent'];g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
   for(let i=0;i<W*H;i++)if(S.b[i]){const [x,y]=px(i);drawB(g,S.b[i],i,x,y,col,still)}
   for(let i=0;i<W*H;i++)if(S.b[i]&&S.lv[i]>1){const [x,y]=px(i);g.fillStyle='#f5ece4';g.beginPath();g.arc(x+17,y-17,8*Math.min(1.2,zoom),0,7);g.fill();g.font=`700 ${11*Math.min(1.25,zoom)}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#120d14';g.fillText(S.lv[i],x+17,y-16.5)}
-  for(const G of S.gate2>=0?[GATE,S.gate2]:[GATE]){const [x,y]=px(G);g.fillStyle='#d9d0dc';if(tall){g.fillRect(x-20,y-22,40,6);g.fillStyle='#120d14';disc(g,x,y-14,13);word(g,'GATE',x,y+13,10,'#f5ece4')}else{g.fillRect(x-22,y-20,6,40);g.fillStyle='#120d14';disc(g,x-14,y,13);word(g,'GATE',x+3,y-15,10,'#f5ece4')}}
+  for(const G of S.gate2>=0?[GATE,S.gate2]:[GATE]){const [x,y]=px(G),[a,b]=edgeOf(G);g.fillStyle='#d9d0dc';if(b){g.fillRect(x-20,y+b*19-3,40,6);g.fillStyle='#120d14';disc(g,x,y+b*14,13);word(g,'GATE',x,y-b*13,10,'#f5ece4')}else{const q=a||-1;g.fillRect(x+q*19-3,y-20,6,40);g.fillStyle='#120d14';disc(g,x+q*14,y,13);word(g,'GATE',x-q*3,y-15,10,'#f5ece4')}}
   {const [x,y]=px(HEART),p=still?0:Math.sin(animT*3)*2,f=Math.max(0,S.heart/Mo.heart);g.fillStyle=col[N.nature[S.nature].c];g.globalAlpha=.25;disc(g,x,y,21+p);g.globalAlpha=1;poly(g,x,y,[[0,-18-p],[13,-4],[8,16],[-8,16],[-13,-4]]);g.fillStyle='#ffffff55';poly(g,x,y,[[0,-18-p],[13,-4],[0,2]]);g.fillStyle='#120d14';g.fillRect(x-20,y+18,40,5);g.fillStyle=col['--bad'];g.fillRect(x-20,y+18,40*f,5);if(newbie())word(g,'HEART',x,y-33,10,'#f5ece4')}
   if(S.riv){const [x,y]=px(S.riv.i),p=still?0:Math.sin(animT*2)*2,f=Math.max(0,S.riv.hp/S.riv.mx);g.fillStyle='#e9e4f5';g.globalAlpha=.16;disc(g,x,y,N.rival.r*C);g.globalAlpha=1;poly(g,x,y,[[0,-19-p],[14,-4],[9,17],[-9,17],[-14,-4]]);g.fillStyle='#8f86a8';poly(g,x,y,[[0,-19-p],[-14,-4],[0,3]]);g.fillStyle='#120d14';g.fillRect(x-22,y+19,44,5);g.fillStyle='#e9e4f5';g.fillRect(x-22,y+19,44*f,5)}
   g.strokeStyle=col['--special'];g.lineWidth=4;for(const q of bites){g.globalAlpha=Math.max(0,q.t/.2);g.strokeStyle=col[q.s?'--accent':'--special'];g.lineWidth=q.s?2:4;g.beginPath();g.moveTo(q.x,q.y);if(!q.s)g.lineTo((q.x+q.a)/2+6,(q.y+q.b)/2-6);g.lineTo(q.a,q.b);g.stroke()}g.globalAlpha=1;
   if(S.plot>=0&&S.t[S.plot]){g.setLineDash([5,4]);g.strokeStyle=col['--good'];g.lineWidth=2;g.strokeRect(DX(S.plot)*C+5,DY(S.plot)*C+5,C-10,C-10);g.setLineDash([])}
   for(const q of pets){const [x,y]=petAt(q);g.fillStyle='#cfc8e0';disc(g,x,y,8);g.fillStyle=col['--good'];g.fillRect(x-5,y-3,10,3)}
-  for(const m of imps){const x=(tall?m.y:m.x)*C+C/2+10,y=(tall?m.x:m.y)*C+C/2+10,j=still||m.job<0?0:Math.sin(animT*14)*2;g.fillStyle=col['--good'];disc(g,x,y+j,6);poly(g,x,y+j,[[-6,-3],[-9,-11],[-2,-6]]);poly(g,x,y+j,[[6,-3],[9,-11],[2,-6]])}
+  imps.forEach((m,n)=>{const p=Math.min(1,m.p),off=(n%3-1)*7,x=(DX(m.c)+(DX(m.n)-DX(m.c))*p)*C+C/2+off,y=(DY(m.c)+(DY(m.n)-DY(m.c))*p)*C+C/2+9,at=m.job>=0&&m.p>=1&&!m.home,j=still?0:at?Math.sin(animT*22)*3:p<1?Math.abs(Math.sin(animT*12))*-3:0;g.fillStyle=col['--good'];disc(g,x,y+j,7.5);poly(g,x,y+j,[[-7,-3],[-11,-14],[-2,-7]]);poly(g,x,y+j,[[7,-3],[11,-14],[2,-7]]);g.fillStyle='#120d14';disc(g,x-2.5,y+j-1,1.4);disc(g,x+2.5,y+j-1,1.4);
+    if(at&&m.how!=='jam'){g.strokeStyle='#d9d0dc';g.lineWidth=2.5;g.beginPath();g.moveTo(x+4,y+j+2);g.lineTo(x+13,y-8-j);g.moveTo(x+8,y-12-j);g.lineTo(x+17,y-4-j);g.stroke()}
+    if(m.load){g.fillStyle='#8a5a34';disc(g,x-7,y+j-8,4.5+m.load.n);g.fillStyle=col[m.load.g>0?'--warn':'--info'];disc(g,x-7,y+j-10,2.5+m.load.n*.6)}});
   for(const h of S.heroes){const [x,y]=herop(h),s=N.hero[h.k].size;g.fillStyle=h.hitT>0&&FW.fx.flash()?'#fff':h.k==='champion'?'#ffe9b0':h.k==='knight'?'#b9c4d6':h.k==='scout'?'#a6e0b5':h.k==='thief'?'#5fae8a':h.k==='priest'?'#fff3c4':h.k==='sapper'?'#c98f5a':h.k==='lamp'?'#f2b8a0':h.k==='husk'?'#cfc8e0':h.k==='seeker'?'#d9b2ff':'#e8d3c0';disc(g,x,y,s);
     g.fillStyle='#120d14';g.fillRect(x-s*.6,y-s*.35,s*1.2,s*.35);if(h.k==='priest'){g.fillStyle=col['--good'];g.fillRect(x-1.5,y-s-6,3,9);g.fillRect(x-4.5,y-s-3,9,3)}if(h.k==='sapper'){g.fillStyle='#e8c07a';poly(g,x,y-s*.5,[[-s,0],[0,-s],[s,0]])}if(h.k==='lamp'){g.fillStyle='#ffe9a033';disc(g,x,y,N.hero.lamp.light*C);g.fillStyle='#ffe27a';disc(g,x+s,y-2,4)}if(h.k==='thief'){g.fillStyle='#23483a';poly(g,x,y-s*.3,[[-s,0],[-s*.2,-s*1.2],[s,0]])}if(h.load){g.fillStyle=col['--warn'];disc(g,x+s,y-s,2.5+h.load)}
     if(h.king){g.strokeStyle=col['--warn'];g.lineWidth=4;g.beginPath();g.arc(x,y,s+9,0,7);g.stroke()}if(h.cap){g.fillStyle=col['--warn'];poly(g,x,y-s+2,[[-10,0],[-12,-12],[-5,-6],[0,-14],[5,-6],[12,-12],[10,0]])}
@@ -1191,7 +1269,7 @@ function render(g){
     if(h.wet>0){g.fillStyle='#7fc4e6';disc(g,x-s,y+s-3,3);disc(g,x+s-2,y+s-1,2.5)}
     if(h.slow>0){g.strokeStyle=col['--info'];g.lineWidth=2;g.beginPath();g.arc(x,y,s+3,0,7);g.stroke()}
     g.fillStyle='#120d14';g.fillRect(x-12,y-s-8,24,4);g.fillStyle=col['--bad'];g.fillRect(x-12,y-s-8,24*Math.max(0,h.hp/h.mx),4)}
-  if(hover>=0){const x=DX(hover)*C,y=DY(hover)*C,k=S.tool,b=N.build[k];g.strokeStyle='#f5ece4';g.lineWidth=2;g.strokeRect(x+2,y+2,C-4,C-4);
+  if(hover>=0){const x=DX(hover)*C,y=DY(hover)*C,k=S.tool,b=N.build[k];g.strokeStyle='#f5ece4';g.lineWidth=2;g.strokeRect(x+2,y+2,C-4,C-4);if(k==='dig'&&S.t[hover]&&!hard(S.t[hover])&&S.tool==='dig'){word(g,digsFree(),x+C+12,y+4,18,digsFree()>0?'#f5ece4':col['--bad']);for(const j of near[hover])if(D.side[j]&&sides(j)>brk1(j,hover)){const [a,b]=px(j);word(g,`-${Math.round(N.brace/(1+N.brace*sides(j))*100)}%`,a,b-20,12,col['--bad'])}}
     if(b&&b.kind==='room'&&!S.t[hover]&&!S.b[hover])word(g,'x'+roomMult(hover,k).toFixed(1),x+C/2,y+C/2,15,col['--good']);
     if(b&&b.r&&!S.t[hover]){g.beginPath();g.arc(x+C/2,y+C/2,b.r*C,0,7);g.stroke()}}
   FW.fx.draw(g);for(const f of floats){g.globalAlpha=Math.max(0,f.a);word(g,f.t,f.x,f.y,14,col[f.c]);}g.globalAlpha=1}
@@ -1201,7 +1279,7 @@ const btns={};
 const TOOLS=['dig','remove','spikes','vent','frost','bait','hatchery','library','training','temple','shove','den','pit','bellows','gallery','treasury','maw','core','drum','icewall','mint','guard','table','lantern','decoy','warren','carry'];
 const TABS={realm:'Realm',hearth:'Hearth',deeds:'Deeds'};
 const SHORT={dig:'Dig',remove:'Remove',vent:'Vent',frost:'Frost',bait:'Bait',shove:'Shove',den:'Den',core:'Core',drum:'Drum',table:'Table',training:'Training',gallery:'Gallery',guard:'Captive',carry:'Landmark',lantern:'Lantern',decoy:'False heart',warren:'Warren'},nameOf=k=>k==='dig'?'Dig':k==='remove'?'Remove or fill':N.build[k].name;
-const TIPS={dig:'Hold on rock to dig it. Digs come back when a wave ends. Gold and mana seams pay most. Watch the dots: open ground can hand heroes a shortcut.',remove:'Tap a building to sell it for about half. Tap empty tunnel to fill it back in.'};
+const TIPS={dig:'Tap or drag over rock to mark it, and your imps dig it. Tap again to take a mark off. Digs come back when a wave ends. Rock you leave has its worth: it makes the traps beside it hit harder, keeps the way in long, and new seams only grow in it.',remove:'Tap a building to sell it for about half. Tap empty tunnel to fill it back in.'};
 function setTool(k){if(N.build[k]&&!unlocked(k)||!shown(k))return;S.tool=k;if(DR)DR.close();speak(k==='dig'||k==='remove'?short(TIPS[k]):`${N.build[k].name}: ${short(N.build[k].tip)}`);ui()}
 let DR=null,said='',saidT=0;const speak=t=>{said=t;saidT=performance.now()+6500};   // one short line beside the buttons, for a few seconds
 const price=c=>`${FW.fmt(c.gold)} gold${c.mana?`, ${FW.fmt(c.mana)} mana`:''}`;
@@ -1210,16 +1288,16 @@ function goal(){if(S.trial==='court')return toRiv()?`They go for the Pale Heart 
   if(S.carry)return 'Set the landmark down on an empty tile';if(S.guardQ.length)return 'Place your captive on the dots';
   if(cheap&&!S.begun)return 'Spend your embers in Hearth';
   if(!S.begun&&S.realm>1&&S.realm<4&&!S.wordAt&&S.runs<4&&S.word==='quiet')return 'Choose what the surface hears, in Realm';
-  if(S.dug<3&&S.realm===1&&!S.kindled)return 'Hold on a gold rock beside the tunnel to dig it';
+  if(S.dug<3&&S.realm===1&&!S.kindled)return S.mk.length?'Your imps are digging. Mark more gold if you like':'Mark a gold rock beside the tunnel. Your imps dig it';
   if(!own('spikes')&&!own('vent'))return 'Set Spikes in the tunnel, where the dots run';
   if(newbie()&&!S.begun)return 'Send wave 1 when you are ready';
   if(newbie()&&!S.best)return S.phase==='wait'?'Add more Spikes, then send wave 1 again':'Watch where the heroes get hurt';
   if(!own('bait'))return 'Put Bait at the end of a side tunnel';
   if(!own('hatchery')&&shown('hatchery'))return 'Build a Hatchery away from the dots';
   if(shown('library')&&!Object.values(D.mult).some(m=>m>1))return 'Build a different room beside the first';
-  if(S.realm===1&&!S.carv&&S.digs>0&&Object.values(S.site).includes('carving'))return 'Dig to the odd stone with lines on it';
+  if(S.realm===1&&!S.carv&&digsFree()>0&&Object.values(S.site).includes('carving'))return 'Mark a way to the odd stone with lines on it';
   if(!S.begun)return 'Send the first wave when you are ready';
-  if(!S.imps)return 'Save up for an Imp. It digs for you';
+  if(S.imps<=freeImps()&&S.realm===1&&!S.kindled)return 'Save up to hire an Imp. Hired imps mine by themselves';
   if(sparkGain())return 'You can rekindle the Heart, in Realm';
   if(e&&legHere()&&S.best<legWave())return `Go deeper, or clear wave ${legWave()} first to deepen ${N.legacy[legHere().k].name}`;
   if(e)return 'Go deeper in Realm, or stay for more embers';
@@ -1227,7 +1305,7 @@ function goal(){if(S.trial==='court')return toRiv()?`They go for the Pale Heart 
 function init(P){
   touch();
   cvs=P.main.canvas;const u=FW.ui;turn();addEventListener('resize',turn);
-  P.hud.innerHTML='<span class="g"><i class="gi">◆</i><span class="lb">Gold</span> <span id="dlGold"></span><small id="dlGoldR"></small></span><span class="m"><i class="gi">▲</i><span class="lb">Mana</span> <span id="dlMana"></span><small id="dlManaR"></small></span><span id="dlHeartBox"><span class="lb">Heart</span><span id="dlHeart"><i></i></span><span id="dlHp"></span></span><span id="dlWave"></span><span class="muted" id="dlRealm"></span>';
+  P.hud.innerHTML='<span class="g"><i class="gi">◆</i><span class="lb">Gold</span> <span id="dlGold"></span><small id="dlGoldR"></small></span><span class="m"><i class="gi">▲</i><span class="lb">Mana</span> <span id="dlMana"></span><small id="dlManaR"></small></span><span id="dlHeartBox"><span class="lb">Heart</span><span id="dlHeart"><i></i></span><span id="dlHp"></span></span><span id="dlDigs"><span class="lb">Digs</span> <b></b></span><span id="dlWave"></span><span class="muted" id="dlRealm"></span>';
   /* tools: picture, name, price. What they do is in the tip */
   const tool=(d,k,name,run)=>{const b=btns[k]=u.btn(d,'',run);b.classList.add('dlTool');const c=b.pic=u.el('canvas',b);c.width=c.height=60;c.setAttribute('aria-hidden','true');const w=u.el('span',b,'tx');u.el('span',w,'nm',name);b.small=u.el('small',w);b.sg=u.el('span',b.small,'g');b.sm=u.el('span',b.small,'m');b.st=u.el('span',b.small);return b};
   const group=(title,keys)=>{const h=btns['g_'+title]=u.el('div',P.side,'dlLab',title);h.hidden=!title;h.keys=keys;const d=h.box=u.el('div',P.side,'dlTools');for(const k of keys)if(k==='imp')tool(d,k,'Imp',()=>{if(!buyImp())tip('Not enough gold or mana yet.')});else tool(d,k,SHORT[k]||N.build[k].name,()=>setTool(k))};
@@ -1269,8 +1347,8 @@ function init(P){
   for(const k in DEEDS){const d=btns['d_'+k]=u.el('div',Q,'dlDeed');u.el('b',d,'',DEEDS[k][0]);u.el('div',d,'muted',DEEDS[k][1]);d.st=u.el('small',d,'ember');d.hid=DEEDS[k][3];d.kids=[...d.children]}
   const cv=P.main.canvas,at=e=>{const {x,y}=FW.toLogical(cv,e);return tileAt(x,y)};
   addEventListener('pointerdown',wakeSound,true);addEventListener('keydown',wakeSound,true);
-  cv.addEventListener('pointerdown',e=>{if(e.button>0)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}hover=at(e);held={i:hover,t:N.digEvery};press(hover,true)});
-  cv.addEventListener('pointermove',e=>{const i=at(e);hover=i;if(held&&i!==held.i){held.i=i;held.t=N.digEvery;press(i,false)}});
+  cv.addEventListener('pointerdown',e=>{if(e.button>0)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}hover=at(e);held={i:hover};press(hover,true)});
+  cv.addEventListener('pointermove',e=>{const i=at(e);hover=i;if(held&&i!==held.i){held.i=i;press(i,false)}});
   const up=e=>{held=null;if(e.pointerType!=='mouse')hover=-1};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{if(!held)hover=-1});
   FW.drop(cv,{when:e=>S.tool!=='dig'&&S.tool!=='remove'&&(i=>i>=0&&!S.t[i]&&!S.b[i])(at(e)),over:(x,y)=>{hover=tileAt(x,y)},put:(x,y)=>{const i=tileAt(x,y);press(i,true);hover=-1},end:()=>{hover=-1}});
@@ -1278,7 +1356,7 @@ function init(P){
   turn();ui();helpers(cv)}
 const SECS=[];let phone=false;
 function turn(){phone=innerWidth<=900&&innerHeight>innerWidth;const B=document.body.classList;B.toggle('dlPhone',phone);B.toggle('dlLow',!phone&&innerWidth<=900);if(!cvs)return;
-  const t=cvs.clientHeight>cvs.clientWidth*1.05;if(t!==tall||!cvs.fill){tall=t;cvs.logicalW=BW();cvs.logicalH=BH();cvs.fill={minW:BW(),minH:BH()};floats.length=bites.length=0;hover=-1}}
+  const t=cvs.clientHeight>cvs.clientWidth*1.05,key=[t,S.st].join();if(key!==cvs.k){tall=t;cvs.k=key;cvs.logicalW=BW();cvs.logicalH=BH();cvs.fill={minW:BW(),minH:BH()};floats.length=bites.length=0;hover=-1}}
 let picKey='';
 function pictures(){const col={},ks=['--rock','--rock2','--rubble','--tunnel','--warn','--info','--good','--bad','--accent','--special','--fg'];for(const k of ks)col[k]=FW.css(k)||'#888';const key=Object.values(col).join()+tall+S.carry;if(key===picKey)return;picKey=key;const z=zoom;zoom=1;
   for(const k of [...TOOLS,'imp']){const g=btns[k].pic.getContext('2d');if(!g)continue;g.setTransform(1.2,0,0,1.2,0,0);g.clearRect(0,0,50,50);
@@ -1287,7 +1365,7 @@ function pictures(){const col={},ks=['--rock','--rock2','--rubble','--tunnel','-
     else if(k==='imp'){g.fillStyle=col['--good'];disc(g,25,29,14);poly(g,25,29,[[-14,-5],[-20,-24],[-4,-13]]);poly(g,25,29,[[14,-5],[20,-24],[4,-13]]);g.fillStyle='#120d14';disc(g,20,28,2.5);disc(g,30,28,2.5)}
     else if(k==='carry')drawSite(g,S.carry||'anvil',25,25,col,true);else drawB(g,k,-1,25,25,col,true)}zoom=z}
 function about(i){const k=S.b[i],b=N.build[k],f=FW.fmt,l=S.lv[i],P=D.power*mods().dmg,k0=mods().gold*rich(S.realm),o=b.out*D.mult[i]*lvMul(i);let t=`${b.name}`+(canLevel(i)||l>1?`, level ${l}`:'')+'. ';
-  if(b.kind==='site')return t+b.tip+(S.broke?'':' Remove breaks it for a prize, one a realm.');if(b.kind==='trap'&&k!=='maw')t+=`About ${f(b.dmg*lvMul(i)*P*(1+D.core[i]))} damage. ${Math.ceil(S.uses[i]/mods().wear)} hits until it jams. `;
+  if(b.kind==='site')return t+b.tip+(S.broke?'':' Remove breaks it for a prize, one a realm.');if(b.kind==='trap'&&k!=='maw')t+=`About ${f(b.dmg*brace(i)*lvMul(i)*P*(1+D.core[i]))} damage${D.side[i]?` (braced, +${Math.round(N.brace*D.side[i]*100)}%)`:''}. ${Math.ceil(S.uses[i]/mods().wear)} hits until it jams. `;
   if(k==='hatchery')t+=`+${f(o*k0*(pt(k,0)?1.8:1))} gold a second in a wave. `;if(k==='library')t+=`+${(o*k0*(pt(k,0)?2:1)).toFixed(2)} mana a second in a wave. `;if(k==='training')t+=`+${Math.round(o*100)}% trap power. `;if(k==='temple'&&!pt(k,0))t+=`Mends ${(o*(pt(k,1)?2:1)).toFixed(2)} a second. `;
   if(k==='den'||k==='gallery')t+=`About ${f(b.dmg*D.mult[i]*lvMul(i)*P)} damage a strike. `;if(b.kind==='room')t+=`Links: x${D.mult[i].toFixed(2)}. `;if(k==='guard')t+=`${N.champ[S.gd[i]]?.name||''}: ${TRAIT[S.gd[i]]||''}. `;
   if(N.path[k]&&S.path[k]===undefined&&canLevel(i))t+=`Choose a path at level ${N.pathAt}. `;if(canLevel(i)){const c=upCost(i);t+=`Next level: ${price(c)}.`}return t}
@@ -1306,11 +1384,14 @@ const met=()=>S.maxRealm>1||S.kindled,WORDS=[
   ['Mana','Pays for stronger traps and the Heart\'s spell. It comes from tall shards in the rock.'],
   ['Heart','What the heroes walk to. At 0 you lose some gold and drop back three waves.'],
   ['Dots','The moving dots show the way heroes will walk.'],
-  ['Digs','How many tiles you can still break. A wave brings new ones.'],
+  ['Digs','How many tiles you can still mark. A wave brings new ones, more as the map opens.'],
+  ['Braced','A trap with rock beside it hits harder, up to two sides. The small wedges show it.',()=>own('spikes')+own('vent')>0||met(),'braces|brace'],
+  ['Dead end','A side tunnel of three steps or more. Every third hero does not know the way and looks into it.',()=>S.best>=1||met(),'dead ends'],
+  ['Second gate','Where heroes dig in from the far side of the map.',()=>S.brG>=0||S.gate2>=0],
   ['Trap','Goes on an empty tunnel tile, where the dots run.',null,'traps'],
   ['Room','Goes on an empty tunnel tile off the dots. It earns while a wave runs.',()=>S.best>=2||met(),'rooms'],
   ['Jam','A trap that wore out. Tap it to reset it.',()=>S.best>=1||met(),'jams|jammed'],
-  ['Imp','Digs seams and resets jammed traps for you.',()=>S.imps>0||S.best>=2||met(),'imps'],
+  ['Imp','Digs what you mark, carries the gold to the Heart and resets jammed traps. Hired ones mine by themselves too.',null,'imps'],
   ['Bait','Heroes visit it first, so it makes them walk further.',()=>S.best>=1||met()],
   ['Champion','Leads every fifth wave, and is much tougher.',()=>S.best>=3||met(),'champions'],
   ['Landmark','A glowing stone that changes the tunnels around it, or breaks for a prize.',()=>!newbie(),'landmarks'],
@@ -1323,38 +1404,42 @@ const met=()=>S.maxRealm>1||S.kindled,WORDS=[
   ['Spark','Earned when you rekindle the Heart. Buys its chambers.',()=>sparkGain()>0||!!S.kindled,'sparks']];
 function howto(){const l=[
   ['The goal','Heroes walk from the GATE to your Heart. Stop them on the way with traps. Take your time: nobody comes until you send the first wave.'],
-  ['Dig','Hold on rock to dig it out. Diamonds in the rock are gold, tall shards are mana. The moving dots show the way heroes will walk. The Dig button shows how many tiles you can still break. A wave brings new digs.'],
+  ['Dig','Tap or drag over rock to mark it. Your imps dig it and carry the gold home. Diamonds in the rock are gold, tall shards are mana. The number beside Digs is what you can still mark, and each wave brings more.'],
+  ['Leave some rock','Rock beside a trap makes it hit harder. A red line shows when a dig would give heroes a shorter way. New seams grow only in rock you leave.'],
+  ['The map','It starts small. Richer rock opens as you clear waves.'+(S.st>2||met()?' The largest piece brings a second gate. Dashes show where heroes will dig in, and digging toward them changes it.':'')],
   ['Build','Pick a trap, then tap an empty tunnel tile. Traps belong where the dots run.'+(TOUCH?' Hold and slide to place it above your finger.':'')+(S.best>=2||met()?' Rooms make gold and mana only while a wave runs.':'')+' Tap a trap with the same tool again to raise its level.'],
   ['Waves',''+(TOUCH?'Send a wave with the Send wave button.':'Send a wave with the Send wave button, or press Space.')+' The next one waits for you. Later, Auto lets them come by themselves. Choices wait on their button and are asked between waves.'],
   ['Losing','Each hero who reaches the Heart hurts it. If it goes dark you lose a tenth of your gold and drop back three waves. Your dungeon stays as it is.'],
   ['Getting stronger',S.best>=4||met()?`Clear wave ${S.trial?10:needWave()} and the captain who leads it, and you can go down to a new realm. You dig a new dungeon there, and bring embers that buy lasting upgrades.`:'Traps can be made stronger, and new ones come as you clear waves.'],
   ['Help','Point at anything to see what it does, or hold a finger on it. New things are explained when they first matter. The speaker at the top turns the sound off.']];
   if(!newbie())l.splice(5,0,['Who comes','Scouts are fast. Knights halve spike damage. Thieves take gold. Priests heal. Sappers dig past your bait. Lamp bearers shield others from dens and arrows. Point at a hero to read more.'],
-    ['Old stones','Glowing stones hold landmarks and carvings. Your imps leave them to you. A landmark changes the tunnels around it, or can be broken for a prize. Carvings are worth remembering.']);
+    ['Old stones','Glowing stones hold landmarks and carvings. Imps dig them only when you mark them. A landmark changes the tunnels around it, or can be broken for a prize. Carvings are worth remembering.']);
   return l}
 const WHO={squire:['Squire','The plain kind.'],scout:['Scout','Fast, with little life.'],knight:['Knight','Slow and tough. Armour halves what spikes do.'],thief:['Thief','Fast, and takes some of your gold if they reach the Heart.'],
   priest:['Priest','Heals the heroes close by.'],lamp:['Lamp bearer','Shields the heroes close by from dens and arrows.'],sapper:['Sapper','Digs straight through rock and ignores bait.'],seeker:['Seeker','Digs for your lost hoard, not for the Heart.'],
   husk:['Husk','Sent by a Pale Heart. Walks through rock.'],champion:['Champion','Far stronger than the others. Clearing the wave they lead matters.']};
-function heroTip(h){const w=WHO[h.k],f=FW.fmt,dmg=N.hero[h.k].dmg,cp=N.capt[h.cp],tr=N.champ[h.tr],up1=t=>t[0].toUpperCase()+t.slice(1);
+const harm=d=>S.trial?d:Math.round(d*Math.min(N.realm.biteMax,1+N.realm.bite*(S.realm-1)));
+function heroTip(h){const w=WHO[h.k],f=FW.fmt,dmg=Math.round(harm(N.hero[h.k].dmg)*(digs(h)?N.realm.digger:1)),cp=N.capt[h.cp],tr=N.champ[h.tr],up1=t=>t[0].toUpperCase()+t.slice(1);
   return (h.king?'The Gilded King. ':h.nm&&S.nem?`${S.nem.n}, back for you. `:cp?`${cp.name}, the captain. ${up1(cp.tip)}. `:`${w[0]}${h.cap?', the captain of this realm':''}. ${w[1]} `)+(tr&&!cp?`${tr.name}: ${tr.tip}. `:'')+
     `\nLife ${f(Math.max(0,Math.ceil(h.hp)))} of ${f(Math.ceil(h.mx))}.`+(dmg?` Hurts the Heart for ${dmg}.`:'')+(h.load?`\nCarries ${h.load} hoard${h.load>1?'s':''}: slower, and drops more gold.`:'')+(h.slow>0?'\nSlowed.':'')+(h.wet>0?'\nSoaked.':'')+(h.ward>0?`\nShielded from the next ${h.ward} hits.`:'')+(h.des?'\nDesperate: nothing holds or slows them now.':'')}
 let _dig={};
 const shortcut=i=>{if(_dig.r!==D.route)_dig={r:D.route};return i in _dig?_dig[i]:_dig[i]=exposed(i)&&!safeDig(i)};
 const OLD={carving:'A carved stone. Dig a tunnel to it and dig it out to read it.',door:'Something low and warm in the corner. Dig to it.'};
 function rockTip(i){const t=S.t[i],k=rich(S.realm)*mods().gold*mods().dig,f=FW.fmt,ex=exposed(i);
-  if(t===T_BED)return 'A slab. Nobody can dig this.';if(t===T_OLD)return (OLD[S.site[i]]||'Something old sits in this rock. Dig it out to see what it is.')+(ex?'':' It has to touch a tunnel first.');
-  const n=N[TYPE[t]];return ({[T_ROCK]:'Rock. ',[T_GOLD]:'Gold seam. ',[T_MANA]:'Mana seam. ',[T_RUB]:'Rubble. Quick to dig. '})[t]+(n.gold?`Pays ${f(n.gold*k)} gold. `:'')+(n.mana?`Pays ${f(n.mana*k)} mana. `:'')+(ex?S.digs>0?'Hold to dig.':noDigs():'Dig a tunnel next to it first.')+
+  if(t===T_BED)return 'A slab. Nobody can dig this.';if(t===T_OLD)return (marked(i)?'Marked. ':'')+(OLD[S.site[i]]||'Something old sits in this rock. Dig it out to see what it is.');
+  const n=N[TYPE[t]];return ({[T_ROCK]:'Rock. ',[T_GOLD]:'Gold seam. ',[T_VEIN]:'Rich gold vein. Hard to dig. ',[T_MANA]:'Mana seam. ',[T_RUB]:'Rubble. Quick to dig. '})[t]+(n.gold?`Pays ${f(n.gold*k)} gold. `:'')+(n.mana?`Pays ${f(n.mana*k)} mana. `:'')+(marked(i)?'Marked: tap to take the mark off.'+(ex?'':' Imps get to it once a tunnel reaches it.'):digsFree()>0?'Tap to mark it for your imps.':noDigs())+(holds(i)?`\nIt braces a trap: without it, that trap hits up to ${Math.round(N.brace/(1+N.brace)*100)}% less hard.`:'')+
     (S.plot===i?'\nYour imps want this spot for a room.':'')+(shortcut(i)?'\nCareful: digging here gives heroes a shorter way.':'')}
 function tileTip(px0,py0){derive();const i=tileAt(px0,py0);if(i<0)return '';if(held&&S.t[i]&&exposed(i))return '';
   let best=null,bd=1e9;for(const h of S.heroes){const [x,y]=herop(h),d=Math.hypot(x-px0,y-py0);if(d<N.hero[h.k].size+9&&d<bd){bd=d;best=h}}if(best)return heroTip(best);
-  if(i===GATE||i===S.gate2)return 'The gate. Heroes come in here.';
+  if(D.br&&D.br.includes(i))return `Heroes will dig in here after wave ${S.brAt}, by the shortest way to a tunnel of yours that is not right beside the Heart. Dig another tunnel nearer to them and they come out there.`;
+  if(i===GATE||i===S.gate2)return i===GATE?'The gate. Heroes come in here.':'The second gate. Every second hero comes in here.';
   if(i===HEART){const n=N.nature[S.nature];return `Your Heart: ${Math.ceil(Math.max(0,S.heart))} of ${mods().heart} life. Every hero who gets here hurts it. At 0 it goes dark: you lose some gold and a few waves, never your dungeon.`+(S.nature!=='young'?`\n${n.name}: ${n.tip}`:'')}
   if(S.riv&&i===S.riv.i)return `A Pale Heart: ${Math.ceil(S.riv.hp)} life left. Only heroes can hurt it. They go to whichever Heart is nearer.`;
   if(S.t[i])return rockTip(i);
   const k=S.b[i],on=D.all.includes(i),sh=Object.keys(D.sig||{}).filter(q=>D.sig[q].includes(i)).map(q=>`\nPart of a shape, ${N.sig[q].name}: ${N.sig[q].tip}`).join('');
   if(k){const b=N.build[k];return about(i)+(b.kind==='site'||k==='carry'?'':'\n'+b.tip)+(jammed(i)?'\nJammed: it does nothing until you tap it. Resetting is free.':b.uses&&D.off[i]?'\nOff: a demand of this realm keeps it still.':'')+(b.kind==='room'&&idle(i)?'\nDoes nothing until level 2 in this realm.':'')+(b.kind==='room'&&asleep()?'\nRooms sleep during this wave.':'')+(canLevel(i)?`\nTap it with ${b.name} picked to raise its level.`:'')+sh}
-  const t=N.build[S.tool];return (on?'Tunnel, on the way heroes take. A good spot for traps.':'Tunnel, off the way heroes take. A good spot for rooms and bait.')+(t&&t.kind==='room'&&!on?`\n${t.name} here would work at x${roomMult(i,S.tool).toFixed(2)}.`:'')+sh}
-function toolTip(k){if(k==='dig'||k==='remove')return nameOf(k)+'. '+TIPS[k]+(k==='remove'?`\nFilling costs ${FW.fmt(fillCost())} gold.`:`\n${S.digs} left now. You get ${N.digs.wave} for each wave, ${N.digs.first} for the first wave of a realm.`);const b=N.build[k],c=cost(k),f=FW.fmt,no=[];if(S.gold<c.gold)no.push(f(c.gold-S.gold)+' more gold');if(S.mana<c.mana)no.push(f(c.mana-S.mana)+' more mana');
+  const t=N.build[S.tool];return (on?`Tunnel, on the way heroes take. A good spot for traps.${sides(i)?` Rock on ${sides(i)>1?'two sides':'one side'}: a trap here hits ${Math.round(N.brace*sides(i)*100)}% harder.`:' No rock beside it, so a trap here gets no help.'}`:D.ends.some(e=>e.i===i)?'A dead end. Every third hero comes to look, and walks back past your traps.':'Tunnel, off the way heroes take. A good spot for rooms and bait.')+(t&&t.kind==='room'&&!on?`\n${t.name} here would work at x${roomMult(i,S.tool).toFixed(2)}.`:'')+sh}
+function toolTip(k){if(k==='dig'||k==='remove')return nameOf(k)+'. '+TIPS[k]+(k==='remove'?`\nFilling costs ${FW.fmt(fillCost())} gold.`:`\n${digsFree()} left now. You get ${N.digs.wave[S.st]} for each wave.`);const b=N.build[k],c=cost(k),f=FW.fmt,no=[];if(S.gold<c.gold)no.push(f(c.gold-S.gold)+' more gold');if(S.mana<c.mana)no.push(f(c.mana-S.mana)+' more mana');
   return `${b.name}. ${b.tip}`+(b.dmg&&b.kind!=='guard'?`\nAbout ${f(b.dmg*D.power*mods().dmg)} damage a hit.`:'')+(b.uses?`\nJams after ${Math.ceil(usesOf(k)/mods().wear)} hits. Tap it to reset it.`:'')+(k==='bait'&&own(k)>=baitCap()?'\nThis realm holds no more hoards.':b.kind==='room'&&countKind('room')>=roomCap()?'\nThis realm holds no more rooms. You can still raise their level.':no.length?`\nYou need ${no.join(' and ')}.`:`\nPrice: ${price(c)}.`)+(b.grow>1?'\nEach one makes the next dearer.':'')}
 function helpers(cv){const id=q=>document.getElementById(q),T=FW.tip,f=FW.fmt;FW.tipArea(cv,tileTip);
   T(id('dlGold').parentNode,'Gold pays for what you build. It comes from diamonds in the rock and from heroes you stop.');
@@ -1370,8 +1455,8 @@ function helpers(cv){const id=q=>document.getElementById(q),T=FW.tip,f=FW.fmt;FW
   T(btns.cast,()=>{const n=N.nature[S.nature];return `The Heart's spell, ${n.pw}. ${n.pt} Costs ${f(powCost())} mana.`+(S.powCd>0?`\nReady again in ${Math.ceil(S.powCd)} seconds.`:S.mana<powCost()?'\nNot enough mana yet.':!S.heroes.length?'\nYou can cast it when heroes are inside.':'')});
   T(btns.flow,()=>(S.auto.wave?'On: the next wave comes by itself, a little after the last, and you earn while away. It still waits for the first wave of a realm.':'Off: every wave waits until you send it.')+(vow('haste')?'\nYour Vow of Haste sends them anyway.':'')+(up('horn')&&S.auto.horn?'\nYour imps have a War horn and send waves early too. You can switch that off in the Realm tab.':''));
   T(btns.ask,'Choices that wait for you. They are also asked between waves. Until you answer, nothing changes.');
-  T(btns.imp,()=>{const c=impCost();return 'Imps dig seams and reset jammed traps by themselves.'+`\nPrice: ${price(c)}.`+(S.imps>=N.imp.max+freeImps()?'\nThis realm holds no more.':can(c)?'':`\nYou need ${price(c)}.`)});
-  T(btns.auto,'On: imps dig seams. Off: they only reset jams.');T(btns.aTrap,'Imps buy and raise traps with your gold.');T(btns.aHorn,'Imps send the next wave while the Heart is above 80%. The first wave of a realm still waits for you.');T(btns.aRoom,'Imps build rooms and bait with your gold.');
+  T(btns.imp,()=>{const c=impCost();return 'A hired imp digs what you mark, and mines seams by itself too.'+`\nPrice: ${price(c)}.`+(S.imps>=N.imp.max+freeImps()?'\nThis realm holds no more.':can(c)?'':`\nYou need ${price(c)}.`)});
+  T(btns.auto,'On: hired imps mine seams by themselves. Off: imps dig only what you mark.');T(btns.aTrap,'Imps buy and raise traps with your gold.');T(btns.aHorn,'Imps send the next wave while the Heart is above 80%. The first wave of a realm still waits for you.');T(btns.aRoom,'Imps build rooms and bait with your gold.');
   T(btns.aRelic,'On: a relic is picked at random and strangers get the last answer, so nothing asks you between waves.');T(btns.aDown,'On: after a fall, you go down by yourself if the way is open.');
   T(btns.down,()=>emberGain()?'You keep embers, upgrades and deeds. Rooms, traps, relics, gold and mana stay behind. You see the choices before anything happens.':`The way down is shut until you clear wave ${needWave()} here.`);
   T(btns.back,'Start this depth again in another realm, without embers. You are asked first.');T(btns.kindle,()=>sparkGain()?'A deeper restart: embers go, sparks and a new nature come. You see everything before it happens.':`Reach realm ${kindleAt()} first.`);
@@ -1393,9 +1478,13 @@ const HINTS=[
   {id:'knight',when:()=>starter(3)&&S.wave===4,t:'Knights are coming. Spikes hurt them half as much'},
   {id:'level',when:()=>starter(3)&&S.b.some((b,i)=>canLevel(i)&&can(upCost(i))&&N.build[b].kind==='trap')&&!S.lv.some(l=>l>1),done:()=>S.lv.some(l=>l>1),t:'Pick Spikes and tap a spike trap to make it stronger'},
   {id:'mana',when:()=>starter(2)&&S.mana>=4&&own('hatchery')>0,t:'Mana pays for stronger traps and the Heart\'s spell'},
-  {id:'imp',when:()=>starter(2)&&!S.imps&&can(impCost()),done:()=>S.imps>0,t:'You can hire an Imp now. It digs and resets jams'},
+  {id:'imp',when:()=>starter(2)&&S.imps<=N.imp.base&&can(impCost()),done:()=>S.imps>N.imp.base,t:'You can hire an Imp now. Hired ones mine by themselves'},
   {id:'links',when:()=>starter(3)&&S.b.some(b=>b&&N.build[b].kind==='room'),t:'Two different rooms side by side both work better'},
-  {id:'old',when:()=>starter(4)&&Object.keys(S.site).some(i=>exposed(+i)),t:'Something glows in the rock. Dig it out'},
+  {id:'old',when:()=>starter(4)&&Object.keys(S.site).some(i=>exposed(+i)),t:'Something glows in the rock. Mark it to dig it out'},
+  {id:'brace',when:()=>starter(1)&&own('spikes')>1,t:'Rock beside a trap makes it hit harder. Leave some standing'},
+  {id:'open',soon:1,when:()=>calm()&&S.maxRealm<4&&!S.kindled&&S.fellHere>0&&Object.keys(D.side).length>4&&Object.values(D.side).reduce((a,b)=>a+b,0)<Object.keys(D.side).length*.6,t:'Your traps stand in open ground. Fill tunnels beside them, rubble braces too'},
+  {id:'ends',when:()=>starter(3)&&!D.ends.length,t:'Every third hero is lost and looks into dead ends. Dig one three steps long'},
+  {id:'gate2',soon:1,when:()=>calm()&&S.brG>=0&&!!D.br&&S.maxRealm<4&&!S.kindled,t:()=>`A second gate breaks in after wave ${S.brAt}. Dig toward the dashes to choose where`},
   {id:'flow',when:()=>starter(6)&&!S.auto.wave,done:()=>S.auto.wave,t:'Turn on Auto to let waves come by themselves'},
   {id:'down',soon:1,when:()=>calm()&&S.maxRealm===1&&!S.kindled&&emberGain()>0,t:'The way down is open. Look in Realm'},
   {id:'hearth',soon:1,when:()=>calm()&&S.maxRealm===2&&!S.kindled&&!S.begun&&S.embers>0,done:()=>!S.embers,t:'Embers buy upgrades that last. Look in Hearth'},
@@ -1412,6 +1501,7 @@ function ui(){
   turn();pictures();t('dlGold',f(whole(S.gold)));const run=paying();t('dlGoldR',D.gold?` +${run&&!asleep()?f(D.gold*k):0}/s`:'');t('dlMana',f(whole(S.mana)));t('dlManaR',D.mana?` +${run&&!asleep()?(D.mana*k).toFixed(2):0}/s`:'');
   t('dlHp',Math.ceil(Math.max(0,S.heart))+(S.heart<M.heart?'/'+M.heart:''));const bar=document.querySelector('#dlHeart i');if(bar)bar.style.width=Math.max(0,S.heart/M.heart*100).toFixed(0)+'%';
   const left=S.heroes.length+S.spawn.length;t('dlWave',phone&&S.phase!=='wait'?`${left} left`:`Wave ${S.wave}`+(S.phase!=='wait'?`: ${left} left`:flows()&&!firstHeld()?` in ${Math.ceil(S.timer)}s`:''));
+  {const b=document.querySelector('#dlDigs b'),n=digsFree();if(b){set(b,String(n));b.parentNode.classList.toggle('none',!n)}}
   t('dlRealm',S.trial==='court'?'The pale court':S.trial?`Trial, to wave ${needWave()}`:`Realm ${S.realm}`);
   t('dlGoal',performance.now()<saidT?said:sel>=0&&S.b[sel]&&performance.now()<selT?tapped(sel):'Next: '+goal());
   const nw=STOP.cur?0:waiting();show(btns.ask,nw);set(btns.ask,`${nw} choice${nw>1?'s':''}`);
@@ -1421,17 +1511,17 @@ function ui(){
   {const Hh=document.getElementById('dlHeld'),hk=S.relics.join()+'|'+JSON.stringify(S.path);if(Hh&&Hh.key!==hk){Hh.key=hk;Hh.textContent=S.relics.length||Object.keys(S.path).length?'':'None yet. Every fifth wave cleared offers three to choose from.';for(const q in S.path){const d=FW.ui.el('div',Hh,'dlDeed');FW.ui.el('b',d,'',`${N.build[q].name}: ${N.path[q][S.path[q]][0]}`);FW.ui.el('div',d,'muted',N.path[q][S.path[q]][1])}for(const q of S.relics){const d=FW.ui.el('div',Hh,'dlDeed');FW.ui.el('b',d,'',N.relic[q].name);FW.ui.el('div',d,'muted',N.relic[q].tip)}}}
   const max=S.imps>=N.imp.max+freeImps(),c=impCost(),cost2=(b,w,c)=>{set(b.sg,w?'':`◆${f(c.gold)}`);set(b.sm,w||!c.mana?'':`▲${f(c.mana)}`);set(b.st,w||'');const l=b.querySelector('.nm').textContent+', '+(w||price(c));if(b.getAttribute('aria-label')!==l)b.setAttribute('aria-label',l)};
   for(const q of TOOLS){const b=btns[q],on=S.tool===q;show(b,(q==='dig'||q==='remove'||unlocked(q))&&shown(q));if(b.on!==on){b.on=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
-    if(q==='dig'||q==='remove'||q==='carry'){cost2(b,q==='dig'?`${S.digs} left`:q==='carry'?'set down':'',{gold:fillCost(),mana:0});if(q==='dig')b.classList.toggle('poor',!S.digs);continue}
+    if(q==='dig'||q==='remove'||q==='carry'){cost2(b,q==='dig'?`${digsFree()} left`:q==='carry'?'set down':'',{gold:fillCost(),mana:0});if(q==='dig')b.classList.toggle('poor',digsFree()<=0);continue}
     const c=cost(q);cost2(b,q==='guard'?(S.guardQ.length?S.guardQ.length+' to place':'placed'):q==='bait'&&own('bait')>=baitCap()?`${own('bait')} of ${baitCap()}`:'',c);b.classList.toggle('poor',!can(c))}
-  show(btns.imp,!S.trial&&(S.best>=2||S.imps||!newbie()));set(btns.imp.querySelector('.nm'),S.imps?`Imp ${S.imps}`:'Imp');cost2(btns.imp,max?'full':'',c);btns.imp.classList.toggle('poor',!max&&!can(c));
+  show(btns.imp,!S.trial&&(S.best>=2||S.imps>N.imp.base||!newbie()));set(btns.imp.querySelector('.nm'),S.imps?`Imp ${S.imps}`:'Imp');cost2(btns.imp,max?'full':'',c);btns.imp.classList.toggle('poor',!max&&!can(c));
   for(const q in btns)if(btns[q].keys){const v=btns[q].keys.some(z=>!btns[z].hidden);show(btns[q],v&&q!=='g_');show(btns[q].box,v)}set(btns.g_Rooms,`Rooms ${countKind('room')} of ${roomCap()}`);
-  show(btns.tab_deeds,!newbie());show(btns.tab_realm,!newbie()||S.best>=2||S.imps);
+  show(btns.tab_deeds,!newbie());show(btns.tab_realm,!newbie()||S.best>=2||S.imps>N.imp.base);
   {const v=!S.trial&&S.maxRealm>=N.wordFrom;show(btns.wT,v);if(v)for(const q in N.word){const b=btns['w_'+q],on=S.word===q;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);show(b,on||canWord())}
   const bo=!S.trial&&(S.best>=3||S.realm>1),wi=N.wish[S.nature];show(btns.boT,bo);show(btns.wi,wi);if(wi)set(btns.wi,(granted()?'Wish granted: ':'Wish: ')+wi.t.replace('#',S.nature==='gilded'?f(gildGold()):wi.n)+(granted()||S.nature==='gilded'?'':` (${Math.min(wi.n,wishN())}/${wi.n})`)+`, for ${Math.round(N.wishEmber*100)}% more embers`);
   const re=S.relics.length||Object.keys(S.path).length||S.realm>1,he=!S.trial&&(S.kindled||S.maxRealm>=4);show(btns.reT,re);show(btns.heT,he);show(btns.tab_hearth,S.emTotal>0||S.kindled);if(sparkGain()&&!btns.heT.touched)btns.heT.open=true}
   t('dlHere',`${N.stone[S.stone].name}: ${N.stone[S.stone].tip}\n${N.host[S.host].name}: ${N.host[S.host].tip}`+(S.omen?`\n${N.omen[S.omen].name}: ${N.omen[S.omen].tip}`:'')+(S.omen2?`\n${N.omen[S.omen2].name}: ${N.omen[S.omen2].tip}`:'')+(S.riv&&S.riv.tp&&S.riv.tp!=='still'?`\n${N.temper[S.riv.tp].name}: ${N.temper[S.riv.tp].tip}`:'')+Object.keys(D.sig).map(k=>` Shape, ${N.sig[k].name}: ${N.sig[k].tip}`).join('')+S.leg.map(q=>`\n${N.legacy[q.k].name}${q.d>1?', deepened':''}: ${N.legacy[q.k].tip}`).join('')+bondsNow().map(k=>` Bond, ${N.bond[k].name}: ${N.bond[k].tip}`).join('')+S.ed.map(k=>` Demand, ${N.edict[k].name}: ${N.edict[k].tip}`).join('')+(S.nem?`\n${S.nem.n}, ${N.champ[S.nem.tr].name.toLowerCase()}, returns every fourth wave (boldness ${S.nem.lv}).`:'')+(S.vows.length?`\n${S.vows.map(v=>N.vow[v].name+': '+N.vow[v].tip).join(' ')}`:''));
-  t('dlImps',S.imps?`${S.imps} working. They mine seams and reset jams, and never open a shortcut. Digs left this wave: ${Math.max(0,impLeft())}.`:'None yet. Imps take over digging and trap repairs.');
-  set(btns.auto,S.impsOn?'Imp digging: on':'Imp digging: off (repairs only)');show(btns.auto,S.imps);
+  t('dlImps',`${S.imps} working. They dig what you mark and reset jams.`+(S.imps>N.imp.base?` The hired ones also mine seams, never open a shortcut and leave rock beside traps alone. Digs of their own left this wave: ${Math.max(0,impLeft())}.`:''));
+  set(btns.auto,S.impsOn?'Imps mine by themselves: on':'Imps mine by themselves: off');show(btns.auto,S.imps>N.imp.base);
   const sw=(b,v,n,on)=>{show(b,v);set(b,n+(on?': on':': off'))};sw(btns.aTrap,up('trapper'),'Imps place traps',S.auto.trap);sw(btns.aHorn,up('horn'),'Imps send waves early',S.auto.horn);sw(btns.aRoom,up('mason'),'Imps build rooms and bait',S.auto.room);sw(btns.aRelic,S.kindled||S.maxRealm>1,'Answer relics and strangers for me',S.auto.relic);sw(btns.aDown,S.kindled,'Descend after a fall',S.auto.down);
   S.bounty.forEach((q,i)=>{if(btns['b'+i])set(btns['b'+i],(q.d?'Done: ':'')+N.bounty[q.k].t.replace('#',q.n)+(q.d?'':` (${Math.min(q.n,Math.floor(prog(q)*10)/10)}/${q.n})`))});
   {const v=postCap()&&(S.posts.length||emberGain());show(btns.pT,v)}set(btns.pI,`${S.posts.length} of ${postCap()} held. You can leave one when you descend.`);for(let i=0;i<4;i++){const q=S.posts[i],b=btns['p'+i];show(b,q);if(q)set(b,`Realm ${q.r}, score ${q.s.toFixed(1)}: ${N.post[q.k].name.toLowerCase()}`+(q.k==='ember'?` (${Math.floor(q.t/N.post.ember.sec*100)}%)`:q.k==='gold'?` (+${f(N.post.gold.rate*q.s*k)}/s)`:` (${Math.floor(q.t*100)}%)`))}
@@ -1455,20 +1545,25 @@ function ui(){
 let selT=0;const tapped=i=>`${N.build[S.b[i]].name}`+(canLevel(i)||S.lv[i]>1?`, level ${S.lv[i]}`:'')+(canLevel(i)?`. Next level ◆${FW.fmt(upCost(i).gold)}`+(upCost(i).mana?` ▲${FW.fmt(upCost(i).mana)}`:''):'');
 
 return {
-  id:'dungeonlair',name:'Dungeon Lair',version:'v0.20',look:true,gameFirst:true,saveTag:'DLR1',saveVersion:14,slots:3,offlineCapSec:8*3600,
-  sound:{get:()=>S.sound,set:on=>{S.sound=!!on;wakeSound()}},howto,pad:{acts:{2:'cast',3:'wave',4:'t_dig',5:'t_spikes',6:'imp'},main:()=>document.getElementById('dlCall')},words:WORDS,recap:()=>[`Realm ${S.realm}, wave ${S.wave}. ${S.phase==='wait'?'Nobody comes until you send the wave.':''}`,'Next: '+(g=>g[0].toLowerCase()+g.slice(1))(String(goal()))+'.'],smooth:()=>[...S.heroes.map(h=>[h,'+p']),...floats.map(f=>[f,'y'])],howtoFirst:['Heroes walk from the gate to your Heart. Traps stop them.','Hold on rock to dig. Diamonds are gold, shards are mana. The dots show where heroes walk.','Set Spikes on the dots, then send the first wave. Nobody comes before that.'],
+  id:'dungeonlair',name:'Dungeon Lair',version:'v0.21',look:true,gameFirst:true,saveTag:'DLR1',saveVersion:15,slots:3,offlineCapSec:8*3600,
+  sound:{get:()=>S.sound,set:on=>{S.sound=!!on;wakeSound()}},howto,pad:{acts:{2:'cast',3:'wave',4:'t_dig',5:'t_spikes',6:'imp'},main:()=>document.getElementById('dlCall')},words:WORDS,recap:()=>[`Realm ${S.realm}, wave ${S.wave}. ${S.phase==='wait'?'Nobody comes until you send the wave.':''}`,'Next: '+(g=>g[0].toLowerCase()+g.slice(1))(String(goal()))+'.'],smooth:()=>[...S.heroes.map(h=>[h,'+p']),...imps.map(m=>[m,'+p']),...floats.map(f=>[f,'y'])],howtoFirst:['Heroes walk from the gate to your Heart. Traps stop them.','Mark rock and your imps dig it. Diamonds are gold, shards are mana. The dots show where heroes walk.','Set Spikes on the dots, then send the first wave. Nobody comes before that.'],
   layout:{areas:'"hud hud" "side main" "bar main"',cols:'clamp(14.5em,calc(100vw - (100dvh - 58px)*1.6 - 20px),22em) minmax(0,1fr)',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "side" "bar"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
-    panes:{hud:{},side:{scroll:true,bare:true},main:{canvas:{w:W*C,h:H*C,fill:{minW:W*C,minH:H*C}},bare:true,label:'Dungeon map'},bar:{bare:true},panel:{}}},
-  defaults,migrations:{1:s=>{s.emTotal=s.embers|0;s.maxRealm=s.realm;return s},2:s=>{s.begun=s.wave>1||s.best>0||s.phase!=='wait';return s},3:s=>s,4:s=>s,5:s=>s,6:s=>s,7:s=>{s.site=placeSites(s.t,s.realm);if(s.stash){s.site={};s.t=s.t.map(v=>v===T_OLD?T_ROCK:v);s.stash.site=placeSites(s.stash.t,s.stash.realm)}return s},8:s=>s,9:s=>s,10:s=>s,11:s=>s,12:s=>{s.auto=s.auto||{};s.auto.wave=s.best>=5||s.maxRealm>1||s.kindled>0;return s},13:s=>{for(const q of [s,s.stash])if(q){const w=q.begun?1:0;q.digs=w?N.digs.wave:N.digs.first;q.impDug=0;q.refills=w;q.payT=q.phase==='fight'?N.wavePay:0}return s}},
-  afterLoad:s=>{for(const k of ['t','dmg','b','uses','cd','lv'])if(s[k].length!==W*H)Object.assign(s,fresh(s.realm));for(const [k,o,d] of [['stone',N.stone,'plain'],['host',N.host,'mixed'],['nature',N.nature,'young'],['tab',{...TABS,build:1},'build']])if(!o[s[k]])s[k]=d;s.relics=s.relics.filter(k=>N.relic[k]);s.relicOffer=s.relicOffer.filter(k=>N.relic[k]);s.offers=s.offers.filter(o=>o&&N.stone[o.s]&&N.host[o.h]);if(!TOOLS.includes(s.tool))s.tool='dig';if(s.omen!=='rival'&&s.trial!=='court')s.riv=null;if(!N.word[s.word])s.word='quiet';if(!N.capt[s.cpt])s.cpt='';if(!N.omen[s.omen]){s.omen='';s.gate2=-1}s.offers=s.offers.filter(o=>!o.o||N.omen[o.o]);if(!(N.trial[s.trial]||s.trial==='court')||!s.stash){if(s.stash)Object.assign(s,s.stash);s.trial='';s.stash=null}s.ed=s.ed.filter(k=>N.edict[k]);s.t.forEach((v,i)=>{if(v===T_OLD&&!s.site[i])s.site[i]='carving'});for(const i in s.site)if(s.t[i]!==T_OLD)delete s.site[i];s.leg=s.leg.filter(q=>q&&N.legacy[q.k]);s.legOffer=s.legOffer.filter(k=>N.legacy[k]);for(const o of s.offers)o.e=(o.e||[]).filter(k=>N.edict[k]);for(const k in s.path)if(!N.path[k]||!N.path[k][s.path[k]])delete s.path[k];if(!s.memory[s.second])s.second='';s.vows=s.vows.filter(v=>N.vow[v]);s.posts=s.posts.filter(q=>q&&N.post[q.k]).slice(0,4);if(!N.omen[s.omen2])s.omen2='';if(s.plan&&!(Array.isArray(s.plan.t)&&Array.isArray(s.plan.b)))s.plan=null;if(s.plan)s.plan.b=s.plan.b.filter(q=>N.build[q[1]]);for(const o of s.offers)if(!N.omen[o.o2])o.o2='';s.bounty=s.bounty.filter(b=>b&&N.bounty[b.k]);if(!EVENTS[s.ev])s.ev='';s.evQ=(Array.isArray(s.evQ)?s.evQ:[]).filter(q=>EVENTS[String(q).split(':')[0]]);s.tab='build';if(s.nem&&!(N.hero[s.nem.k]&&N.champ[s.nem.tr]))s.nem=null},
+    panes:{hud:{},side:{scroll:true,bare:true},main:{canvas:{w:16*C,h:6*C,fill:{minW:16*C,minH:6*C}},bare:true,label:'Dungeon map'},bar:{bare:true},panel:{}}},
+  defaults,migrations:{1:s=>{s.emTotal=s.embers|0;s.maxRealm=s.realm;return s},2:s=>{s.begun=s.wave>1||s.best>0||s.phase!=='wait';return s},3:s=>s,4:s=>s,5:s=>s,6:s=>s,7:s=>{s.noSites=1;return s},8:s=>s,9:s=>s,10:s=>s,11:s=>s,12:s=>{s.auto=s.auto||{};s.auto.wave=s.best>=5||s.maxRealm>1||s.kindled>0;return s},13:s=>{for(const q of [s,s.stash])if(q){const w=q.begun?1:0;q.digs=w?15:40;q.impDug=0;q.refills=w;q.payT=q.phase==='fight'?N.wavePay:0}return s},
+    14:s=>{const re=i=>i<0?i:((i/W0|0)+2)*W+i%W0,W0=16,mv=(a,z)=>{const o=Array(W*H).fill(z);if(Array.isArray(a))a.forEach((v,i)=>{if(i<160&&v!=null)o[re(i)]=v});return o},keys=o=>Object.fromEntries(Object.entries(o||{}).map(([i,k])=>[re(+i),k]));   // the old map of 16 x 10 sits inside the larger one
+      for(const q of [s,s.stash])if(q&&Array.isArray(q.t)&&q.t.length===160){q.t=mv(q.t,T_SEAL);for(const [k,z] of [['dmg',0],['b',''],['uses',0],['cd',0],['lv',1]])q[k]=mv(q[k],z);q.site=keys(q.site);q.gd=keys(q.gd);q.tun=(q.tun||[]).map(re);if(q.gate2>=0)q.gate2=re(q.gate2);if(q.riv)q.riv.i=re(q.riv.i);q.plot=-1;
+        if(q.phase==='fight'){q.phase='wait';q.wave=Math.max(1,q.wave-(q.stack||0));q.stack=0;q.timer=30}q.heroes=[];q.spawn=[];q.st=2;q.mk=[];q.hg=q.hm=0;q.brG=-1;q.brAt=Math.max(N.strip.breach[1],(q.best||0)+4);q.imps=(q.imps||0)+N.imp.base}
+      if(s.plan&&Array.isArray(s.plan.t)&&Array.isArray(s.plan.b)){s.plan.t=s.plan.t.map(re);s.plan.b=s.plan.b.map(([i,k])=>[re(i),k])}
+      if(s.noSites){delete s.noSites;if(s.stash){s.site={};s.t=s.t.map(v=>v===T_OLD?T_ROCK:v);s.stash.site=placeSites(s.stash.t,s.stash.realm,false,2)}else s.site=placeSites(s.t,s.realm,false,2)}return s}},
+  afterLoad:s=>{if(!RECT[s.st])s.st=2;s.mk=(Array.isArray(s.mk)?s.mk:[]).filter(i=>s.t[i]&&!hard(s.t[i]));for(const k of ['t','dmg','b','uses','cd','lv'])if(s[k].length!==W*H)Object.assign(s,fresh(s.realm));for(const [k,o,d] of [['stone',N.stone,'plain'],['host',N.host,'mixed'],['nature',N.nature,'young'],['tab',{...TABS,build:1},'build']])if(!o[s[k]])s[k]=d;s.relics=s.relics.filter(k=>N.relic[k]);s.relicOffer=s.relicOffer.filter(k=>N.relic[k]);s.offers=s.offers.filter(o=>o&&N.stone[o.s]&&N.host[o.h]);if(!TOOLS.includes(s.tool))s.tool='dig';if(s.omen!=='rival'&&s.trial!=='court')s.riv=null;if(!N.word[s.word])s.word='quiet';if(!N.capt[s.cpt])s.cpt='';if(!N.omen[s.omen]){s.omen='';s.gate2=-1}s.offers=s.offers.filter(o=>!o.o||N.omen[o.o]);if(!(N.trial[s.trial]||s.trial==='court')||!s.stash){if(s.stash)Object.assign(s,s.stash);s.trial='';s.stash=null}s.ed=s.ed.filter(k=>N.edict[k]);s.t.forEach((v,i)=>{if(v===T_OLD&&!s.site[i])s.site[i]='carving'});for(const i in s.site)if(s.t[i]!==T_OLD)delete s.site[i];s.leg=s.leg.filter(q=>q&&N.legacy[q.k]);s.legOffer=s.legOffer.filter(k=>N.legacy[k]);for(const o of s.offers)o.e=(o.e||[]).filter(k=>N.edict[k]);for(const k in s.path)if(!N.path[k]||!N.path[k][s.path[k]])delete s.path[k];if(!s.memory[s.second])s.second='';s.vows=s.vows.filter(v=>N.vow[v]);s.posts=s.posts.filter(q=>q&&N.post[q.k]).slice(0,4);if(!N.omen[s.omen2])s.omen2='';if(s.plan&&!(Array.isArray(s.plan.t)&&Array.isArray(s.plan.b)))s.plan=null;if(s.plan)s.plan.b=s.plan.b.filter(q=>N.build[q[1]]);for(const o of s.offers)if(!N.omen[o.o2])o.o2='';s.bounty=s.bounty.filter(b=>b&&N.bounty[b.k]);if(!EVENTS[s.ev])s.ev='';s.evQ=(Array.isArray(s.evQ)?s.evQ:[]).filter(q=>EVENTS[String(q).split(':')[0]]);s.tab='build';if(s.nem&&!(N.hero[s.nem.k]&&N.champ[s.nem.tr]))s.nem=null},
   slotMeta:s=>`Realm ${s.realm} · wave ${s.wave} · ${s.embers} embers`+(s.sparks?` · ${s.sparks} sparks`:''),
   actions:[...TOOLS.map((k,n)=>({id:'t_'+k,label:'Tool: '+(N.build[k]?.name||(k==='dig'?'Dig':'Remove or fill')),key:n<10?'Digit'+((n+1)%10):['Minus','Equal','BracketLeft','BracketRight','Semicolon','Quote','Comma','Period','Slash','Backquote','KeyM','KeyG','KeyT','KeyH','KeyJ','KeyN','KeyL'][n-10],run:()=>setTool(k)})),
     {id:'wave',label:'Send next wave',key:'Space',run:callWave},{id:'imp',label:'Hire imp',key:'KeyI',run:buyImp},{id:'cast',label:'Heart spell',key:'KeyQ',run:cast}],
   telemetry:{metrics:{gold:{label:'Gold',get:()=>S.gold},wave:{label:'Wave',get:()=>S.wave},route:{label:'Route',get:()=>D.route?D.route.length:0}},splits:[],
     cards:()=>[['Heroes stopped',S.kills],['Heart fell',S.falls],['Tiles dug',S.dug],['Best wave ever',S.bestEver],['Realm',S.realm],['Deepest realm',S.maxRealm],['Runs',S.runs],['Rekindled',S.kindled]]},
   init,update,offline,render,ui,
-  dev:{paying,impLeft,refill,noDigs,offline,asking,pend,waiting,askNow,askCard,goal,stop:()=>STOP,panel:()=>DR,setTall:v=>{tall=v},tileAt,px,shown,newbie,firstHeld,tileTip,LESSONS:HINTS,word,howto,toolTip,N,W,H,GATE,HEART,near,hit,build,remove,buyImp,descend,emberGain,needWave,cost,can,impCost,own,derive,isWalk,blocks,exposed,jammed,rearm,callWave,safeDig,press,setTool,fresh,learn,forget,offers,retreat,rekindle,sparkGain,takeRelic,relicOffer,mods,nextCost,up,unlocked,autoTrap,autoRoom,level,upCost,canLevel,cheapest,roomCap,countKind,cast,powCost,canStack,answer,EVENTS,roomMult,startTrial,endTrial,choosePath,findPath,takeLegacy,legHere,bd,bondOf,bondsNow,legWave,lg,legT,kindleAt,rollEdicts,autoAid,carve,sparksLeft,isChamp,asleep,special,rollEvent,newNem,rushOf,DEEDS,CARVINGS,unearth,breakSite,shapes,startCourt,knock,say,canWord,toRiv,rivalDead,lift,openShaft,brickShaft,pets:()=>pets,postCap,postScore,granted,savePlan,planStep,planOn,dist:g=>dist(g),SITES,D:()=>D,near8,enter,imps:()=>imps},
+  dev:{paying,impLeft,refill,noDigs,offline,asking,pend,waiting,askNow,askCard,goal,stop:()=>STOP,panel:()=>DR,setTall:v=>{tall=v},tileAt,px,point:i=>{hover=i},chalk,marked,digsFree,preview,sides,grow,breakIn,breachPath,openStrip,inside,holds,shown,newbie,firstHeld,tileTip,LESSONS:HINTS,word,howto,toolTip,N,W,H,GATE,HEART,near,hit,build,remove,buyImp,descend,emberGain,needWave,cost,can,impCost,own,derive,isWalk,blocks,exposed,jammed,rearm,callWave,safeDig,press,setTool,fresh,learn,forget,offers,retreat,rekindle,sparkGain,takeRelic,relicOffer,mods,nextCost,up,unlocked,autoTrap,autoRoom,level,upCost,canLevel,cheapest,roomCap,countKind,cast,powCost,canStack,answer,EVENTS,roomMult,startTrial,endTrial,choosePath,findPath,takeLegacy,legHere,bd,bondOf,bondsNow,legWave,lg,legT,kindleAt,rollEdicts,autoAid,carve,sparksLeft,isChamp,asleep,special,rollEvent,newNem,rushOf,DEEDS,CARVINGS,unearth,breakSite,shapes,startCourt,knock,say,canWord,toRiv,rivalDead,lift,openShaft,brickShaft,pets:()=>pets,postCap,postScore,granted,savePlan,planStep,planOn,dist:g=>dist(g),SITES,D:()=>D,near8,enter,imps:()=>imps},
 };
 })();
 </script>
@@ -2009,9 +2104,19 @@ function fpsMeter(){let m=$('fwFps');if(!P.showFps){if(m)m.remove();return}if(!m
 function catchUp(){if(!GAME.offlineCapSec)return;const real=(Date.now()-_lastSeen)/1000,away=Math.min(GAME.offlineCapSec,real);_lastSeen=Date.now();
   if(away<10||tele.played<3)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(real>=72000&&GAME.recap&&!welcome){welcome={sec:real,msg};if(msg)note(msg)}else if(msg)toast(msg,6000)}
 
+/* ---------- back to the page with all games ----------
+   Only on the public site; HOME is '' anywhere else and nothing shows. The browser's own back is never touched. "All games" saves, then goes back in the tab's history to the front page the game was opened from, so that page stands as it was left; a game opened from a link just opens the front page */
+const HOME=/\.github\.io$/.test(location.hostname)?location.origin+'/':'',isHome=u=>!!HOME&&String(u||'').split(/[?#]/)[0].replace(/index\.html$/,'')===HOME;
+function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.currentEntry?n.currentEntry.index:0,at=i>0?safe(()=>n.entries().slice(0,i).reverse().find(e=>isHome(e.url)),null):null;
+  let left=false,t=0;const go=()=>{clearTimeout(t);if(!left)location.href=HOME};
+  if(!at&&(n||!isHome(document.referrer)||history.length<2))return go();
+  addEventListener('pagehide',()=>{left=true;clearTimeout(t)},{once:true});t=setTimeout(go,1500);
+  try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
+function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const tabs=ui.el('div',b,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
   const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
@@ -2090,6 +2195,7 @@ function boot(){
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
+    homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -2100,6 +2206,7 @@ function boot(){
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
 addEventListener('storage',e=>{if(e.key===K(slotKey(slot)+':owner')&&e.newValue&&e.newValue!==TAB)lostOwner()});
 addEventListener('beforeunload',saveNow);
+addEventListener('pagehide',()=>{if(booted)saveNow()}); // iPhones send no beforeunload
 document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){_lastSeen=Date.now();saveNow()}else{prev=performance.now()}});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
