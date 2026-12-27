@@ -7,7 +7,7 @@
 <meta name="description" content="Browser games by KiloTick Interactive. Free to play, no account.">
 <style>
 /* KiloTick Dark, and the colour modes of the games (framework/game-template.html) */
-:root{--bg:#0a0f1c;--panel:#0f1626;--card:#111827;--hover:#162035;--border:#1e293b;--border-strong:#334155;--fg:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--on-accent:#0b0f19;--good:#22c55e;color-scheme:dark}
+:root{--bg:#0a0f1c;--panel:#0f1626;--card:#111827;--hover:#162035;--border:#1e293b;--border-strong:#334155;--fg:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--on-accent:#0b0f19;--good:#22c55e;--warn:#f59e0b;color-scheme:dark}
 [data-cb="protan"],[data-cb="deutan"]{--good:#3392d8}
 [data-cb="tritan"]{--good:#009e73}
 [data-cb="mono"]{filter:grayscale(1)}
@@ -29,6 +29,9 @@ article{position:relative;display:flex;flex-direction:column;background:var(--ca
 article:hover{border-color:var(--border-strong);background:var(--hover)}
 .pic{position:relative;aspect-ratio:16/9;background:var(--panel)}
 .pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.best{position:absolute;max-width:calc(100% - 20px);left:10px;top:10px;z-index:1;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);font-size:.88rem;font-weight:600}
+.best svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.best.hard{border:2px solid var(--warn)}
 .txt{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:14px 16px 16px}
 h2{margin:0;font-size:1.15rem;line-height:1.3}
 p{margin:0;color:var(--muted);font-size:.95rem;grid-column:1}
@@ -82,36 +85,40 @@ dialog .yes:disabled{opacity:.45;cursor:default}
    tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, and Early look for a game that isn't finished. Check them when a game changes.
    dir = its folder on the site, id = the id in its GAME (its saves are stored under that name) */
 const GAMES=[
- {dir:'Apex-Evo',tags:'Action,Many taps,Auto later',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
- {dir:'Bastion-Breach',tags:'Defense,Some taps,Auto later',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
- {dir:'Dungeon-Lair',tags:'Defense,Some taps,Auto later',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
- {dir:'Seven-Branched-Blade',tags:'Idle,Few taps,Plays itself',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
- {dir:'Path-Carver',tags:'Defense,Some taps,Auto later',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
+ {dir:'Apex-Evo',best:'keys',rough:1,tags:'Action,Many taps,Auto later',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
+ {dir:'Bastion-Breach',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
+ {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
+ {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
   // it has no How to play, so it leaves no mark when Play is pressed
   on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
- {dir:'Chimera-Spire',tags:'Idle,Few taps,Auto later',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
- {dir:'Einherjars-Seal',tags:'Action,Many taps,Auto later',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
- {dir:'Aether-Sovereign',tags:'Action,Many taps',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
- {dir:'Deception-Grid',tags:'Defense,Many taps',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
- {dir:'Altered-Spirit',tags:'Action,Many taps,Auto later',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
- {dir:'Cube-Rift',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
+ {dir:'Chimera-Spire',best:'any',tags:'Idle,Few taps,Auto later',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Einherjars-Seal',best:'any',tags:'Action,Many taps,Auto later',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
+ {dir:'Aether-Sovereign',best:'keys',rough:1,tags:'Action,Many taps',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
+ {dir:'Deception-Grid',best:'keys',tags:'Defense,Many taps',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Altered-Spirit',best:'keys',tags:'Action,Many taps,Auto later',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+ {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
- {dir:'Seven-Runes',tags:'RPG,Many taps,Early look',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
+ {dir:'Seven-Runes',best:'any',tags:'RPG,Many taps,Early look',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
 ];
+/* best = what a game plays best on, shown on its picture: any (phone or computer), keys, mouse, pad (only for a game that really reads a controller).
+   rough:1 = hard to play on a phone; on a touch screen the badge then says so. Check both again whenever a game's controls or phone layout change. */
+const ICON={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',keys:'<rect x="1.5" y="6" width="21" height="12" rx="2"/><path d="M5 10h.01M8.5 10h.01M12 10h.01M15.5 10h.01M19 10h.01M7 14h10"/>',mouse:'<rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/><path d="M12 6.5v3.5"/>',pad:'<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a2.6 2.6 0 0 1-4.6 1L15 15H9l-1.7 2a2.6 2.6 0 0 1-4.6-1l-.6-3A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>'};
+const BEST={any:['phone','Phone or computer'],keys:['keys','Best with a keyboard'],mouse:['mouse','Best with a mouse'],pad:['pad','Best with a controller']};
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read here; only Load saves writes them
 const started=g=>g.on?g.on():!!get(g.id+':howto')&&[1,2,3,4,5,6].some(n=>get(g.id+':slot'+n));
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),moveB=document.getElementById('move'),cbS=document.getElementById('cb');
+const finger=matchMedia('(hover:none) and (pointer:coarse)'),calm=matchMedia('(prefers-reduced-motion: reduce)'),moveB=document.getElementById('move'),cbS=document.getElementById('cb');
 let stopped=get('library:stop'),seen=new Set();if(stopped===null)stopped=calm.matches?'1':'0';
 
 for(const g of GAMES){
   const a=el('article'),pic=el('div','pic'),img=el('img'),txt=el('div','txt'),go=g.go=el('a','go');
   img.loading='lazy';img.decoding='async';img.alt='';img.src='pictures/'+g.dir+'.jpg';pic.append(img);
   go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));
-  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);a.append(pic,txt);pic.g=g;g.pic=pic;
+  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);const best=el('div','best'),[icon,word]=BEST[g.best],hard=g.rough&&finger.matches;best.classList.toggle('hard',!!hard);best.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[icon]+'</svg>';best.append(el('span','',word+(hard?'. Hard on a phone':'')));pic.append(best);a.append(pic,txt);pic.g=g;g.pic=pic;
   document.getElementById('games').append(a);
 }
 // a moving picture is only fetched when its card is in view, and only plays there
