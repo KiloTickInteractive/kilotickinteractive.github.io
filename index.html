@@ -82,25 +82,25 @@ dialog .yes:disabled{opacity:.45;cursor:default}
 <noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
 <script>
 /* Add a game: one line here, plus pictures/<folder>.mp4 and pictures/<folder>.jpg.
-   tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, and Early look for a game that isn't finished. Check them when a game changes.
+   tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, Early look for a game that isn't finished, and Controller when it reads one. Check them when a game changes.
    dir = its folder on the site, id = the id in its GAME (its saves are stored under that name) */
 const GAMES=[
- {dir:'Apex-Evo',best:'keys',rough:1,tags:'Action,Many taps,Auto later',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
- {dir:'Bastion-Breach',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
- {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
+ {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
+ {dir:'Bastion-Breach',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
  {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
- {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
+ {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
   // it has no How to play, so it leaves no mark when Play is pressed
   on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
- {dir:'Chimera-Spire',best:'any',tags:'Idle,Few taps,Auto later',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
- {dir:'Einherjars-Seal',best:'any',tags:'Action,Many taps,Auto later',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
- {dir:'Aether-Sovereign',best:'keys',rough:1,tags:'Action,Many taps',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
- {dir:'Deception-Grid',best:'keys',tags:'Defense,Many taps',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
- {dir:'Altered-Spirit',best:'keys',tags:'Action,Many taps,Auto later',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+ {dir:'Chimera-Spire',best:'any',tags:'Idle,Few taps,Auto later,Controller',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Einherjars-Seal',best:'any',tags:'Action,Many taps,Auto later,Controller',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
+ {dir:'Aether-Sovereign',best:'keys',rough:1,tags:'Action,Many taps,Controller',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
+ {dir:'Deception-Grid',best:'keys',tags:'Defense,Many taps,Controller',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Altered-Spirit',best:'keys',tags:'Action,Many taps,Auto later,Controller',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
  {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
- {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
+ {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
 ];
 /* best = what a game plays best on, shown on its picture: any (phone or computer), keys, mouse, pad (only for a game that really reads a controller), all (any of them, a controller too).
    rough:1 = hard to play on a phone; on a touch screen the badge then says so. Check both again whenever a game's controls or phone layout change. */
@@ -226,7 +226,7 @@ document.getElementById('in').onclick=()=>{const i=el('input');i.type='file';i.a
 
 /* Start muted: games built with the framework's hush part read library:mute when they open. They keep their own sound settings, and sound can be turned on inside a game. Cube Rift has no sound.
    Set MUTE to false to hide the switch until the public games have that part. */
-const MUTE=false,quiet=document.getElementById('mute');quiet.parentNode.hidden=!MUTE;quiet.checked=get('library:mute')==='1';
+const MUTE=true,quiet=document.getElementById('mute');quiet.parentNode.hidden=!MUTE;quiet.checked=get('library:mute')==='1';
 quiet.onchange=()=>{if(quiet.checked)put('library:mute','1');else try{localStorage.removeItem('library:mute')}catch(e){}say(quiet.checked?'Every game now starts muted. You can still turn sound on inside a game.':'Games start with their own sound settings again.')};
 let later;addEventListener('pageshow',show);addEventListener('storage',()=>{clearTimeout(later);later=setTimeout(show,300)});show();
 </script>
