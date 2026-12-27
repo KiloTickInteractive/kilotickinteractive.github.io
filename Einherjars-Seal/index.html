@@ -72,7 +72,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson{position:fixed;left:50%;top:calc(var(--gap) + 48px);transform:translateX(-50%);z-index:45;width:min(520px,94vw);max-height:60dvh;overflow:auto;padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);box-shadow:0 10px 34px #000a;line-height:1.4}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
-#splashMore{display:flex;gap:8px}
+#splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
 .fwMk{position:relative}.fwMk[data-mark]::before{content:"◆";position:absolute;z-index:2;top:2px;left:4px;font-size:12px;line-height:1;color:var(--accent);text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);pointer-events:none}
@@ -226,7 +227,8 @@ const N={
   combo:{exp:1.4,mult:.02,bankMin:8,bank:.02},       // damage x (1 + mult * combo^exp)
   oath:{perHit:1.6,per:.04,maxHit:7,dmg:5,lift:560}, // Oathfall = everyone at once
   hp:100,healOnClear:.2,
-  wave:{late:[14,1.075],size:4,per:.25,max:9,hpGrow:1.26,dmgGrow:1.17,valGrow:1.16,bossEvery:5,gap:.6,rage:25,rageAdd:.04,back:3},
+  wave:{size:4,per:.25,max:9,valGrow:1.16, // growth of the dead per wave, from that wave on. Flatter after 20, where training fades
+    hpGrow:[[1,1.26],[20,1.15],[30,1.24],[50,1.19]],dmgGrow:[[1,1.17],[14,1.258],[20,1.125],[30,1.205],[50,1.18]],bossEvery:5,gap:.6,rage:25,rageAdd:.04,back:3},
   foe:{ // need = different warriors for a launch, guard = damage taken while standing
     draugr:{name:'Draugr',hp:80,dmg:9,val:3,grav:1,need:2,guard:1,cd:1.5,wind:.9,s:1,from:1},
     wisp:{name:'Grave Wisp',hp:55,dmg:6,val:3,grav:.8,need:2,guard:1,cd:.8,wind:.7,s:.8,from:2},
@@ -239,6 +241,13 @@ const N={
     chained:{name:'Chained Dead',hp:140,dmg:11,val:9,grav:1.1,need:2,guard:.8,cd:1.5,wind:.9,s:1.1,from:26,tip:'cannot rise far: bring quick hands'},
     mirror:{name:'Mirror Dead',hp:150,dmg:11,val:11,grav:1,need:2,guard:1,cd:1.4,wind:.9,s:1.05,from:31,tip:'whoever launched him deals a third'},
     drinker:{name:'Breath Drinker',hp:150,dmg:10,val:11,grav:.95,need:2,guard:1,cd:1.3,wind:.8,s:1,from:36,tip:'every blow but a Perfect one drains your oath gauge'},
+    oarsman:{name:'Drowned Oarsman',hp:125,dmg:11,val:8,grav:1,need:2,guard:1,cd:1.6,wind:1,s:1.05,from:13,tip:'light for the first 6 hits, then heavy as a wet sail'},
+    stalker:{name:'Pine Stalker',hp:150,dmg:10,val:9,grav:1.05,need:2,guard:1,cd:1.2,wind:.8,s:1,from:23,tip:'each Perfect hit in a row on him deals 15% more, any other hit starts that again'},
+    wight:{name:'Mere Wight',hp:135,dmg:10,val:10,grav:.95,need:2,guard:1,cd:1.4,wind:.9,s:1,from:32,tip:'heals a fifth of his health when he drops: keep him off the water'},
+    rime:{name:'Rimebound',hp:150,dmg:12,val:11,grav:1.1,need:2,guard:.5,cd:1.7,wind:1,s:1.15,from:41,tip:'the first 5 blows crack his ice and deal a third, then he takes 60% more'},
+    hound:{name:'Pass Hound',hp:105,dmg:9,val:10,grav:1.35,need:1,guard:1,cd:.9,wind:.6,s:.85,from:43,tip:'one warrior alone can launch him, but he falls fast'},
+    breaker:{name:'Oathbreaker',hp:150,dmg:12,val:12,grav:1.05,need:2,guard:.8,cd:1.5,wind:.9,s:1.15,from:51,tip:'Oathfall deals him triple, any other blow a quarter less'},
+    champion:{name:'Fallen Champion',hp:150,dmg:12,val:12,grav:1,need:2,guard:.8,cd:1.3,wind:.8,s:1.05,from:53,tip:'he fought like you once: only a Perfect hit lifts him fully'},
     gilded:{name:'Gilded Dead',hp:110,dmg:10,val:3,grav:.95,need:2,guard:1,cd:1.2,wind:.8,s:1.1,from:98,tip:'fell him in the air and see where he came from'},
     jarl:{name:'Dead Jarl',hp:600,dmg:15,val:30,grav:1.15,need:3,guard:.6,cd:1.6,wind:1,s:1.6,from:99},
     first:{name:'The First',hp:2600,dmg:20,val:200,grav:1.1,need:2,guard:.6,cd:1.5,wind:1,s:1.7,from:99},
@@ -256,9 +265,10 @@ const N={
   bond:{base:2,grow:1.45,dmg:.2,evo:3},              // Renown cost, damage per rank, rank where the trait grows
   twi:{wave:40,per:4,mark:2,dmg:.3,val:.3,hp:.15,ren:.2}, // Fate = 1 + (best-wave)/per, +mark for a new Mark; the rest is the bonus per Fate ever earned
   vowPay:1.5, vowOver:6,                             // clear a vow's goal by this many waves: Renown x vowPay
-  up:{war:{base:8,grow:1.17,mult:1.1},vig:{base:10,grow:1.17,mult:1.1}},
+  up:{war:{base:8,grow:1.17},vig:{base:10,grow:1.17},mult:1.1,full:25,soft:10,exp:.9}, // each step x mult up to step full, then less and less
+  wake:{from:20,per:.07},                            // each Jarl from this wave on, first time in a run: every stone at work adds this much damage
   turn:{from:15,crown:1.5,bare:1.2}, close:{from:12,min:15,reap:5,sunder:3.2,mend:[.012,.6],rally:[12,1.7,.6]}, fork:{wait:15,key:1.2}, spear:{from:9,every:[5,8],warn:1.3,hit:.75}, // the next in line throws: a Perfect hit while he aims turns it aside
-  duo:{cd:8,from:5,tries:9}, door:{near:6,more:3,best:16}, deep:{start:14,size:4,step:1.9,base:4,lose:[3,.45],drop:.3,last:15}, // crown: numbers in the first socket are this much stronger
+  duo:{cd:8,from:5,tries:9,grow:20,per:.06,first:4}, door:{near:6,more:3,best:16}, deep:{start:14,size:4,step:1.9,base:4,lose:[3,.45],drop:.3,last:15}, // crown: numbers in the first socket are this much stronger
   sockets:2, offers:[2,6,11,17,24,32,41,51], choices:3,
   auto:{macro:10,buy:14,oath:20}, macroMax:12,        // best wave ever cleared that unlocks each automation
   offline:{foes:.04,macroMul:3},                     // foes' worth of valor per second away
@@ -278,7 +288,21 @@ const WAR={
   thora:{name:'Thora',arm:'Torch',dmg:6,wind:.2,rec:1,lift:.9,col:'--bad',cost:0,deed:'clean',evo:'Her fire jumps to the next foe',trait:'Sets the foe alight, up to 5 times. Fire grows with the combo'},
   skarde:{name:'Skarde',arm:'Shield',dmg:7,wind:.16,rec:1.1,lift:.95,col:'--info',cost:0,deed:'bare',evo:'His Perfect hits heal you 2%',trait:'You take 35% less damage while he fights'},
   nameless:{name:'The Nameless',arm:'Fists',dmg:9,wind:.14,rec:.8,lift:1,col:'--fg',cost:0,deed:'first',secret:1,evo:'The echo is as strong as the blow it repeats',ask:'He asks one thing: to stand beside you when the last Titan falls.',trait:'Repeats the blow of whoever struck before, at two thirds of its strength'},
-  vigdis:{name:'Vigdis',arm:'Ravens',dmg:7,wind:.24,rec:1.15,lift:.8,col:'--muted',cost:0,deed:'hand',evo:'The raven strikes twice',trait:'Her raven strikes again half a second later'}};
+  vigdis:{name:'Vigdis',arm:'Ravens',dmg:7,wind:.24,rec:1.15,lift:.8,col:'--muted',cost:0,deed:'hand',evo:'The raven strikes twice',trait:'Her raven strikes again half a second later'},
+  /* one joins in each place past the Hall: fell the Jarl in the middle of it (PLACE, meet) */
+  asta:{name:'Asta',arm:'Net',dmg:8,wind:.26,rec:1.1,lift:1,col:'--info',cost:0,deed:'asta',secret:1,evo:'Every hit of hers holds the foe',trait:'Every second hit of hers holds the foe in the air for a moment',tale:'She drowned hauling others into her boat, and has come for the rest of the crew'},
+  rorik:{name:'Rorik',arm:'Claws',dmg:9,wind:.14,rec:.95,lift:.9,col:'--bad',cost:0,deed:'rorik',secret:1,evo:'65% more for each, not 35%',trait:'Deals 35% more for each other warrior who struck since his last blow',tale:'He ran with wolves until the winter they did not wake'},
+  yrsa:{name:'Yrsa',arm:'Lantern',dmg:6,wind:.2,rec:1.1,lift:1,col:'--warn',cost:0,deed:'yrsa',secret:1,evo:'The light lasts 7 seconds',trait:'Her Perfect hits widen the glowing band for 3 seconds',tale:'She lit the ferry home for forty years, and nobody lit it for her'},
+  halla:{name:'Halla',arm:'Chisel',dmg:7,wind:.18,rec:1,lift:.95,col:'--fg',cost:0,deed:'halla',secret:1,evo:'Up to 20 cracks',trait:'Each hit leaves a crack. Every crack adds 5% to all damage on that foe, up to 10',tale:'She cut the names of the dead into stone. Her own is still missing'},
+  sigrun:{name:'Sigrun',arm:'Banner',dmg:9,wind:.24,rec:1.2,lift:1.1,col:'--special',cost:0,deed:'sigrun',secret:1,evo:'Duets teach your four twice as fast',trait:'Duets come again in half the time while she fights',tale:'She carried the banner of a king who ran'}};
+/* ===== PLACES: a new one every ten waves of a run, with its own dead and one warrior who joins there. A later map can use the same table ===== */
+const PLACE=[
+  {k:'hall',name:'The Hall',line:'Where the fallen wake',foes:['wisp','shield','brute','moth']},
+  {k:'shore',name:'The Bell Shore',line:'A drowned village rings its bells at low tide',foes:['iron','ringer','oarsman'],who:'asta'},
+  {k:'pines',name:'The Black Pines',line:'There is no wind, and still the trees move',foes:['thorn','chained','stalker'],who:'rorik'},
+  {k:'mere',name:'The Still Mere',line:'The water shows who stands behind you',foes:['mirror','drinker','wight'],who:'yrsa'},
+  {k:'pass',name:'The White Pass',line:'The last fires lie far below',foes:['rime','hound'],who:'halla'},
+  {k:'rim',name:"The World's Rim",line:'There is no ground beyond this',foes:['breaker','champion'],who:'sigrun'}];
 /* ===== DEEDS: kept for good, whatever resets ===== */
 const DEED={
   combo:{name:'Eighty Strokes',goal:'Reach a combo of 80',gift:'Eirik and his drum join you'},
@@ -290,6 +314,7 @@ const DEED={
   word:{name:'Word Keeper',goal:'Keep 3 different vows',gift:'When the line breaks you fall back 1 wave, not 3'},
   first:{secret:1,name:'The First',goal:'Fell the one who sits at the bottom',gift:'He gives up his name and joins you'},
   thrones:{name:'Three Thrones',goal:'Hold 3 Marks',gift:'Every run starts with the oath gauge full'}};
+PLACE.forEach((p,i)=>{if(p.who)DEED[p.who]={secret:1,name:p.name,goal:`Fell the Jarl of wave ${i*10+5}`,gift:`${WAR[p.who].name} joins you`}});
 const JARL={grasp:{name:'Grasping Jarl',tip:'he holds a warrior. A Perfect hit frees them'},howl:{name:'Howling Jarl',tip:'his howl moves the glowing band'},wall:{name:'Walled Jarl',tip:'8 Perfect hits in one juggle break his wall'}};
 /* ===== LAWSTONES: each bends one rule for both sides. at = best wave ever cleared to enter the pool ===== */
 const ST={
@@ -377,19 +402,25 @@ const DUO={
   spark:{a:['ivar','thora'],name:'Quick Fire',hint:'Small knives, small sparks, large trouble.',you:'The oath gauge gains 18'},
   ruin:{a:['gudrun','ketil'],name:'Reel and Ruin',hint:'She brings them down to him.',you:'The second blow deals four times the damage'},
   call:{a:['sunniva','bersi'],name:'Call of the Axe',hint:'He only gets up when the horn sounds twice.',you:'The next two hits deal triple'},
-  step:{a:['eirik','hakon'],name:'March Step',hint:'A sword drill has a drum in it.',you:'The combo gains 4 and all rests are half a second shorter'}};
+  step:{a:['eirik','hakon'],name:'March Step',hint:'A sword drill has a drum in it.',you:'The combo gains 4 and all rests are half a second shorter'},
+  haul:{a:['asta','ylva'],name:'Line and Arrow',hint:'What the net holds still, the arrow finds.',you:'The foe hangs still for a second and the blow deals double'},
+  pack:{a:['rorik','bersi'],name:'Wolf and Bear',hint:'Two who never needed a blade to be feared.',you:'The second blow deals three and a half times the damage'},
+  ferry:{a:['yrsa','runa'],name:'Light on the Point',hint:'A spear is only as good as the light it is thrown in.',you:'The band is 40% wider for 9 seconds and the oath gauge gains 8'},
+  names:{a:['halla','hakon'],name:'Cut in Stone',hint:'She draws the line, he follows it.',you:'The foe takes 4 cracks at once'},
+  raise:{a:['sigrun','hakon'],name:'Under One Banner',hint:'She lifts the cloth, and he remembers why he came.',you:'Everyone is rested and the combo gains 3'}};
 /* ===== THE HIGH TABLE: a warrior who sits down fights no more this age. The gift goes to everyone who does ===== */
 const SEAT={cost:[4,14,40,40],
   hakon:{gift:'Everyone rests 7% less',m:{rec:.93}},runa:{gift:'Half of every guard is pierced',m:{pierce:.5}},ylva:{gift:'The glowing band is 15% wider',m:{pwx:1.15}},
   bersi:{gift:'The weight of a foe adds a third of itself to all damage',m:{bulk:.33}},ivar:{gift:'Hits add 30% more combo',m:{inc:1.3}},sunniva:{gift:'The first blow after a launch deals four times the damage',m:{open:3}},
   gudrun:{gift:'Foes grow heavy 12% slower',m:{wt:.88}},ketil:{gift:'A launch tears 5% health off a foe',m:{lhit:.05}},eirik:{gift:'The oath gauge fills 25% faster',m:{gauge:1.25}},
-  thora:{gift:'Foes under a third of their health take 40% more damage',m:{last:1.4}},skarde:{gift:'You take 20% less damage',m:{take:.8}},nameless:{gift:'You deal 25% more damage',m:{dmg:1.25}},vigdis:{gift:'Foes give 25% more valor',m:{val:1.25}}};
+  thora:{gift:'Foes under a third of their health take 40% more damage',m:{last:1.4}},skarde:{gift:'You take 20% less damage',m:{take:.8}},nameless:{gift:'You deal 25% more damage',m:{dmg:1.25}},vigdis:{gift:'Foes give 25% more valor',m:{val:1.25}},
+  asta:{gift:'Foes fall 8% slower',m:{grav:.92}},rorik:{gift:'Perfect hits deal 15% more',m:{perf:1.15}},yrsa:{gift:'Foes swing 15% later',m:{cd:1.15}},halla:{gift:'Foes arrive with 8% less health',m:{hp:.92}},sigrun:{gift:'You take 15% less damage',m:{take:.85}}};
 /* ===== ERRANDS: for warriors on the bench. They go again and again until called back. Their time moves only while a wave runs (N.away.wave seconds of it at most), or while away when the fights go on by themselves ===== */
 const ERR={
-  forage:{name:'Forage',min:()=>5,desc:'Valor, as much as an hour away would bring',fav:['ivar','hakon','gudrun']},
-  carve:{name:'Copy old runes',min:()=>15*(1+S.gifts),desc:'One more Lawstone offer in this run. Each takes longer than the last',fav:['runa','thora','ketil']},
-  drill:{name:'Drill the others',min:()=>15*(1+(S.bond[weakest()]||0)),desc:'A bond rank for the least bonded of your four. Each takes longer than the last',fav:['skarde','bersi','eirik']},
-  hunt:{name:'Hunt for a barrow',min:()=>60,desc:'Renown: 1, and one more for every 20 you have earned this age',fav:['ylva','vigdis','sunniva']}};
+  forage:{name:'Forage',min:()=>5,desc:'Valor, as much as an hour away would bring',fav:['ivar','hakon','gudrun','asta']},
+  carve:{name:'Copy old runes',min:()=>15*(1+S.gifts),desc:'One more Lawstone offer in this run. Each takes longer than the last',fav:['runa','thora','ketil','halla']},
+  drill:{name:'Drill the others',min:()=>15*(1+(S.bond[weakest()]||0)),desc:'A bond rank for the least bonded of your four. Each takes longer than the last',fav:['skarde','bersi','eirik','sigrun']},
+  hunt:{name:'Hunt for a barrow',min:()=>60,desc:'Renown: 1, and one more for every 20 you have earned this age',fav:['ylva','vigdis','sunniva','rorik','yrsa']}};
 /* ===== THE DOOR BEHIND THE ALTAR (secret). Verses for a stone facing up, and turned ===== */
 const DOORV={
   feather:['what drifts down and takes its time','what should drift, but falls like a rock'],
@@ -463,6 +494,8 @@ const TIPS={
   rest:['Time to think','Waves follow one another. The pause button'+(TOUCH?'':', or P,')+' stops the fight and every clock, and so does an open panel while you fight by hand. After a Jarl the fight waits for your choices. In the Macro tab you can make it wait before every wave.'],
   band:['The glowing band','A Perfect hit lands in the band while the foe falls: more damage and a full lift. Arms differ: a sword lands at once, an axe takes almost half a second, so press it earlier. A number under a warrior lights up when a press would land in the band.'],
   train:['Valor buys training','Every foe you fell pays valor. Spend it under the warrior buttons: each step makes that warrior hit 10% harder, and the shield wall gives you more health. Training lasts for this run.'],
+  fade:['Training slows down',`From step ${N.up.full} each step of training adds less than the one before. Two other things grow now. Each Jarl you fell from wave ${N.wake.from} on wakes the Lawstones at work: more damage for each of them until the run ends. And from wave ${N.duo.grow} duets teach: each time one plays, its two warriors learn from it, and they keep that until the age ends.`],
+  join:['Someone new','A warrior you met on the road fights beside you from now on. They can take the place of one of your four at once: the training stays with the place, not with the warrior. If you say not now, you find them in the Hall at the next dawn.'],
   loose:['Loose hits','A hit far from the band is loose. It barely lifts, and the foe strikes back. Waiting is better than hammering the '+(TOUCH?'buttons':'keys')+'.'],
   weight:['Weight','Each hit makes a foe heavier, so he falls faster. No juggle lasts for ever. A new foe starts light.'],
   bank:['Chains','Damage grows with the combo. A chain ends when a foe touches the floor or the wave is cleared, and a long one pays valor.'],
@@ -497,6 +530,8 @@ const HINT={ // one short sentence each; the whole text stays in Field notes
   rest:()=>TOUCH?'❚❚ stops the fight. So does an open panel':'P stops the fight. So does an open panel',
   band:'Strike while he falls through the glowing band',
   train:'Spend valor under the warrior buttons',
+  fade:'Training slows down now. Duets and Lawstones grow instead',
+  join:'The training stays with the place, whoever stands there',
   loose:'A hit far from the band is loose, and he strikes back',
   weight:'Every hit makes him heavier. No juggle lasts for ever',
   bank:'A long chain hits harder and pays valor',
@@ -545,9 +580,9 @@ const SHAPE={
   stone:{name:'A Single Stone',rule:'The altar holds one stone, in the crown, and the crown makes it far stronger than ever, for you and against you'}};
 /* ===== BATTLE LINES: from the second age on, each dawn offers three. The one you take decides who is worth bringing ===== */
 const LINE={
-  heavy:{name:'The Thunder Line',fav:['bersi','ketil','gudrun'],bad:['ivar','ylva','hakon','skarde'],rule:'Heavy arms rest 25% less, deal +35% and add half the weight. Quick arms deal 35% less',dmg:1.35,rec:.75,wt:.5,low:.65},
-  swift:{name:'The Swift Line',fav:['hakon','ivar','skarde','runa','thora','eirik'],bad:['bersi','ketil','gudrun','ylva'],rule:'Quick arms rest 12% less, and deal +80% when a different warrior struck before them. Slow arms rest 30% longer',rec:.88,turn:1.8,slow:1.3},
-  far:{name:'The Far Line',fav:['ylva','vigdis','sunniva','gudrun','runa'],bad:['hakon','ivar','bersi','skarde'],rule:'For those who strike from afar the band is 50% wider and they deal +90%. Short arms deal 30% less',dmg:1.9,pw:1.5,low:.7},
+  heavy:{name:'The Thunder Line',fav:['bersi','ketil','gudrun','sigrun'],bad:['ivar','ylva','hakon','skarde','rorik'],rule:'Heavy arms rest 25% less, deal +35% and add half the weight. Quick arms deal 35% less',dmg:1.35,rec:.75,wt:.5,low:.65},
+  swift:{name:'The Swift Line',fav:['hakon','ivar','skarde','runa','thora','eirik','rorik','halla'],bad:['bersi','ketil','gudrun','ylva','asta'],rule:'Quick arms rest 12% less, and deal +80% when a different warrior struck before them. Slow arms rest 30% longer',rec:.88,turn:1.8,slow:1.3},
+  far:{name:'The Far Line',fav:['ylva','vigdis','sunniva','gudrun','runa','asta'],bad:['hakon','ivar','bersi','skarde','halla'],rule:'For those who strike from afar the band is 50% wider and they deal +90%. Short arms deal 30% less',dmg:1.9,pw:1.5,low:.7},
   choir:{name:'The Choir',fav:['sunniva','eirik','thora'],bad:['bersi','ketil','ylva'],rule:'Horn, drum and torch deal three times as much, and each of their calls counts once more. Axe, hammer and bow deal 30% less',dmg:3,call:1,low:.7},
   strangers:{name:'The Line of Strangers',rule:'Warriors who stayed home last run deal +45%. Those who fought in it deal 25% less',dmg:1.45,low:.75}};
 /* ===== HEIRLOOMS: one for each saga that ends ===== */
@@ -603,7 +638,7 @@ const G=430,FX=545,MID=38; // floor line, foe x, foe centre above its feet
 /* one plain sentence for each word of the game, and when a player has met it */
 const past=()=>S.dawns||S.ages||S.sagas,WORDS=[
   ['Valor','Foes pay it when they fall. It buys training, and it is gone when a run ends.'],
-  ['Training','Makes a warrior hit 10% harder, or gives you more health, until the run ends.'],
+  ['Training',`Makes a warrior hit 10% harder, or gives you more health, until the run ends. After step ${N.up.full} each step adds less.`],
   ['Launch','Two different warriors who land together throw a foe into the air. Some foes need three.',null,'launches|launched'],
   ['Glowing band','The stripe in the air. A hit in it while the foe falls is Perfect.',null,'band'],
   ['Perfect','A hit in the glowing band while the foe falls. More damage and a full lift.',null,'Perfect hit|Perfect hits'],
@@ -620,7 +655,7 @@ const past=()=>S.dawns||S.ages||S.sagas,WORDS=[
   ['Crown','The first socket. A stone there is half again as strong, for you and for the foes.',()=>S.best>=N.turn.from||past()],
   ['Form','A choice for a trained warrior that lasts for this run.',()=>Object.values(S.lv).some(x=>x>=N.form[0])||past(),'forms'],
   ['Line-up','From wave 16 each five waves hold a guard that is weak to one way of juggling.',()=>S.best>=15||past(),'line-ups'],
-  ['Duet','Two warriors who do something more together. The Hall keeps a hint for each pair.',()=>Object.keys(S.duos).length||past(),'duets'],
+  ['Duet','Two warriors who do something more together. The Hall keeps a hint for each pair. From wave 20 each one they play makes both stronger.',()=>Object.keys(S.duos).length||past(),'duets'],
   ['Dawn','A start over that pays Renown. You lose the run and come back stronger.',()=>S.best>=N.dawn.wave-1||past()],
   ['Renown','Earned at dawn, spent in the Hall. The more you ever earned, the stronger you are.',()=>S.best>=N.dawn.wave-1||past()],
   ['Bond','A rank for one warrior, bought with Renown. More damage until the age ends.',()=>!!past(),'bonds'],
@@ -634,7 +669,7 @@ const past=()=>S.dawns||S.ages||S.sagas,WORDS=[
   ['Mark','Proof that a world\'s Titan fell. It brings a gift, and opens the Last Field.',()=>Object.keys(S.marks).length||S.ages||S.sagas,'marks']];
 
 const GAME={
-  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.26',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
+  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.28',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
   layout:{
     areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
@@ -643,7 +678,7 @@ const GAME={
   toastDrop:()=>innerWidth<=900&&!(DR&&DR.cur)?84:0,
   defaults:()=>({wave:1,best:0,run:0,valor:0,hp:0,gauge:0,lv:{w0:0,w1:0,w2:0,w3:0,vig:0},macro:'1234',
     squad:{w0:'hakon',w1:'runa',w2:'ylva',w3:'bersi'},altar:{a:'',b:'',c:'',d:'',e:''},own:'',offer:'',picks:0,looks:0,
-    renown:0,total:0,dawns:0,camp:false,hall:{van:0,look:0,sock:0,watch:0,steward:0},war:{},bond:{},res:{},deeds:{},handRun:true,saved:{a:'',b:'',c:''},fav:'',creed:'',creed2:'',sagas:0,stars:{},heir:{},hosts:'',asks:'',bind:{},form:{w0:'',w1:'',w2:'',w3:''},pref:{w0:'',w1:'',w2:'',w3:''},coach:0,tips:{},tip:'',lines:'',line:'',lastSquad:'',mu:null,medals:{},burden:{},turned:{},closer:'',closerPref:'',fork:'',path:'',pathEnd:0,lastPath:'',hurt:-1,hurtKey:'',double:0,straights:0,boon:{},grudge:{},duos:{},duoN:{},seats:{},err:{},deep:null,doorOpen:0,doorSeed:0,names:0,songs:{},seedling:'',tree:null,graft:'',shape:'',shapes:{},four2:'',runFalls:0,sworn:'',shade:'',song:'',litany:0,sung:0,ending:'',ends:{},kneel:0,ways:{},roadRun:'',gifts:0,awayT:{drill:0,carve:0},plan:{road:'ask',deep:'hand',rest:'wait',close:'heavy',oath:'heavy',train:'even',away:'hunt'},world:'home',next:'home',ageBest:0,ages:0,newMark:false,fate:0,fateTot:0,loom:{},threads:0,marks:{},macro2:'',sound:'on',vow:'',vows:{},riseAt:25,flow:false,step:false,wait:true,
+    renown:0,total:0,dawns:0,camp:false,hall:{van:0,look:0,sock:0,watch:0,steward:0},war:{},bond:{},res:{},deeds:{},handRun:true,saved:{a:'',b:'',c:''},fav:'',creed:'',creed2:'',sagas:0,stars:{},heir:{},hosts:'',asks:'',bind:{},form:{w0:'',w1:'',w2:'',w3:''},pref:{w0:'',w1:'',w2:'',w3:''},coach:0,tips:{},tip:'',lines:'',line:'',lastSquad:'',mu:null,medals:{},burden:{},turned:{},closer:'',closerPref:'',fork:'',path:'',pathEnd:0,lastPath:'',hurt:-1,hurtKey:'',double:0,straights:0,boon:{},grudge:{},duos:{},duoN:{},duoP:{},guest:'',wake:0,seats:{},err:{},deep:null,doorOpen:0,doorSeed:0,names:0,songs:{},seedling:'',tree:null,graft:'',shape:'',shapes:{},four2:'',runFalls:0,sworn:'',shade:'',song:'',litany:0,sung:0,ending:'',ends:{},kneel:0,ways:{},roadRun:'',gifts:0,awayT:{drill:0,carve:0},plan:{road:'ask',deep:'hand',rest:'wait',close:'heavy',oath:'heavy',train:'even',away:'hunt'},world:'home',next:'home',ageBest:0,ages:0,newMark:false,fate:0,fateTot:0,loom:{},threads:0,marks:{},macro2:'',sound:'on',vow:'',vows:{},riseAt:25,flow:false,step:false,wait:true,
     auto:{macro:true,oath:true,buy:true,steward:false},time:{run:0,last:0,age:0,lastAge:0},stat:{kills:0,launches:0,drops:0,falls:0,combo:0,oaths:0,openings:0}}),
   /* v1 had no dawns: stones came from waves, so whatever sat in the altar becomes this run's stones */
   migrations:{7:s=>s,6:s=>s,
@@ -753,14 +788,14 @@ const GAME={
       const ch=chAll().length;hide('waitB',!ch);t('waitB',ch===1?'1 choice waits: look':ch+' choices wait: look');
       const bo=boonText(),pp=PATH[S.path]&&S.path!=='straight'?`${PATH[S.path].name} until wave ${S.pathEnd} is cleared. ${PATH[S.path].toll}.`:'';hide('pathTxt',!pp&&!bo);t('pathTxt',pp+(bo?(pp?' ':'')+'Prizes this run: '+bo+'.':''));
       hide('closeTxt',!S.closer);if(S.closer)t('closeTxt',`Closing blow: ${CLOSE[S.closer].name}. ${CLOSE[S.closer].desc}. Press ${keyName('close')} from ${N.close.min} combo on.`);
-      for(let i=0;i<4;i++){const k='w'+i,o=wr(i);if(!o)continue;t('u_'+k+'N',`${i+1} ${o.name}, ${o.arm.toLowerCase()} ${S.lv[k]}`+[...S.form[k]].map(c=>' · '+FORM[c].name).join(''));t('u_'+k+'D',`${FW.fmt(atk(i))} → ${FW.fmt(atk(i)*N.up.war.mult)} damage`)}
-      t('u_vigN','Shield wall '+S.lv.vig);t('u_vigD',`${f(maxHp())} → ${f(maxHp()*N.up.vig.mult)} health`);
+      for(let i=0;i<4;i++){const k='w'+i,o=wr(i);if(!o)continue;t('u_'+k+'N',`${i+1} ${o.name}, ${o.arm.toLowerCase()} ${S.lv[k]}`+[...S.form[k]].map(c=>' · '+FORM[c].name).join(''));t('u_'+k+'D',`${FW.fmt(atk(i))} → ${FW.fmt(atk(i)*train(S.lv[k]+1)/train(S.lv[k]))} damage`)}
+      t('u_vigN','Shield wall '+S.lv.vig);t('u_vigD',`${f(maxHp())} → ${f(maxHp()*train(S.lv.vig+1)/train(S.lv.vig))} health`);
       for(const k in S.lv){t('u_'+k+'B',FW.fmt(cost(k))+' valor');off('u_'+k+'B',S.camp||S.valor<cost(k))}
       hide('skipB',S.coach>2);t('ahN',nextThing());const gl=goals(),few=S.best<3&&!S.dawns&&!S.ages&&!S.sagas;hide('ahH',few);for(let i=0;i<3;i++){hide('ah'+i,few||!gl[i]);t('ah'+i,gl[i]||'')}const cnt=comers();const hk=hostOf(S.wave),nk=hostOf(S.wave+5);const aw=ASK[askOf(S.wave)],an=ASK[askOf(S.wave+5)];t('ahL',S.camp||!aw&&!(an&&S.wave>10)?'':aw?`${aw.name}: ${aw.rule}.`+(an?` Then: ${an.name}.`:''):`From wave 16: ${an.name}. ${an.rule}.`);{const tp=S.camp||S.mu||S.deep?[]:[jarlTip(),...Object.keys(cnt).filter(x=>N.foe[x].tip&&N.foe[x].from<99).slice(0,3).map(x=>N.foe[x].name+': '+N.foe[x].tip)].filter(Boolean);hide('ahJ',!tp.length);t('ahJ',tp.map(x=>x+'.').join('\n'))}hide('ahT',S.camp);t('newsT',FW.news.slice(0,6).map(x=>x.t).join('\n'));hide('newsH',!FW.news.length);t('ahW',S.camp?'':W.road?WAY[W.road].name+': no foe may touch the floor.':'This wave: '+Object.entries(cnt).map(([k,n])=>`${n} ${N.foe[k].name}`).join(', ')+(nk&&nk!==hk?`. From wave ${Math.floor((S.wave+4)/5)*5+1}: ${N.foe[nk].name}, ${N.foe[nk].tip||'as before'}`:'')+'.');
       const early=!S.own&&!S.offer&&S.best<2;for(const k of ['altH','altTxt','resH','resTxt'])hide(k,early);
       for(let i=0;i<4;i++){const w=wantForm(i);hide('fr'+i,w<0||S.camp);for(const c in FORM)hide('fr'+i+c,FORM[c].t!==w);hide('u_w'+i,!live(i))}
       const have=slots(),set=stones(),own=owned(),nx=N.offers[Math.max(0,S.picks-freshRun()-S.gifts)];
-      t('altTxt',S.vow==='bare'?'Your vow keeps the altar bare this run.':`${set.length} of ${have} sockets filled.`+(nx?` Next stone: clear wave ${nx}.`:''));
+      t('altTxt',S.vow==='bare'?'Your vow keeps the altar bare this run.':`${set.length} of ${have} sockets filled.`+(S.wake?` Awake: each stone at work adds ${Math.round(N.wake.per*S.wake*100)}% damage in this run.`:'')+(nx?` Next stone: clear wave ${nx}.`:''));
       for(const k in ST){const on=set.includes(k);hide('s_'+k,!own.includes(k));$('s_'+k).classList.toggle('set',on);off('s_'+k+'B',!on&&set.length>=have);const fc=face(k),tn=S.best>=N.turn.from;t('s_'+k+'N',ST[k].name+(turned(k)?' (turned)':'')+(crowned(k)?' ♛':''));hide('s_'+k+'D',true);t('s_'+k+'U','▲ '+fc.you);t('s_'+k+'F','▼ '+fc.foe);hide('s_'+k+'T',!tn);hide('s_'+k+'C',!tn||!on||crowned(k));t('s_'+k+'B',on?'Remove':set.length>=have?'Full':'Socket')}
       const wy=S.best>=13,wf=Object.keys(S.ways).length;for(const k of ['wayH','wayTxt'])hide(k,!wy);t('wayTxt',`${wf} of ${Object.keys(WAY).length} found. The hall remembers only verses. Roads open only to your own hand, so rest the macro when you go looking.`);
       for(const k in WAY){const o=WAY[k],h=!!S.ways[k];hide('y_'+k,!wy);$('y_'+k).classList.toggle('set',h);t('y_'+k+'N',h?o.name:o.road?'A road':'A way');t('y_'+k+'D',h?o.how:o.verse);t('y_'+k+'G',h?'▲ '+o.gift:'')}
@@ -789,7 +824,7 @@ const GAME={
       t('sqH',S.camp?'Choose your four':'Warriors');const sm=seatMax(),sn=seated().length,ben=Object.keys(WAR).some(k=>hasWar(k)&&slotOf(k)<0);t('sqTxt',(S.camp?'':'You choose the four at dawn.')+(sm?` The High Table has ${sm} ${sm===1?'seat':'seats'} this age, ${sn} taken${sn<sm?`. The next costs ${SEAT.cost[sn]} Renown and a warrior, until the age ends`:''}.`:''));
       hide('erH',!ben);hide('erTxt',!ben);t('erTxt',`Benched warriors can go on ${errMax()===1?'one errand':'two errands at a time'}. Their time counts only while a wave runs. They go again until you call them back, and cannot fight while they are out.`);for(const k in ERR){const w=errWho(k),n=errPick(k);hide('i_'+k,!ben);$('i_'+k).classList.toggle('set',!!w);t('i_'+k+'N',ERR[k].name+(w?`: ${WAR[w].name}, ${FW.hms(S.err[w].t)}`:''));t('i_'+k+'B',w?'Call back':n?`${WAR[n].name}, ${Math.round(errTime(k,n)/60)} min`:'Nobody');off('i_'+k+'B',!w&&(!n||Object.keys(S.err).length>=errMax()))}
       for(const k in WAR){const o=WAR[k],own=hasWar(k),at=slotOf(k);hide('r_'+k,!!o.secret&&!own);$('r_'+k).classList.toggle('set',at>=0);$('r_'+k).classList.toggle('locked',!own&&(o.deed||S.renown<o.cost));t('r_'+k+'B',!own?o.deed?'Deed':o.cost+' Renown':at>=0?(S.camp?`${at+1}: bench`:'Key '+(at+1)):S.camp?'Add':'Benched');off('r_'+k+'B',own?!S.camp||at<0&&squadFull():o.deed||S.renown<o.cost);const c=bondCost(k),r=rank(k);t('r_'+k+'N',(own&&S.line?['▼ ','','▲ '][inLine(k)+1]:'')+`${o.name}, ${o.arm.toLowerCase()}`+(r?` · bond ${r}`:''));{const se=!!S.seats[k],sd=SEAT[k];hide('r_'+k+'S',!own||!sm||!sd);if(sd)t('r_'+k+'S',(se?'At the table: ':'Table gift: ')+sd.gift+(r>=N.bond.evo?', twice':''));hide('r_'+k+'H',!S.camp||!own||se||!sd||sn>=sm);off('r_'+k+'H',!free(k)||S.renown<SEAT.cost[sn]||Object.keys(WAR).filter(free).length<5);if(se||S.err[k]){t('r_'+k+'B',se?'Seated':'Away');off('r_'+k+'B',true)}}hide('r_'+k+'G',!own||!S.total);t('r_'+k+'G',`Bond: ${c} Renown`);off('r_'+k+'G',S.renown<c);hide('r_'+k+'E',own&&!(o.ask&&!S.ends.name&&r<1));t('r_'+k+'E',o.ask&&!S.ends.name&&r<1?o.ask:!own&&o.deed?`${DEED[o.deed].name}: ${DEED[o.deed].goal.toLowerCase()}`:r>=N.bond.evo?'◆ '+o.evo:own?`Each bond +${N.bond.dmg*100}% damage. Bond ${N.bond.evo}: ${o.evo}`:'')}
-      t('duTxt',`${Object.keys(S.duos).length} of ${Object.keys(DUO).length} found. Two warriors who belong together, one Perfect hit after the other, and they need some practice first. Each can happen again after ${N.duo.cd} seconds.`+(Object.keys(S.duos).length?' At dawn you may swear one pair for the run: their duet comes every 3 seconds and grows by 30% each time in a chain, but the other two deal 30% less.':''));for(const k in DUO){const h=!!S.duos[k];$('j_'+k).classList.toggle('set',h&&DUO[k].a.every(inSquad));t('j_'+k+'N',h?`${DUO[k].name}: ${DUO[k].a.map(x=>WAR[x].name).join(' and ')}`:'A duet');t('j_'+k+'D',h?'':DUO[k].hint);t('j_'+k+'U',h?'▲ '+DUO[k].you:'');hide('j_'+k+'B',!h||!S.dawns&&!S.ages);t('j_'+k+'B',S.sworn===k?S.camp?'Release':'Sworn':'Swear');off('j_'+k+'B',!canSwear(k))}
+      const kn=k=>S.duos[k]||DUO[k].a.every(x=>!WAR[x].secret||hasWar(x));t('duTxt',`${Object.keys(S.duos).length} of ${Object.keys(DUO).filter(kn).length} found. Two warriors who belong together, one Perfect hit after the other, and they need some practice first. Each can happen again after ${N.duo.cd} seconds.`+(S.best>=N.duo.grow?` Each time one plays, its two warriors learn from it: ${N.duo.per*100}% more damage a rank until the age ends, while both fight.`:'')+(Object.keys(S.duos).length?' At dawn you may swear one pair for the run: their duet comes every 3 seconds and grows by 30% each time in a chain, but the other two deal 30% less.':''));for(const k in DUO){const h=!!S.duos[k];hide('j_'+k,!kn(k));$('j_'+k).classList.toggle('set',h&&DUO[k].a.every(inSquad));t('j_'+k+'N',h?`${DUO[k].name}: ${DUO[k].a.map(x=>WAR[x].name).join(' and ')}`+(duoRank(k)?` · rank ${duoRank(k)}`:''):'A duet');t('j_'+k+'D',h?'':DUO[k].hint);t('j_'+k+'U',h?'▲ '+DUO[k].you:'');hide('j_'+k+'B',!h||!S.dawns&&!S.ages);t('j_'+k+'B',S.sworn===k?S.camp?'Release':'Sworn':'Swear');off('j_'+k+'B',!canSwear(k))}
       for(const k in HALL){const o=HALL[k],l=S.hall[k],m=l>=o.cost.length;t('h_'+k+'N',o.name+(o.cost.length>1?` ${l}/${o.cost.length}`:''));t('h_'+k+'D',o.desc(m?l:l+1));t('h_'+k+'B',m?'Done':o.cost[l]+' Renown');off('h_'+k+'B',m||S.renown<o.cost[l])}
       for(const k in VOW){const d=S.vows[k],now=S.vow===k;$('v_'+k).classList.toggle('set',now);t('v_'+k+'N',VOW[k].name+(d?' (kept)':''));t('v_'+k+'B',now?S.camp?'Drop':'Sworn':S.camp?d?'Swear again':'Swear':'At dawn');off('v_'+k+'B',!S.camp)}
       for(const k in DEED){const h=!!S.deeds[k];hide('d_'+k,!!DEED[k].secret&&!h);$('d_'+k).classList.toggle('set',h);t('d_'+k+'B',h?'Done':'Open');off('d_'+k+'B',true)}}
@@ -820,7 +855,13 @@ function showTab(k){W.tab=k;document.body.classList.toggle('panel',!!k);for(cons
 
 const W={t:0,climb:0,lastHit:-9,askK:1,aim:0,spT:6,fly:0,prevI:-1,knock:0,frac:0,rally:0,wide:0,ward:0,lastP:'',duoT:{},forkT:15,pause:false,lastHold:-999,runBy:[0,0,0,0],w:[0,1,2,3].map(()=>({wind:0,rec:0,on:false,buf:0,p:0})),foe:null,left:0,gap:0,down:0,combo:0,oaths:0,sync:[],mp:0,open:null,rec:null,buyT:0,txt:[],q:'',qT:0,hurt:0,say:'',sayT:0,flash:0,tab:'',chant:0,flow:0,still:0,slid:false,carry:0,pyre:false,edit:1,foe2:null,out:0,road:'',seq:'',hitT:[-9,-9,-9,-9],fourT:0,used:'',air12:0,gild:0,taken:0,quiet:false,sw:0,beatBy:'',kept:0,crossT:-9,crossI:-1,crash:false,blind:0,beat:0,sk:0,held:-1,heldT:0,ravens:[],fire:0,lastBy:-1,fresh4:false,op:-1,opT:20,drops:0,met:{},lab:null,was:'',go:false,hold:false,restT:0,news:'',les:0,saved:false,mk:'-',m:null};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const grow=(k,w)=>Math.pow(N.wave[k+'Grow'],w-1)*(k==='dmg'&&w>N.wave.late[0]?Math.pow(N.wave.late[1],w-N.wave.late[0]):1);
+const grow=(k,w)=>{const a=N.wave[k+'Grow'];if(typeof a==='number')return Math.pow(a,w-1);let v=1;for(let i=0;i<a.length&&w>a[i][0];i++)v*=Math.pow(a[i][1],(a[i+1]?Math.min(w,a[i+1][0]):w)-a[i][0]);return v};
+/* training: x1.1 a step, then each step adds less than the one before. gainPct: what the next step is worth */
+const train=l=>{const u=N.up;return Math.pow(u.mult,Math.min(l,u.full))*(l>u.full?Math.pow(1+(l-u.full)/u.soft,u.exp):1)};
+const gainPct=k=>{const x=(train(S.lv[k]+1)/train(S.lv[k])-1)*100;return x>9.95?'10%':x.toFixed(1)+'%'};
+const duoRank=k=>Math.floor(Math.log2(1+(S.duoP[k]||0)/N.duo.first));
+const practice=id=>{let r=0;for(const k in S.duoP)if(DUO[k]&&DUO[k].a.includes(id)&&DUO[k].a.every(x=>slotOf(x)>=0))r+=duoRank(k);return 1+N.duo.per*r};
+const placeI=w=>Math.max(0,Math.min(PLACE.length-1,Math.floor((w-1)/10))),place=()=>PLACE[S.camp?0:placeI(S.wave)];
 const isBoss=w=>S.deep?S.deep.f%3===0:w%N.wave.bossEvery===0;
 const stones=()=>S.vow==='bare'?[]:AK.map(k=>S.altar[k]).filter(Boolean);
 const owned=()=>S.own?S.own.split(' '):[];
@@ -848,8 +889,8 @@ function errPay(k){if(k==='forage'){const g=offRate()*3600;S.valor+=g;return FW.
 function errStep(sec,quiet){const got=[];for(const w in S.err){const e=S.err[w];let n=0;e.t-=sec;while(e.t<=0&&n++<200){const p=errPay(e.k);got.push(`${WAR[w].name}: ${p}`);if(!quiet)FW.toast(`${WAR[w].name} is back with ${p}`,4000);e.t+=errTime(e.k,w)}if(!(e.t>0))e.t=errTime(e.k,w)}return got}
 const song=(i,x)=>!S.mu&&(S.song[i]===x||!!S.songs[i]&&!!S.ends.name);
 const graft=()=>S.graft&&!S.mu&&S.vow!=='bare'?S.graft:'';
-function mods(){const st=stones();if(graft()&&!st.includes(S.graft))st.push(S.graft);const key=st.map(k=>k+(turned(k)?'!':'')).join()+(S.best>=N.turn.from?'^':'')+S.altar.a+'|'+S.shape+(S.four2?2:'')+S.ending+S.kneel+Object.keys(S.ends)+S.sagas+(S.deep?S.deep.g:'')+S.song+S.path+seated().map(k=>k+(evo(k)?2:1))+Object.keys(S.boon).map(k=>k+S.boon[k])+'|'+S.world+(S.world==='end'?endLaw()[0]:'')+marksHeld()+S.creed+S.creed2+W.road+(bur('sky')?'s':'')+burdens();if(key===W.mk)return W.m;const m={...M0},add=o=>{for(const p in o)m[p]=M0[p]===0?m[p]+o[p]:m[p]*o[p]};
-  m.law={};m.res={};for(const b in BURDEN)if(bur(b)&&BURDEN[b].m)add(BURDEN[b].m);for(const k of st){const o=face(k);if(crowned(k)){const q={};let n=0;for(const p in o.m){const z=o.m[p];if(FLAG.has(p))q[p]=z;else{n=1;const cw=S.shape==='stone'&&!S.mu?song(2,'b')?2.7:2.3:song(2,'b')?2:N.turn.crown;q[p]=M0[p]===0?z*cw:Math.pow(z,cw)}}if(!n)q.dmg=N.turn.bare;add(q);if(S.ending==='take')add((turned(k)?ST:REV)[k].m)}else add(o.m);if(o.law)m.law[o.law]=1}if(S.shape==='halls'&&S.four2)add({dmg:1.2});if(S.shape==='night')add({hp:4.5});if(S.ending==='open')add({count:1.25});if(S.ending==='take')add({noheal:1,dmg:1+.05*Math.min(40,S.kneel)});for(const k of seated())for(let i=0;i<(evo(k)?2:1);i++)add(SEAT[k].m);if(S.deep)for(const k of S.deep.g.split(' '))if(DARK[k]&&DARK[k].m)add(DARK[k].m);const pa=PATH[S.path];if(pa&&pa.m)add(pa.m);if(pa&&pa.law)m.law[pa.law]=1;for(const b in S.boon)if(BOON[b])for(let i=0;i<S.boon[b];i++)add(BOON[b].m);else if(b.startsWith('chair_')&&SEAT[b.slice(6)])for(let i=0;i<S.boon[b];i++)add(SEAT[b.slice(6)].m);const o=WORLD[S.world];if(o.m)add(o.m);if(o.laws)m.law[o.laws]=1;m.hp*=(S.mu?1:Math.pow(1+S.sagas,N.saga.foe))*Math.pow(N.mark,marksHeld())*Math.pow(N.burden,burdens())*(W.road?N.road.hp:1);if(W.road)m.law[WAY[W.road].law]=1;if(crd('pack')){m.hp*=N.pack.hp;m.cd*=N.pack.cd;m.take*=N.pack.take}if(crd('few'))m.take*=N.few.take;if(S.world==='end')for(const l of endLaw()[1].split(' '))m.law[l]=1;
+function mods(){const st=stones();if(graft()&&!st.includes(S.graft))st.push(S.graft);const key=st.map(k=>k+(turned(k)?'!':'')).join()+(S.best>=N.turn.from?'^':'')+S.altar.a+'|'+S.shape+(S.four2?2:'')+S.ending+S.kneel+Object.keys(S.ends)+S.sagas+(S.deep?S.deep.g:'')+S.song+S.path+seated().map(k=>k+(evo(k)?2:1))+Object.keys(S.boon).map(k=>k+S.boon[k])+'|'+S.world+(S.world==='end'?endLaw()[0]:'')+marksHeld()+S.creed+S.creed2+W.road+(bur('sky')?'s':'')+burdens()+'w'+S.wake;if(key===W.mk)return W.m;const m={...M0},add=o=>{for(const p in o)m[p]=M0[p]===0?m[p]+o[p]:m[p]*o[p]};
+  m.law={};m.res={};for(const b in BURDEN)if(bur(b)&&BURDEN[b].m)add(BURDEN[b].m);for(const k of st){const o=face(k);if(crowned(k)){const q={};let n=0;for(const p in o.m){const z=o.m[p];if(FLAG.has(p))q[p]=z;else{n=1;const cw=S.shape==='stone'&&!S.mu?song(2,'b')?2.7:2.3:song(2,'b')?2:N.turn.crown;q[p]=M0[p]===0?z*cw:Math.pow(z,cw)}}if(!n)q.dmg=N.turn.bare;add(q);if(S.ending==='take')add((turned(k)?ST:REV)[k].m)}else add(o.m);if(o.law)m.law[o.law]=1}if(S.wake&&st.length)m.dmg*=1+N.wake.per*S.wake*st.length;if(S.shape==='halls'&&S.four2)add({dmg:1.2});if(S.shape==='night')add({hp:4.5});if(S.ending==='open')add({count:1.25});if(S.ending==='take')add({noheal:1,dmg:1+.05*Math.min(40,S.kneel)});for(const k of seated())for(let i=0;i<(evo(k)?2:1);i++)add(SEAT[k].m);if(S.deep)for(const k of S.deep.g.split(' '))if(DARK[k]&&DARK[k].m)add(DARK[k].m);const pa=PATH[S.path];if(pa&&pa.m)add(pa.m);if(pa&&pa.law)m.law[pa.law]=1;for(const b in S.boon)if(BOON[b])for(let i=0;i<S.boon[b];i++)add(BOON[b].m);else if(b.startsWith('chair_')&&SEAT[b.slice(6)])for(let i=0;i<S.boon[b];i++)add(SEAT[b.slice(6)].m);const o=WORLD[S.world];if(o.m)add(o.m);if(o.laws)m.law[o.laws]=1;m.hp*=(S.mu?1:Math.pow(1+S.sagas,N.saga.foe))*Math.pow(N.mark,marksHeld())*Math.pow(N.burden,burdens())*(W.road?N.road.hp:1);if(W.road)m.law[WAY[W.road].law]=1;if(crd('pack')){m.hp*=N.pack.hp;m.cd*=N.pack.cd;m.take*=N.pack.take}if(crd('few'))m.take*=N.few.take;if(S.world==='end')for(const l of endLaw()[1].split(' '))m.law[l]=1;
   for(const k in RES)if(RES[k].s.every(x=>st.includes(x))&&(song(2,'a')||turned(RES[k].s[0])===turned(RES[k].s[1])))m.res[k]=1;W.mk=key;return W.m=m}
 const mark=k=>!!S.marks[k];
 const avail=k=>ST[k].way?!!S.ways[ST[k].way]:ST[k].mark?mark(ST[k].mark):ST[k].at<=S.best;
@@ -892,8 +933,8 @@ function deed(k){if(S.deeds[k]||S.mu)return;S.deeds[k]=1;FW.toast(`Deed done: ${
 const slotOf=k=>[0,1,2,3].findIndex(i=>S.squad['w'+i]===k);
 const squadFull=()=>[0,1,2,3].every(i=>wr(i));
 const bonus=k=>(1+N.dawn[k]*S.total)*(1+N.twi[k]*S.fateTot)*(1+N.saga[k]*S.sagas)*(1+.05*(S.mu?0:S.litany));
-const maxHp=()=>N.hp*Math.pow(N.up.vig.mult,S.lv.vig)*bonus('hp')*Math.pow(1.4,S.boon.wall||0);
-const atk=i=>wr(i).dmg*Math.pow(N.up.war.mult,S.lv['w'+i])*bonus('dmg')*(1+N.bond.dmg*rank(S.squad['w'+i]))*fm(i,'dmg')*Math.pow(1.7,S.grudge[S.squad['w'+i]]||0);
+const maxHp=()=>N.hp*train(S.lv.vig)*bonus('hp')*Math.pow(1.4,S.boon.wall||0);
+const atk=i=>wr(i).dmg*train(S.lv['w'+i])*practice(S.squad['w'+i])*bonus('dmg')*(1+N.bond.dmg*rank(S.squad['w'+i]))*fm(i,'dmg')*Math.pow(1.7,S.grudge[S.squad['w'+i]]||0);
 const cost=k=>{const u=k==='vig'?N.up.vig:N.up.war;return Math.ceil(u.base*Math.pow(u.grow,S.lv[k]))};
 const comboMult=()=>(1+N.combo.mult*Math.pow(Math.max(0,W.combo+mods().base),N.combo.exp))*(W.rally>0?N.close.rally[1]:1);
 const addC=n=>{W.frac=(W.frac||0)+n;const k=Math.floor(W.frac+1e-9);W.frac-=k;W.combo+=k};
@@ -903,7 +944,7 @@ const offRate=()=>N.offline.foes*(on('macro')?N.offline.macroMul:1)*(1+S.hall.wa
 const needOf=f=>Math.min([0,1,2,3].filter(live).length,mods().need+(mods().law.giants?4:S.vow==='storms'||bur('proud')?Math.max(3,f.k.need):f.k.need));
 const counts=l=>l.reduce((a,i)=>a+(S.squad['w'+i]==='runa'&&evo('runa')?2:1),0);
 function weight(){const m=mods(),f=W.foe;let w=1+(f?f.hits*N.air.perHit*m.wt:0)+W.combo*N.air.perCombo*(m.law.chain?N.law.chain:1)+(crd('oath')?0:W.oaths*N.air.perOath);if(m.res.still)w=Math.min(2.4,w);if(song(3,'b'))w=Math.min(3,w);return w+(f?Math.max(0,f.age-N.wave.rage)*N.air.perRage:0)}
-const gravity=()=>N.air.grav*W.foe.k.grav*mods().grav*weight()*(W.foe.fresh?.4:1)*(W.foe.afx==='leaden'?1.35:1)*(mods().law.gust?gust():1)*(W.still>0?.12:1);
+const gravity=()=>N.air.grav*W.foe.k.grav*mods().grav*weight()*(W.foe.fresh?.4:1)*(W.foe.afx==='leaden'?1.35:1)*(W.foe.id==='oarsman'?(W.foe.n||0)<6?.75:1.45:1)*(mods().law.gust?gust():1)*(W.still>0?.12:1);
 const ready=i=>live(i)&&W.held!==i&&!W.w[i].on&&W.w[i].rec<=0;
 function keyName(id){const a=GAME.actions.find(x=>x.id===id);return (FW.prefs.keys[id]||a.key).replace(/^(Digit|Key|Numpad)/,'')}
 function say(m,t=2){W.say=m;W.sayT=t;FW.announce(m)}
@@ -920,7 +961,7 @@ function tidy(){if(S.mu){const u=S.mu;if(!u.back||typeof u.back!=='object')S.mu=
   if(!LINE[S.line])S.line='';if(!S.mu&&S.camp&&(S.ages||S.sagas)&&S.lines.split(' ').some(k=>!LINE[k]))rollLines();if(!CREED[S.creed])S.creed='';if(!CREED[S.creed2]||S.creed2===S.creed||!S.heir.second)S.creed2='';
   for(let i=0;i<4;i++){const k='w'+i;for(const o of [S.form,S.pref])o[k]=[...String(o[k]||'')].filter((c,j,a)=>FORM[c]&&a.findIndex(x=>FORM[x]&&FORM[x].t===FORM[c].t)===j).join('')}
   for(const k in PLAN)if(!PLAN[k][1][S.plan[k]])S.plan[k]=Object.keys(PLAN[k][1])[0];for(const k in S.ways)if(!WAY[k])delete S.ways[k];for(const k in S.burden)if(!BURDEN[k]||!S.sagas)delete S.burden[k];S.gifts=Math.max(0,Math.floor(S.gifts)||0);
-  if(S.hosts.split(' ').some(k=>!N.foe[k]||N.foe[k].from>90)||S.asks.split(' ').some(k=>!ASK[k]))rollHosts();for(const k in S.bind)if(!ASK[k]||!FK.includes(S.bind[k]))delete S.bind[k];
+  if(S.hosts.split(' ').some(k=>!N.foe[k]||N.foe[k].from>90)||S.asks.split(' ').some(k=>!ASK[k])||!S.mu&&S.hosts.split(' ').some((k,i)=>!native(i+1).includes(k)))rollHosts();if(!WAR[S.guest]||S.camp||S.mu)S.guest='';S.wake=Math.max(0,Math.floor(S.wake)||0);if(!S.duoP||typeof S.duoP!=='object')S.duoP={};for(const k in S.duoP)if(!DUO[k]||!(S.duoP[k]>0))delete S.duoP[k];for(const k in S.bind)if(!ASK[k]||!FK.includes(S.bind[k]))delete S.bind[k];
   for(const k of ['ageBest','ages','fate','fateTot','threads','sagas','coach'])S[k]=Number.isFinite(S[k])&&S[k]>0?Math.floor(S[k]):0;
   for(const k in S.bond)S.bond[k]=WAR[k]?clamp(Math.floor(S.bond[k])||0,0,60):0;
   const own=uniq(S.own,()=>true);S.own=own.join(' ');S.offer=uniq(S.offer,k=>!own.includes(k)).join(' ');
@@ -964,7 +1005,7 @@ function dawn(){endCombo();const g=renownGain();S.renown+=g;S.total+=g;S.dawns++
   if(loom('master')&&on('steward'))for(let n=0;n<60;n++){const k=[0,1,2,3].map(i=>S.squad['w'+i]).filter(Boolean).sort((a,b)=>bondCost(a)-bondCost(b))[0];if(!k||!buyBond(k))break}
   wipeRun();sfx('dawn')}
 function wipeRun(){W.road='';W.gild=0;W.air12=0;W.taken=0;S.roadRun='';S.gifts=0;W.op=-1;W.opT=20;const keep=loom('keep')&&owned().includes(S.altar.a)?S.altar.a:'';S.time.run=0;S.handRun=true;W.combo=0;W.carry=0;W.held=-1;W.ravens=[];W.fire=0;W.pyre=false;W.still=0;
-  S.lv={w0:0,w1:0,w2:0,w3:0,vig:0};S.form={w0:'',w1:'',w2:'',w3:''};rollHosts();if(!S.mu&&[0,1,2,3].every(i=>WAR[S.squad['w'+i]])&&!W.fresh4)S.lastSquad=Object.values(S.squad).join(' ');rollLines();W.foe2=null;S.valor=0;S.gauge=0;S.own=keep;S.offer='';S.altar={a:keep,b:'',c:'',d:'',e:''};S.picks=S.looks=0;S.vow='';S.closer='';S.sworn=S.shade='';S.deep=null;S.sung=0;S.fork=S.path=S.lastPath=S.hurtKey='';S.pathEnd=S.double=S.straights=S.runFalls=0;S.hurt=-1;S.boon={};S.grudge={};W.runBy=[0,0,0,0];S.camp=true;S.run=0;S.wave=1;
+  S.lv={w0:0,w1:0,w2:0,w3:0,vig:0};S.form={w0:'',w1:'',w2:'',w3:''};rollHosts();if(!S.mu&&[0,1,2,3].every(i=>WAR[S.squad['w'+i]])&&!W.fresh4)S.lastSquad=Object.values(S.squad).join(' ');rollLines();W.foe2=null;S.valor=0;S.gauge=0;S.own=keep;S.offer='';S.altar={a:keep,b:'',c:'',d:'',e:''};S.picks=S.looks=0;S.vow='';S.closer='';S.sworn=S.shade='';S.deep=null;S.sung=0;S.fork=S.path=S.lastPath=S.hurtKey='';S.pathEnd=S.double=S.straights=S.runFalls=0;S.hurt=-1;S.boon={};S.grudge={};S.guest='';S.wake=0;W.since=[];W.runBy=[0,0,0,0];S.camp=true;S.run=0;S.wave=1;
   W.foe=null;W.down=0;W.rec=null;W.w.forEach(w=>{w.on=false;w.wind=w.rec=w.buf=w.p=0});S.hp=maxHp();FW.save()}
 function march(){if(!S.camp||!squadFull())return false;fillFours();if(!swornIn())S.sworn='';if(on('steward')&&!S.line&&S.lines){const v=k=>{S.line=k;return [0,1,2,3].reduce((a,i)=>a+inLine(S.squad['w'+i]),0)},b=S.lines.split(' ').map(k=>[v(k),k]).sort((a,b)=>b[0]-a[0])[0];S.line=b[0]>0?b[1]:''}S.camp=false;
   if(S.heir.pair&&S.vow!=='bare'){const c=Object.values(RES).filter(r=>r.s.every(avail));if(c.length){const r=c[Math.floor(Math.random()*c.length)].s;S.own=[...new Set([...owned(),...r])].join(' ');AK.forEach(k=>S.altar[k]='');S.altar.a=r[0];S.altar.b=r[1];for(const x in RES)if(RES[x].s===r)S.res[x]=1}}
@@ -987,7 +1028,7 @@ function askTwilight(){const g=fateGain();if(!g)return;const n=WORLD[S.next];
     el('p',b,'','You keep Fate, the Loom, Marks, vows you have kept, automation, macros and every Lawstone and resonance you have found.');
     el('p',b,'',`The next age is fought in ${n.name}. ${n.law}.`);
     const r=FW.ui.row(b);FW.ui.btn(r,'End the age',()=>close(true)).setAttribute('autofocus','');FW.ui.btn(r,'Not yet',()=>close(null))}).then(ok=>{if(ok){twilight();tab(creedOpen()?'fate':'hall')}})}
-function twilight(){const g=fateGain();if(!g||!openWorld(S.next))return false;endCombo();S.fate+=g;S.fateTot+=g;S.ages++;S.newMark=false;S.world=S.next;
+function twilight(){const g=fateGain();if(!g||!openWorld(S.next))return false;endCombo();S.fate+=g;S.fateTot+=g;S.ages++;S.duoP={};S.newMark=false;S.world=S.next;
   S.kneel=S.renown=S.total=S.dawns=S.ageBest=0;for(const k in S.hall)S.hall[k]=0;if(loom('master'))S.hall.steward=1;S.lastSquad=Object.values(S.squad).join(' ');W.fresh4=true;S.war={};S.bond={};S.altar.a='';S.squad={w0:'hakon',w1:'runa',w2:'ylva',w3:'bersi'};
   S.time.lastAge=S.time.age;S.time.age=0;S.seats={};S.err={};wipeRun();W.fresh4=false;sfx('twilight');return true}
 function buyLoom(k){const o=LOOM[k];if(loom(k)||o.need&&!loom(o.need)||S.fate<o.cost)return false;S.fate-=o.cost;S.loom[k]=1;if(k==='master')S.hall.steward=1;if(k==='nature')deal();FW.save();return true}
@@ -1005,7 +1046,7 @@ function askHeir(en){const left=Object.keys(HEIR).filter(k=>!S.heir[k]);
     if(S.sagas>=1)el('p',b,'',S.sagas===1?'Something new: before the first march of the third saga you may choose its shape.':'You may choose the shape of the next saga before its first march.');if(left.length)el('p',b,'','Choose one heirloom to carry on. The others wait for the end of later sagas.');
     for(const k of left){const r=FW.ui.row(b);FW.ui.btn(r,HEIR[k].name,()=>close(k));el('span',r,'muted',HEIR[k].desc)}
     const r=FW.ui.row(b);if(!left.length)FW.ui.btn(r,'End the saga',()=>close('none'));FW.ui.btn(r,'Not yet',()=>close(null))}).then(k=>{if(k){saga(k,en);tab('fate')}})}
-function saga(k,en='mend'){if(!S.marks.end)return false;if(!END[en]||!endFree(en))en='mend';S.ends[en]=(S.ends[en]||0)+1;S.ending=en;S.doorSeed++;endCombo();if(HEIR[k])S.heir[k]=1;for(const c of [S.creed,S.creed2])if(c)S.stars[c]=Math.max(S.stars[c]||0,1+burdens());S.burden={};if(S.shape)S.shapes[S.shape]=1;S.shape=S.four2='';S.sagas++;S.creed=S.creed2='';S.marks={};if(S.seedling){S.tree={k:S.seedling,w:{}};S.seedling=''}S.newMark=false;S.fate=S.fateTot=S.ages=S.threads=0;S.loom={};S.world=S.next='home';
+function saga(k,en='mend'){if(!S.marks.end)return false;if(!END[en]||!endFree(en))en='mend';S.ends[en]=(S.ends[en]||0)+1;S.ending=en;S.doorSeed++;endCombo();if(HEIR[k])S.heir[k]=1;for(const c of [S.creed,S.creed2])if(c)S.stars[c]=Math.max(S.stars[c]||0,1+burdens());S.burden={};if(S.shape)S.shapes[S.shape]=1;S.shape=S.four2='';S.sagas++;S.creed=S.creed2='';S.marks={};S.duoP={};if(S.seedling){S.tree={k:S.seedling,w:{}};S.seedling=''}S.newMark=false;S.fate=S.fateTot=S.ages=S.threads=0;S.loom={};S.world=S.next='home';
   S.kneel=S.renown=S.total=S.dawns=S.ageBest=0;for(const x in S.hall)S.hall[x]=0;S.lastSquad=Object.values(S.squad).join(' ');W.fresh4=true;S.war={};S.bond={};S.altar.a='';S.squad={w0:'hakon',w1:'runa',w2:'ylva',w3:'bersi'};S.time.lastAge=S.time.age;S.time.age=0;S.seats={};S.err={};wipeRun();W.fresh4=false;sfx('twilight');return true}
 const threadCost=()=>3+2*S.threads;
 function buyThread(){if(S.fate<threadCost())return false;S.fate-=threadCost();S.threads++;FW.save();return true}
@@ -1026,7 +1067,7 @@ const TONE={ // [wave, start Hz, end Hz, seconds, volume]
   good:['triangle',330,300,.09,.1],loose:['sine',170,110,.1,.09],ground:['triangle',150,90,.08,.08],launch:['sawtooth',160,520,.2,.07],drop:['sine',120,45,.25,.16],
   kill:['square',420,120,.12,.05],jarl:['sawtooth',220,55,.6,.1],hurt:['sawtooth',130,60,.18,.1],fall:['sine',220,50,.9,.16],pick:['triangle',520,780,.12,.09]};
 const CHORD={clear:[392,523],oath:[131,196,262,392],dawn:[262,330,392,523],twilight:[196,233,294,392,466]};
-const ARM={Sword:1,Spear:1.12,Bow:1.5,Axe:.75,Knives:1.68,Drum:.6,Torch:1.2,Shield:.8,Ravens:1.6,Horn:1.26,Hook:.89,Hammer:.67},SCALE=[0,3,5,7,10];
+const ARM={Sword:1,Spear:1.12,Bow:1.5,Axe:.75,Knives:1.68,Drum:.6,Torch:1.2,Shield:.8,Ravens:1.6,Horn:1.26,Hook:.89,Hammer:.67,Net:.84,Claws:1.42,Lantern:1.33,Chisel:1.06,Banner:.94},SCALE=[0,3,5,7,10];
 function tone(t,w,a,b,d,v){const o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
 function sfx(k,man,arm){if(S.sound==='off'||typeof AudioContext==='undefined'||document.hidden)return;const hit=k==='perfect'||k==='good'||k==='loose'||k==='ground'||k==='launch'||k==='drop'||k==='kill'||k==='clear';
   const mine=man||!on('macro');if(hit&&S.sound==='own'&&!mine)return;
@@ -1050,10 +1091,12 @@ function openRoad(k){if(S.mu||S.roadRun.includes(k)||S.best<N.way.from)return fa
 function endRoad(won){const k=W.road,st=Object.keys(ST).find(x=>ST[x].way===k);W.road='';endCombo();
   if(won){way(k);if(!owned().includes(st)){S.own=[...owned(),st].join(' ');if(stones().length<slots())toggleStone(st)}S.hp=maxHp()}else{say('The road closes. It can be found again another run',3.5);S.hp=Math.max(S.hp,maxHp()*.5)}
   startWave();W.news=won?'You walked the hidden road to its end':'The road closed. It can be found again another run';FW.save()}
-function rollHosts(){const o=[];for(let b=1;b<=11;b++){const pool=Object.keys(N.foe).filter(k=>k!=='draugr'&&N.foe[k].from<=b*5+3&&k!==o[b-2]);o.push(pool[Math.floor(Math.random()*pool.length)])}S.hosts=o.join(' ');const a=[];while(a.length<12){const p=Object.keys(ASK).filter(k=>k!==a[a.length-1]&&k!==a[a.length-2]);a.push(p[Math.floor(Math.random()*p.length)])}S.asks=a.join(' ')}
+/* the dead of a place, for the stretch of five that starts at wave b*5+1. After the last place they come from everywhere */
+const native=b=>{const a=PLACE[placeI(b*5+1)].foes.filter(k=>N.foe[k].from<=b*5+3);return a.length?a:['draugr']};
+function rollHosts(){const o=[];for(let b=1;b<=11;b++){const pool=native(b).filter(k=>k!==o[b-2]);o.push(pool[Math.floor(Math.random()*pool.length)]||native(b)[0])}S.hosts=o.join(' ');const a=[];while(a.length<12){const p=Object.keys(ASK).filter(k=>k!==a[a.length-1]&&k!==a[a.length-2]);a.push(p[Math.floor(Math.random()*p.length)])}S.asks=a.join(' ')}
 const askOf=w=>w<16||S.mu||S.deep||W.road?'':S.asks.split(' ')[(Math.floor((w-1)/5)-3)%12]||''
 const hostOf=w=>w<6?'':S.hosts.split(' ')[(Math.floor((w-1)/5)-1)%11]||'draugr';
-function pick(w,i){if(S.deep&&S.deep.f>=N.deep.last)return 'first';if(W.road)return i>=N.road.size-1?'jarl':W.road==='narrow'?'chained':W.road==='gild'?'wisp':'moth';if(i===0&&(isTitan(w)||S.world==='end'&&w===N.last))return 'titan';if(i===0&&isBoss(w))return 'jarl';const h=((w*7+i*13+w*i*3)%97)/97,host=hostOf(w);if(mods().law.giants)return host&&h<.6?host:'brute';if(host&&h<N.host)return host;const a=Object.keys(N.foe).filter(k=>N.foe[k].from<=w);return a[Math.floor(((w*5+i*17+w*i)%89)/89*a.length)]}
+function pick(w,i){if(S.deep&&S.deep.f>=N.deep.last)return 'first';if(W.road)return i>=N.road.size-1?'jarl':W.road==='narrow'?'chained':W.road==='gild'?'wisp':'moth';if(i===0&&(isTitan(w)||S.world==='end'&&w===N.last))return 'titan';if(i===0&&isBoss(w))return 'jarl';const h=((w*7+i*13+w*i*3)%97)/97,host=hostOf(w);if(mods().law.giants)return host&&h<.6?host:'brute';if(host&&h<N.host)return host;const r=((w*5+i*17+w*i)%89)/89,all=Object.keys(N.foe).filter(k=>N.foe[k].from<=w),own=S.deep?[]:PLACE[placeI(w)].foes.filter(k=>N.foe[k].from<=w),a=own.length&&w>10&&r<.65?own:all,z=a===own?r/.65:own.length&&w>10?(r-.65)/.35:r;return a[Math.min(a.length-1,Math.floor(z*a.length))]}
 function startWave(){W.go=W.hold=false;W.restT=0;W.errT=0;W.news='';W.les=0;W.used='';W.byMac=false;W.quiet=false;W.saved=W.slid=false;W.drops=0;W.held=-1;W.mass=1;W.out=0;W.foe2=null;W.beat=0;W.left=W.size=S.deep?isBoss()?1:N.deep.size:isBoss(S.wave)?crd('pack')?2:1:Math.max(1,Math.round(Math.min(N.wave.max,Math.floor(N.wave.size+S.wave*N.wave.per))*mods().count));if(mods().law.giants&&!isBoss(S.wave)&&!S.deep){W.mass=Math.max(1.01,W.size*N.law.giant);W.left=W.size=crd('pack')?2:1;W.mass/=W.size}W.gap=N.wave.gap;W.foe=null}
 function spawn(){const m=mods(),n=W.out++,id=W.gild===1?'gilded':pick(S.wave,n),k=N.foe[id],max=(id==='gilded'?N.road.gildHp:1)*k.hp*(W.mass>1?W.mass*N.law.giantHp:1)*grow('hp',S.wave)*m.hp*bossMul(k),air=W.combo>0,ax=!isTitan(S.wave)&&(S.path==='skald'||S.wave>=N.affix.from&&(S.wave*11+n*7)%N.affix.one===0||S.ending==='open'&&S.wave>5&&n%2===1)?Object.keys(AFX)[(S.wave*3+n)%4]:'';let hp=max;
   if(m.res.pyre&&W.pyre)hp-=max*.15;if(song(0,'b')&&k.from>98)hp-=max*.15;if(m.res.flock)hp-=Math.min(max*.6,W.carry);W.carry=0;W.pyre=false;if(!air)W.fire=0;
@@ -1068,14 +1111,18 @@ function kill(){const f=W.foe,m0=mods(),v=(f.id==='gilded'?N.road.gildPay:1)*f.k
   if(W.left<=0&&S.deep){deepFloor();return}
   if(W.left<=0&&S.mu){endCombo();S.run=Math.max(S.run,S.wave);S.hp=Math.min(maxHp(),S.hp+maxHp()*N.healOnClear);S.wave++;sfx('clear');startWave();FW.save();return}
   if(W.left<=0){const w=S.wave,two=!W.byMac&&W.used.length===2&&W.size>=4&&!isBoss(w)&&[0,1,2,3].filter(live).length>2,hush=W.quiet;let m='';const c=W.combo,L=mods().law.chain;if(!L){endCombo();if(mark('roots'))W.combo=Math.floor(c/2)}sfx('clear');if(isBoss(w)&&w>10&&!W.drops)deed('clean');if(w>=16&&!S.lv.vig)deed('bare');if(w>=20&&S.handRun)deed('hand');if(w>=20&&S.time.run<=420)deed('swift');if(w>S.ageBest)S.ageBest=w;if(w>S.best){S.best=w;m=unlocks().filter(x=>x[0]===w).map(x=>x[1]).join(', ');if(m)m='New: '+m}
-    if(w>S.run){S.run=w;if(S.shape==='night'&&w%5===0){const r=Math.max(1,Math.floor((w<20?1.5:2*(gainAt(w)-gainAt(w-5)))*gainMul(w)));S.renown+=r;S.total+=r;FW.toast(`+${r} Renown. The night goes on.`,3500)}deal();if(S.offer&&N.offers.includes(w))m=m||'A Lawstone waits';if(w===N.dawn.wave&&!S.dawns&&!S.ages)m='You can rise at dawn now: see the Hall'}
+    const fresh=w>S.run;if(fresh){S.run=w;if(isBoss(w)&&w>=N.wake.from){S.wake++;note('fade');if(stones().length)m=m||'Your Lawstones wake: more damage'}if(S.shape==='night'&&w%5===0){const r=Math.max(1,Math.floor((w<20?1.5:2*(gainAt(w)-gainAt(w-5)))*gainMul(w)));S.renown+=r;S.total+=r;FW.toast(`+${r} Renown. The night goes on.`,3500)}deal();if(S.offer&&N.offers.includes(w))m=m||'A Lawstone waits';if(w===N.dawn.wave&&!S.dawns&&!S.ages)m='You can rise at dawn now: see the Hall'}
     if(w===(S.world==='end'?N.last:N.twi.wave)&&!mark(S.world)){if(S.world==='end'&&!S.altar.a&&ST[S.altar.b]&&S.altar.b!==S.graft){S.seedling=S.altar.b;FW.toast(`${ST[S.altar.b].name} slips from the altar into the grass, and is gone.`,7000)}
       if(S.world==='tree'&&S.tree){S.graft=S.tree.k;S.tree=null;FW.toast(`${ST[S.graft].name} is part of the hall now. It needs no socket, ever again.`,8000,{at:'fight'})}else if(S.tree&&S.world!=='end'&&stones().includes(S.tree.k)&&!treeUp()){S.tree.w[S.world]=1;FW.toast(treeUp()?'The tree beside the altar stands taller than the roof. Something is up there.':'The tree beside the altar drinks, and grows.',7000)}
       S.marks[S.world]=1;S.newMark=true;if(marksHeld()>=3)deed('thrones');m=`The Titan of ${WORLD[S.world].name} falls`;FW.toast(m+'. See the Fate tab.',6000,{at:'fate'})}
     if(S.vow&&!S.vows[S.vow]&&w>=VOW[S.vow].goal){S.vows[S.vow]=1;if(Object.keys(S.vows).length>=3)deed('word');m=VOW[S.vow].name+' kept';FW.toast(m+': '+VOW[S.vow].gift)}
-    if(m)say(m,3.5);
-    if(!bur('wind')&&!m0.noheal)S.hp=Math.min(maxHp(),S.hp+maxHp()*N.healOnClear);const pz=S.path&&w>=S.pathEnd?endPath():'';S.wave++;startWave();if(pz)say(pz,3.5);W.news=[/^A Lawstone/.test(m)?'':m,pz].filter(Boolean).join('. ');if(isBoss(w)&&S.wave>w)swapFours();if(isBoss(w)&&S.wave>w&&!W.road)openFork();if(two)openRoad('narrow');else if(hush)openRoad('quiet');FW.save();
+    if(m)say(m,3.5);if(isBoss(w))m=meet(w)||m;
+    if(!bur('wind')&&!m0.noheal)S.hp=Math.min(maxHp(),S.hp+maxHp()*N.healOnClear);const pz=S.path&&w>=S.pathEnd?endPath():'';S.wave++;startWave();if(pz)say(pz,3.5);if(placeI(S.wave)!==placeI(w)&&S.wave>w){const p=place();say(`${p.name}. ${p.line}`,4)}W.news=[/^A Lawstone/.test(m)?'':m,pz].filter(Boolean).join('. ');if(isBoss(w)&&S.wave>w)swapFours();if(isBoss(w)&&S.wave>w&&!W.road)openFork();if(two)openRoad('narrow');else if(hush)openRoad('quiet');FW.save();
     if(!W.road&&on('steward')&&(S.run>=S.riseAt||S.runFalls>=3)&&renownGain()){dawn();march()}}}
+/* the Jarl in the middle of a place falls, and someone he held is free. Whoever skipped that wave meets them at the next Jarl */
+function meet(w){if(S.mu||S.deep)return '';const p=PLACE.find((p,i)=>p.who&&i*10+5<=w&&!S.deeds[p.who]);if(!p)return '';const o=WAR[p.who];S.deeds[p.who]=1;S.guest=p.who;note('join');FW.toast(`${o.name} joins you, for good. ${o.tale}. ${o.arm}: ${o.trait[0].toLowerCase()+o.trait.slice(1)}.`,9000,{at:'hall'});sfx('dawn');say(o.name+' joins you',3.5);return o.name+' joins you'}
+const guest=()=>WAR[S.guest]&&hasWar(S.guest)&&free(S.guest)&&slotOf(S.guest)<0&&!S.camp?WAR[S.guest]:null,swapsFor=()=>[0,1,2,3].filter(i=>live(i)&&!(S.sworn&&DUO[S.sworn]&&DUO[S.sworn].a.includes(S.squad['w'+i]))&&!(i===3&&S.vow==='three'));
+function standIn(i){if(!guest()||!swapsFor().includes(i))return false;S.squad['w'+i]=S.guest;S.guest='';const w=W.w[i];w.on=false;w.wind=w.buf=0;w.rec=.4;W.open=null;W.mk='-';fillFours();freshLab();say(wr(i).name+' takes the place',2.5);sfx('launch');FW.save();return true}
 function endCombo(pay=1){W.climb=0;if(S.deep)return;const c=W.combo;W.frac=0;W.combo=0;W.oaths=0;W.mp=0;W.chant=0;W.flow=0;W.seq='';W.sw=0;W.beat=0;W.beatBy='';W.kept=0;W.lastP='';W.swornN=0;if(!c)return;W.lab.n++;W.lab.sum+=c;
   if(c>S.stat.combo)S.stat.combo=c;
   if(c>=N.combo.bankMin&&pay){const v=pay*N.combo.bank*Math.pow(c,N.combo.exp)*N.foe.draugr.val*valAt(S.wave);S.valor+=v;pop(FX,G-150,c+' combo +'+FW.fmt(v),'--accent',1)}
@@ -1106,10 +1153,12 @@ function blow(i,echo){const f=W.foe,w=echo?{man:echo.man}:W.w[i],o=wr(i),id=S.sq
   if(id==='nameless'&&!echo&&W.prevI>=0&&W.prevI!==i&&live(W.prevI))W.ravens.push({t:.09,i:W.prevI,man:w.man,soft:ev0(id)?1:.67});if(!echo)W.prevI=i;
   if(id==='vigdis'&&!echo)for(let n=0;n<(evo(id)?2:1);n++)W.ravens.push({t:N.raven*(n+1),i,man:w.man});
   const ev=evo(id);let k=(echo&&echo.soft||1)*m.dmg*(m.heavy?weight():1)*(id==='bersi'?Math.pow(weight(),ev?2:1):1);
-  k*=ln(id,'dmg')*(S.line==='swift'&&inLine(id)>0&&W.lastBy>=0&&W.lastBy!==i?LINE.swift.turn:1);if(S.sworn&&!S.boon.twin&&swornIn()&&!DUO[S.sworn].a.includes(id))k*=.7;if(f.air&&!echo){f.n=(f.n||0)+1;const a=ASK[askOf(S.wave)];if(a){const z=a.k(i,f);k*=z;W.askK=z}W.lastHit=W.t}if(m.solo&&!echo)k*=W.lastBy===i?2.6:.8;W.lastBy=i;k*=(crd('few')?N.few.dmg:1)*(crd('oath')?N.creedOath.dmg:1);if(f.id==='moth'&&o.wind>=N.slow)k*=.5;if(f.id==='mirror'&&f.air&&f.by&&f.by.includes(i))k*=.34;
+  k*=ln(id,'dmg')*(S.line==='swift'&&inLine(id)>0&&W.lastBy>=0&&W.lastBy!==i?LINE.swift.turn:1);if(S.sworn&&!S.boon.twin&&swornIn()&&!DUO[S.sworn].a.includes(id))k*=.7;if(f.air&&!echo){f.n=(f.n||0)+1;const a=ASK[askOf(S.wave)];if(a){const z=a.k(i,f);k*=z;W.askK=z}W.lastHit=W.t}if(m.solo&&!echo)k*=W.lastBy===i?2.6:.8;W.lastBy=i;k*=(crd('few')?N.few.dmg:1)*(crd('oath')?N.creedOath.dmg:1);if(f.id==='moth'&&o.wind>=N.slow)k*=.5;if(f.id==='mirror'&&f.air&&f.by&&f.by.includes(i))k*=.34;if(f.id==='rime'&&f.air)k*=(f.n||0)<=5?.34:1.6;if(f.id==='breaker')k*=.75;
+  if(id==='rorik'&&!echo){k*=1+(ev?.65:.35)*Math.min(3,(W.since||[]).length);W.since=[]}else if(!echo){W.since=W.since||[];if(!W.since.includes(i))W.since.push(i)}
+  if(f.crack)k*=1+.05*f.crack;if(id==='halla'&&!echo)f.crack=Math.min(ev?20:10,(f.crack||0)+1);
   if(f.afx==='warded'&&f.lastI===i&&!echo)k*=.25;f.lastI=i;if(f.id==='first'&&!echo){f.mem=f.mem||[];if(f.mem.includes(i)){k*=.25;pop(f.x,G-f.h-120,'He knows that one','--muted')}f.mem=[...f.mem,i].slice(-2)}
   if(W.chant&&id!=='sunniva'){k*=3;W.chant--}else if(id==='sunniva')W.chant=(ev?2:1)+lineCall(id);
-  if(f.air){let q=quality(f,w.man,i);if(id==='ylva'&&q==='loose')q='good';const low=!echo&&w.man&&f.h<N.way.low&&f.vy<0;if(low)q='good';const Q=N.qual[q],clean=q==='perfect',g=Math.pow(W.combo,N.combo.exp),big=f.k.from>98;
+  if(f.air){let q=quality(f,w.man,i);if(id==='ylva'&&q==='loose')q='good';const low=!echo&&w.man&&f.h<N.way.low&&f.vy<0;if(low)q='good';const Q=N.qual[q],clean=q==='perfect';if(f.id==='stalker'){f.pr=clean?Math.min(8,(f.pr||0)+1):0;k*=1+.15*Math.max(0,f.pr-1)}const g=Math.pow(W.combo,N.combo.exp),big=f.k.from>98;
     addC(m.inc*(id==='ivar'?2:1));if(!(id==='ylva'&&ev))f.hits+=fm(i,'wt')*ln(id,'wt')*(crd('beat')?1.15:1);f.fresh=false;show(q[0].toUpperCase()+q.slice(1));
     if(!echo)k*=wayHit(i,clean,f,w);if(clean&&!echo){W.climb++;deflect();k*=duet(i,f,w)}else if(!echo)W.lastP='';if(low){way('kiss');k*=N.way.kiss;W.combo+=8}
     if(W.crash)k*=N.crash[1];if(m.tide)k*=weight()>=1.8?(m.tide>0?2:.6):m.tide>0?.8:1.45;if(m.last>1&&f.hp<f.max/3)k*=m.last;if(m.bulk)k*=1+(weight()-1)*m.bulk;if(m.light)k/=Math.sqrt(weight());if(m.mid)k*=1.8;
@@ -1119,11 +1168,12 @@ function blow(i,echo){const f=W.foe,w=echo?{man:echo.man}:W.w[i],o=wr(i),id=S.sq
     const own=N.manual+(S.vows.hands?.5:0);if(w.man)W.flow=clean?Math.min(20,W.flow+1):0;
     k*=clean?m.perf*(1+(w.man?own+(loom('flow')?.04*W.flow:0):loom('drill')?own/2:0)):m.off;
     if(m.res.night&&!f.opened)k*=6;if(m.open&&!f.opened)k*=1+m.open;f.opened=true;
-    f.vy=Math.max(f.vy,N.air.lift*o.lift*fm(i,'lift')*Q.lift);
+    f.vy=Math.max(f.vy,N.air.lift*o.lift*fm(i,'lift')*Q.lift*(f.id==='champion'&&!clean?.7:1));
     if(id==='gudrun'){f.h+=(band()-f.h)*.7;f.hits=Math.max(0,f.hits-4);if(ev)S.hp=Math.min(maxHp(),S.hp+maxHp()*.03)}
     if(id==='ketil'){f.vy=-650;f.bounce=true;f.high=ev;if(ev)W.combo+=5}else if(slam){f.vy=-650;f.bounce=true;f.high=false}else f.bounce=false;
     if(id==='hakon'&&clean)W.w.forEach(z=>{if(ev||z!==w)z.rec=Math.max(0,z.rec-(ev?.25:.15))});
     if(id==='eirik')for(let n=0;n<(ev?2:1)+lineCall(id);n++){const z=W.w.filter(z=>z!==w&&!z.on).sort((a,b)=>b.rec-a.rec)[0];if(z)z.rec=0}
+    if(id==='asta'&&!echo&&((W.net=(W.net||0)+1)%2===0||ev))W.still=Math.max(W.still,.35);if(id==='yrsa'&&clean)W.wide=Math.max(W.wide,ev?7:3);
     if(id==='thora')f.burn=Math.min(N.burn.max,f.burn+1+lineCall(id));
     if(clean){if(id==='skarde'&&ev)S.hp=Math.min(maxHp(),S.hp+maxHp()*.02);W.held=-1;if(walled(f)&&++f.wall===N.jarl.wall){show('Wall broken');FW.fx.shake(.25);sfx('jarl')}}
     if(W.combo>=80)deed('combo');W.lab.hits++;if(clean)W.lab.perf++;
@@ -1143,7 +1193,7 @@ function blow(i,echo){const f=W.foe,w=echo?{man:echo.man}:W.w[i],o=wr(i),id=S.sq
     const b=W.foe2;if(b&&crd('pack')&&!b.air&&b.x<=b.hx+4){b.air=true;b.vy=N.air.launch*.93;b.wind=b.swings=b.stun=0;b.cd=b.k.cd*m.cd;b.sync=[];b.sky=-1;b.opened=false}}}
 function oathfall(){promote();if(S.gauge<100||W.down>0||!W.foe||noOath())return false;const m=mods();W.by=-1;S.gauge=0;S.stat.oaths++;addC(4*m.inc);W.oaths++;W.held=-1;
   W.w.forEach(w=>{w.on=false;w.wind=0;w.rec=0;w.p=1});W.open=null;if(mark('wind'))W.still=1.5;show('Oathfall');sfx('oath');FW.fx.shake(.3);W.flash=.25;const D=[0,1,2,3].filter(live).reduce((a,i)=>a+atk(i),0)*N.oath.dmg*comboMult()*m.dmg*(crd('oath')?N.creedOath.oath*(1+N.creedOath.keep*W.kept):1)*(crd('few')?N.few.dmg:1);
-  W.kept=0;both(()=>{const f=W.foe;f.air=true;f.fresh=false;f.bounce=false;f.wind=0;f.swings=0;f.hits=Math.floor(f.hits/2);f.vy=N.oath.lift;f.h=Math.max(f.h,60);if(walled(f))f.wall=N.jarl.wall;hurtFoe(D,'--accent',1)});return true}
+  W.kept=0;both(()=>{const f=W.foe;f.air=true;f.fresh=false;f.bounce=false;f.wind=0;f.swings=0;f.hits=Math.floor(f.hits/2);f.vy=N.oath.lift;f.h=Math.max(f.h,60);if(walled(f))f.wall=N.jarl.wall;hurtFoe(D*(f.id==='breaker'?3:1),'--accent',1)});return true}
 
 /* ===== closing blows: spend the chain before the floor takes it ===== */
 const canClose=()=>!S.deep&&!!CLOSE[S.closer]&&!!W.foe&&W.down<=0&&W.combo>=N.close.min;
@@ -1222,11 +1272,11 @@ function fillFours(){if(S.shape!=='halls'){S.four2='';return}const now=Object.va
 function swapFours(){if(S.shape!=='halls'||S.mu)return;fillFours();if(!S.four2)return;const n=S.four2.split(' '),o=Object.values(S.squad);n.forEach((k,i)=>S.squad['w'+i]=k);S.four2=o.join(' ');W.mp=0;W.open=null;W.mk='-';W.w.forEach(w=>{w.on=false;w.wind=w.rec=w.buf=0})}
 /* ===== duets ===== */
 function duet(i,f,w){const id=S.squad['w'+i],b=W.lastP;W.lastP=id;if(!b||b===id)return 1;const k=Object.keys(DUO).find(k=>DUO[k].a.includes(id)&&DUO[k].a.includes(b));if(!k||(W.duoT[k]||0)>W.t)return 1;if(!S.duos[k]){if(S.mu||S.best<N.duo.from)return 1;S.duoN[k]=(S.duoN[k]||0)+1;if(S.duoN[k]<({sky:6,kin:16,reach:27,mark:40}[k]||N.duo.tries))return 1}
-  const sw=k===S.sworn;W.duoT[k]=W.t+(sw?3:N.duo.cd);if(sw)W.swornN=Math.min(8,(W.swornN||0)+1);if(!S.duos[k]&&!S.mu){S.duos[k]=1;FW.toast(`Duet found: ${DUO[k].name}. ${DUO[k].you}.`,6000,{at:'hall'});say(DUO[k].name,2.5);sfx('twilight')}show(DUO[k].name);S.stat.duets=(S.stat.duets||0)+1;
+  const sw=k===S.sworn;W.duoT[k]=W.t+(sw?3:N.duo.cd)*(inSquad('sigrun')?.5:1);if(!S.mu&&S.best>=N.duo.grow){const r=duoRank(k);S.duoP[k]=(S.duoP[k]||0)+(inSquad('sigrun')&&evo('sigrun')?2:1);if(duoRank(k)>r)pop(230,G-150,DUO[k].name+' '+duoRank(k),'--accent',1)}if(sw)W.swornN=Math.min(8,(W.swornN||0)+1);if(!S.duos[k]&&!S.mu){S.duos[k]=1;FW.toast(`Duet found: ${DUO[k].name}. ${DUO[k].you}.`,6000,{at:'hall'});say(DUO[k].name,2.5);sfx('twilight')}show(DUO[k].name);S.stat.duets=(S.stat.duets||0)+1;
   const o=W.w[slotOf(b)],rest=()=>W.w.forEach(z=>{z.rec=0});let x=1;
   if(k==='sky')W.still=Math.max(W.still,.6);else if(k==='mark')x=3;else if(k==='kin'){w.rec=0;if(o)o.rec=0}else if(k==='reach')W.wide=6;else if(k==='carry')W.combo+=6;else if(k==='music')rest();
   else if(k==='wings'){f.burn=N.burn.max;x=2}else if(k==='anvil'){S.hp=Math.min(maxHp(),S.hp+maxHp()*.06);W.combo+=3}else if(k==='points')W.ward=5;else if(k==='flock')f.hits=Math.max(0,f.hits-5);
-  else if(k==='spark')S.gauge=Math.min(100,S.gauge+18);else if(k==='ruin')x=4;else if(k==='call')W.chant=2;else if(k==='step'){W.combo+=4;W.w.forEach(z=>{z.rec=Math.max(0,z.rec-.5)})}
+  else if(k==='spark')S.gauge=Math.min(100,S.gauge+18);else if(k==='ruin')x=4;else if(k==='call')W.chant=2;else if(k==='haul'){W.still=Math.max(W.still,1);x=2}else if(k==='pack')x=3.5;else if(k==='ferry'){W.wide=9;S.gauge=Math.min(100,S.gauge+8)}else if(k==='names')f.crack=Math.min(20,(f.crack||0)+4);else if(k==='raise'){rest();W.combo+=3}else if(k==='step'){W.combo+=4;W.w.forEach(z=>{z.rec=Math.max(0,z.rec-.5)})}
   if(sw)x*=(1+.3*W.swornN)*(S.boon.twin?2:1);return x}
 
 /* ===== lab: how the current setup is doing, against the one before ===== */
@@ -1307,12 +1357,12 @@ function lessonText(f){const k=i=>keyName('w'+i),a=f&&f.air;
 function tilt(k){const p=S.plan.train;if(p==='blades')return k==='vig'?4:1;if(p==='shield')return k==='vig'?.3:1;if(p==='best'){const b=W.lab.by.indexOf(Math.max(...W.lab.by));return k==='w'+b?.35:1}return 1}
 
 /* ===== the daily muster: one day, one fixed line-up for everyone, eight minutes, nothing carried in ===== */
-const KEEP=['flow','step','wait','best','macro','macro2','saved','bind','fav','auto','plan','sound','coach','stat','res','tips','tip','pref','medals','mu','seedling','tree','graft','duos','duoN','closerPref','doorOpen','doorSeed','names','songs','song','litany'];
+const KEEP=['flow','step','wait','best','macro','macro2','saved','bind','fav','auto','plan','sound','coach','stat','res','tips','tip','pref','medals','mu','seedling','tree','graft','duos','duoN','duoP','closerPref','doorOpen','doorSeed','names','songs','song','litany'];
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const rng=n=>()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function musterOf(day){const r=rng(day),pull=(a,n)=>{const o=[];a=a.slice();while(o.length<n&&a.length)o.push(a.splice(Math.floor(r()*a.length),1)[0]);return o};
   const creed=pull(['',...Object.keys(CREED)],1)[0],pool=Object.keys(ST).filter(k=>!ST[k].way&&k!=='giant'&&k!=='tithe'),pair=pull(Object.values(RES).filter(x=>x.s.every(k=>pool.includes(k))),1)[0].s;
-  const hosts=[];for(let b=1;b<=11;b++)hosts.push(pull(Object.keys(N.foe).filter(k=>k!=='draugr'&&N.foe[k].from<=b*5+3&&k!==hosts[b-2]),1)[0]);
+  const hosts=[];for(let b=1;b<=11;b++)hosts.push(pull(native(b).filter(k=>k!==hosts[b-2]),1)[0]||native(b)[0]);
   return {squad:pull(Object.keys(WAR).filter(k=>!WAR[k].secret),4),stones:[...pair,...pull(pool.filter(k=>!pair.includes(k)),3)].sort(),creed,world:pull(['home','ice','ember','wind','roots'],1)[0],hosts}}
 const medalAt=n=>N.muster.at.filter(w=>n>=w).length;
 const MEDAL=['none','bronze','silver','gold'];
@@ -1343,14 +1393,15 @@ function setOff(){const w=waits();if(w==='camp'){if(squadFull())march();else tab
 const press=f=>FW.reading&&FW.reading()?false:f();
 const spaceKey=()=>W.pause?(W.pause=false,GAME.ui(),false):DR&&DR.cur&&halted()?(tab(''),false):resting()&&W.down<=0?(W.hold||W.restT>.6)&&go():oathfall();
 /* what waits for an answer, most important first. Nothing here ever has to be answered */
-const later=new Set(),kid=k=>k==='offer'?k+S.offer:k==='fork'?k+Math.floor((S.wave-1)/5):k;
-function chAll(){const o=[];if(S.camp)return o;if(S.fork)o.push('fork');if(S.mu||S.deep||on('steward'))return o;if(S.offer)o.push('offer');if(S.best>=N.close.from&&!S.closer)o.push('close');const f=wantsForm();if(f>=0)o.push('form'+f);return o}
+const later=new Set(),kid=k=>k==='offer'?k+S.offer:k==='join'?k+S.guest:k==='fork'?k+Math.floor((S.wave-1)/5):k;
+function chAll(){const o=[];if(S.camp)return o;if(S.fork)o.push('fork');if(S.mu||S.deep||on('steward'))return o;if(guest())o.push('join');if(S.offer)o.push('offer');if(S.best>=N.close.from&&!S.closer)o.push('close');const f=wantsForm();if(f>=0)o.push('form'+f);return o}
 function pendStop(){return S.wait?chAll().filter(k=>!later.has(kid(k))):[]}
 function askNow(){tab('');if(STOP)STOP.open()}
 function askCard(k){const c=x=>`var(${x})`;
   if(k==='fork'&&S.deep)return {t:`Deeper, or out with ${S.deep.n} names?`,later:'Climb out',cards:S.fork.split(' ').filter(x=>x!=='climb').map(x=>({n:DARK[x].name,d:'▲ '+DARK[x].prize,d2:'▼ '+DARK[x].toll,c:c(DARK[x].col),sure:true,run:()=>takeDark(x)}))};
   if(k==='fork')return {t:'Which road?',note:`▼ until wave ${Math.ceil(S.wave/5)*5+(lateRoad()?5:0)}, ▲ for the run`,later:'Straight on',cards:S.fork.split(' ').filter(x=>x!=='straight').map(x=>({n:PATH[x].name,d:'▲ '+PATH[x].prize,d2:'▼ '+PATH[x].toll,c:c(PATH[x].col),sure:true,run:()=>takePath(x)}))};
   if(k==='offer'){const own=owned();return {t:'Take a Lawstone',note:'▲ you, ▼ foes',extra:S.hall.look>S.looks?[{n:`Redraw (${S.hall.look-S.looks})`,run:redraw}]:null,cards:S.offer.split(' ').map((x,i)=>{const o=ST[x],R=Object.keys(RES).find(r=>RES[r].s.includes(x)&&own.includes(RES[r].s.find(y=>y!==x)));return {n:o.name,d:'▲ '+o.you,d2:'▼ '+o.foe,tag:R?'◆ fits '+ST[RES[R].s.find(y=>y!==x)].name:'',c:c(o.col),sure:true,run:()=>take(i)}})}}
+  if(k==='join'){const o=guest();return o?{t:`${o.name} wants to fight now`,note:`${o.arm}: ${o.trait}`,later:'Not now',cards:swapsFor().map(i=>({n:'For '+wr(i).name,d:`Takes key ${keyName('w'+(i+1))} and its training`,c:c(wr(i).col),sure:true,run:()=>standIn(i)}))}:null}
   if(k==='close')return {t:'A closing blow for this run',cards:Object.keys(CLOSE).filter(x=>!CLOSE[x].need||CLOSE[x].need()).map(x=>({n:CLOSE[x].name,d:CLOSED[x],more:CLOSE[x].desc,c:c(CLOSE[x].col),sure:true,run:()=>pickCloser(x)}))};
   const w=+k[4];return wr(w)&&wantForm(w)>=0?{t:`A form for ${wr(w).name}`,cards:Object.keys(FORM).filter(x=>FORM[x].t===wantForm(w)).map(x=>({n:FORM[x].name,d:FORM[x].desc,sure:true,run:()=>setForm(w,x)}))}:null}
 const CLOSED={reap:'Five times the valor',sunder:'One huge blow',mend:'Heals you',tolling:'Takes a share of his health',rally:'Everyone rested and stronger'};
@@ -1397,10 +1448,10 @@ function heroTip(i){const o=wr(i);if(!o)return 'Nobody has this key.';return `${
 const formSay=()=>Object.values(S.lv).some(x=>x>=N.form[0])||past()?`At steps ${N.form.join(' and ')} a form can be chosen.`:`Something new comes at step ${N.form[0]}.`;
 function addTips(P){const $=id=>document.getElementById(id),tip=(id,x)=>FW.tip($(id),x);FW.tipArea(P.main.canvas,sceneTip);
   const need=(have,c,what)=>have>=c?'':`\nYou need ${FW.fmt(Math.ceil(c-have))} more ${what}.`;
-  tip('hWave',()=>'The wave you are on.'+(S.best>=3||past()?' Every fifth has a Jarl'+(S.best>=35||S.ages||S.sagas?', wave 40 a Titan.':'.'):' Every fifth brings a big one.'));tip('hVal','Valor. Foes pay it, training costs it. It is gone when a run ends.');tip('hRen','Renown to spend in the Hall. You earn it when you rise at dawn, and the more you ever earned, the stronger you are.');tip('nextB','One good thing to do next.');
-  for(let i=0;i<4;i++){tip('b'+i,()=>W.op===i?'An opening! Press now for a great blow.':heroTip(i));tip('u_w'+i,()=>heroTip(i));tip('u_w'+i+'B',()=>`One step of training: 10% more damage for ${wr(i)?wr(i).name:'this warrior'}, until the run ends. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')))}
-  for(let i=0;i<4;i++)tip('x_w'+i,()=>`Training. ${wr(i)?wr(i).name:'This warrior'} hits 10% harder for this run: ${FW.fmt(atk(i))} to ${FW.fmt(atk(i)*N.up.war.mult)}. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')));tip('x_vig',()=>`Shield wall. Health ${FW.fmt(maxHp())} to ${FW.fmt(maxHp()*N.up.vig.mult)} for this run.`+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));tip('pzB',()=>W.pause?'Go on':'Stops the fight and every clock.'+(TOUCH?'':' Key '+keyName('pause')));tip('chB','Nothing here has to be chosen now. The fight waits while you look.');tip('altH','Each stone changes the rules for you and for the foes. The crown ♛ is the first socket: a stone there is half again as strong for both, and one without numbers lends 20% damage. Swapping ends the combo.');
-  tip('u_vigB',()=>'One step of training: 10% more health, until the run ends.'+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));
+  tip('hWave',()=>'The wave you are on.'+(S.best>=3||past()?' Every fifth has a Jarl'+(S.best>=35||S.ages||S.sagas?', wave 40 a Titan.':'.'):' Every fifth brings a big one.'));tip('hVal','Valor. Foes pay it, training costs it. It is gone when a run ends.');tip('hRen',()=>S.total?'Renown to spend in the Hall. You earn it when you rise at dawn, and the more you ever earned, the stronger you are.':'');tip('nextB','One good thing to do next.');
+  for(let i=0;i<4;i++){tip('b'+i,()=>W.op===i?'An opening! Press now for a great blow.':heroTip(i));tip('u_w'+i,()=>heroTip(i));tip('u_w'+i+'B',()=>`One step of training: ${gainPct('w'+i)} more damage for ${wr(i)?wr(i).name:'this warrior'}, until the run ends. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')))}
+  for(let i=0;i<4;i++)tip('x_w'+i,()=>`Training. ${wr(i)?wr(i).name:'This warrior'} hits ${gainPct('w'+i)} harder for this run: ${FW.fmt(atk(i))} to ${FW.fmt(atk(i)*train(S.lv['w'+i]+1)/train(S.lv['w'+i]))}. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')));tip('x_vig',()=>`Shield wall. Health ${FW.fmt(maxHp())} to ${FW.fmt(maxHp()*train(S.lv.vig+1)/train(S.lv.vig))} for this run.`+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));tip('pzB',()=>W.pause?'Go on':'Stops the fight and every clock.'+(TOUCH?'':' Key '+keyName('pause')));tip('chB','Nothing here has to be chosen now. The fight waits while you look.');tip('altH','Each stone changes the rules for you and for the foes. The crown ♛ is the first socket: a stone there is half again as strong for both, and one without numbers lends 20% damage. Swapping ends the combo.');
+  tip('u_vigB',()=>`One step of training: ${gainPct('vig')} more health, until the run ends.`+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));
   tip('bOath',()=>noOath()?'Oathfall is forbidden now.':'Oathfall: all four strike at once, the foe flies up and loses half his weight.'+(S.gauge>=100?'\nReady.':`\nThe bar is at ${Math.floor(S.gauge)}%. Hits fill it.`));
   tip('bClose',()=>S.closer?`${CLOSE[S.closer].name}: ${CLOSE[S.closer].desc}. Ends the chain, from a combo of ${N.close.min} on.`:'Choose a closing blow first: see the choices button.');
   tip('t_fight',()=>(S.offer||S.own||S.best>=2||past()?'Training, Lawstones, and what comes next':'Training and what comes next'));tip('t_macro','The order your four fight in by themselves, and what else runs alone');tip('t_hall','Dawn, warriors, vows and everything Renown buys');tip('t_fate','Twilight, creeds, worlds and the Loom');
@@ -1456,7 +1507,7 @@ function foeStep(dt){const f=W.foe;if(!f)return;f.age+=dt;f.flash-=dt;if(f.x>f.h
   if(f.air){const g=gravity();f.vy-=g*dt;f.h+=f.vy*dt;f.rot+=dt*(2+Math.abs(f.vy)/160);const top=f.id==='chained'?N.low:N.air.ceil;if(f.h>top&&!f.fresh){f.h=top;f.vy=Math.min(0,f.vy)}
     if(f.h<=0&&f.bounce){f.bounce=false;f.h=0;f.vy=N.air.launch*(f.high?1:.85);FW.fx.shake(.15);FW.fx.burst(f.x,G,12);show('Bounce')}
     else if(f.h<=0&&(mods().law.bounce&&!f.slid||mark('ice')&&!W.slid)){if(mods().law.bounce&&!f.slid)f.slid=true;else W.slid=true;f.h=0;f.vy=N.air.launch*N.law.bounce;f.fresh=false;W.combo+=0;FW.fx.burst(f.x,G,8);show('Bounce');sfx('ground')}
-    else if(f.h<=0){f.h=0;f.vy=0;f.air=false;f.fresh=false;f.rot=0;f.hits=Math.floor(f.hits/2);f.stun=N.air.floor*mods().floor;f.cd=f.k.cd*mods().cd*.6*(f.afx==='swift'?.5:1);f.sync=[];f.sky=-1;S.stat.drops++;W.air12=0;W.climb=0;if(W.road){endRoad(false);return}if(S.deep){show('Dropped');sfx('drop');W.ravens=[];chainHurt(4+W.combo*N.deep.drop);return}W.drops++;W.lab.drops++;W.ravens=[];if(walled(f))f.wall=0;const w0=weight();sfx('drop');if(mods().res.steam&&W.combo>3){S.stat.combo=Math.max(S.stat.combo,W.combo);W.combo=Math.floor(W.combo/2);W.mp=0;W.flow=0;show('Dropped')}else if(crd('pack')&&W.foe2&&W.foe2.air)show('One down');else{endCombo();show('Dropped')}FW.fx.burst(f.x,G,8);const m=mods();if(m.land<0){f.hp=Math.min(f.max,f.hp-f.max*m.land);S.hp=Math.min(maxHp(),S.hp-maxHp()*m.dropHurt)}else if(m.land){if(hurtFoe(f.max*m.land*(f.k.from>98?.43:1)*(m.res.star?w0:1),'--warn',1))return;hurtUs(maxHp()*m.dropHurt)}}}
+    else if(f.h<=0){f.h=0;f.vy=0;f.air=false;f.fresh=false;f.rot=0;f.hits=Math.floor(f.hits/2);f.stun=N.air.floor*mods().floor;f.cd=f.k.cd*mods().cd*.6*(f.afx==='swift'?.5:1);f.sync=[];f.sky=-1;S.stat.drops++;W.air12=0;W.climb=0;if(W.road){endRoad(false);return}if(S.deep){show('Dropped');sfx('drop');W.ravens=[];chainHurt(4+W.combo*N.deep.drop);return}W.drops++;W.lab.drops++;W.ravens=[];if(f.id==='wight'&&f.hp<f.max){f.hp=Math.min(f.max,f.hp+f.max*(W.mass>1?.08:.2));pop(f.x,G-100,'heals','--good')}if(walled(f))f.wall=0;const w0=weight();sfx('drop');if(mods().res.steam&&W.combo>3){S.stat.combo=Math.max(S.stat.combo,W.combo);W.combo=Math.floor(W.combo/2);W.mp=0;W.flow=0;show('Dropped')}else if(crd('pack')&&W.foe2&&W.foe2.air)show('One down');else{endCombo();show('Dropped')}FW.fx.burst(f.x,G,8);const m=mods();if(m.land<0){f.hp=Math.min(f.max,f.hp-f.max*m.land);S.hp=Math.min(maxHp(),S.hp-maxHp()*m.dropHurt)}else if(m.land){if(hurtFoe(f.max*m.land*(f.k.from>98?.43:1)*(m.res.star?w0:1),'--warn',1))return;hurtUs(maxHp()*m.dropHurt)}}}
   else if(f.x<=f.hx){
     if(S.coach===0)return;
     if(f.stun>0)f.stun-=dt;
@@ -1477,10 +1528,22 @@ let V={x0:0,y0:0,w:800,h:500,s:1},NAR=false,AX=0,SH=0,X1=800,Y1=500;
 function look(g){try{V=FW.view(g.canvas)}catch(e){}if(!(V.w>0))V={x0:0,y0:0,w:800,h:500,s:1};NAR=V.w<720;AX=NAR?V.x0:0;X1=V.x0+V.w-(innerWidth>900?(parseFloat(document.body.style.getPropertyValue('--fw-dr'))||0)/V.s:0);SH=NAR?X1-127-FX:Math.min(0,X1-FX-130);Y1=V.y0+V.h;for(let i=0;i<4;i++)HOME[i][0]=NAR?V.x0+116+i*56:122+i*70}
 /* a foe as he is drawn: moved by SH, and walking in from beyond the edge of the picture */
 function seen(f){if(!f)return f;const d=Object.create(f);d.hx=f.hx+SH;d.x=f.x>f.hx?d.hx+(f.x-f.hx)*Math.max(1,(V.x0+V.w+60-d.hx)/(FX+260-f.hx)):f.x+SH;return d}
+/* the place behind the fight: shapes in the theme's quiet colours, so the foe and the band stay the brightest things */
+function scene(g,c,T,L,Y0){const k=S.deep?'hall':place().k,R=L+V.w,top=Y0*.4,each=(gap,off,fn)=>{for(let x=off+Math.floor((L-90)/gap)*gap,n=Math.floor((L-90)/gap);x<R+90;x+=gap,n++)fn(x,((n%7)+7)%7)},poly=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()},card=()=>g.fillStyle=c('--card'),edge=()=>g.fillStyle=c('--border');
+  if(k==='hall'){each(175,30,x=>{card();g.fillRect(x,top+120,34,G-120-top);edge();g.globalAlpha=.6;g.fillRect(x+27,top+120,7,G-120-top);g.globalAlpha=1;g.fillRect(x-9,top+112,52,14);g.fillRect(x-6,G-12,46,12)});return}
+  if(k==='shore'){each(230,60,(x,n)=>{const h=150+n*13;edge();poly(x,G,x+5,G-h,x+12,G-h,x+15,G);g.fillRect(x-38,G-h+24,88,6);g.fillStyle=c('--border-strong');const a=Math.sin(T*.8+n)*5;poly(x-34+a,G-h+66,x-28,G-h+30,x-16,G-h+30,x-8+a,G-h+66);g.beginPath();g.arc(x-21+a*1.4,G-h+69,4,0,7);g.fill();card();poly(x+90,G,x+90,G-48,x+122,G-82,x+154,G-48,x+154,G)});
+    for(let r=0;r<3;r++){g.fillStyle=c('--info');g.globalAlpha=.13;g.beginPath();g.moveTo(L-20,G);for(let x=L-20;x<=R+20;x+=20)g.lineTo(x,G-12-r*11+Math.sin(x/46+T*(.5+r*.2)+r*2)*5);g.lineTo(R+20,G);g.fill()}g.globalAlpha=1;return}
+  if(k==='pines'){for(const [gap,off,w,h,f] of [[74,10,38,190,card],[132,70,56,265,edge]]){each(gap,off,(x,n)=>{const H=h+n*11,s=Math.sin(T*.35+n*1.3+gap)*4;f();g.globalAlpha=f===edge?.75:1;g.fillRect(x-4,G-34,8,34);for(let i=0;i<4;i++){const y=G-26-i*(H-60)/4,z=w*(1-i*.2);poly(x-z+s*i*.4,y,x+s*(i+1)*.5,y-(H-60)/4-34,x+z+s*i*.4,y)}});g.globalAlpha=1}return}
+  if(k==='mere'){const m=L+V.w*.62,y=top+128;g.fillStyle=c('--fg');g.globalAlpha=.16;g.beginPath();g.arc(m,y,46,0,7);g.fill();g.globalAlpha=.07;g.beginPath();g.arc(m,y,66,0,7);g.fill();for(let i=0;i<7;i++){g.globalAlpha=.13-i*.012;const w=70-i*6+Math.sin(T+i*1.7)*10;g.fillRect(m-w/2,G-84+i*12,w,4)}g.globalAlpha=1;edge();g.globalAlpha=.55;g.fillRect(L,G-96,V.w,3);g.globalAlpha=1;
+    each(58,12,(x,n)=>{g.strokeStyle=c('--border-strong');g.lineWidth=3;for(let i=0;i<3;i++){const h=46+((n+i*2)%5)*13,b=Math.sin(T*.7+n+i)*5;g.beginPath();g.moveTo(x+i*9,G);g.quadraticCurveTo(x+i*9,G-h/2,x+i*9+b,G-h);g.stroke();if(i===1){edge();g.beginPath();g.ellipse(x+9+b,G-h-7,4,11,0,0,7);g.fill()}}});return}
+  if(k==='pass'){for(const [gap,off,h,f] of [[210,40,250,card],[320,150,170,edge]])each(gap,off,(x,n)=>{const H=h+n*14,w=gap*.62;f();g.globalAlpha=f===edge?.7:1;poly(x-w,G,x-w*.3,G-H*.72,x,G-H,x+w*.42,G-H*.6,x+w,G);g.fillStyle=c('--fg');g.globalAlpha=.2;poly(x-w*.3,G-H*.72,x,G-H,x+w*.42,G-H*.6,x+w*.16,G-H*.68,x+4,G-H*.6,x-w*.12,G-H*.7);g.globalAlpha=1});
+    g.fillStyle=c('--fg');g.globalAlpha=.35;for(let i=0;i<34;i++){const w=V.w+40,x=L-20+(((i*97-T*(26+i%5*9))%w)+w)%w,y=Y0+((i*53+T*(20+i%4*8))%(G-Y0));g.fillRect(x,y,3,3)}g.globalAlpha=1;return}
+  /* the rim: ribs of something huge, broken stones that hang in the air, stars below the floor line */
+  g.fillStyle=c('--fg');for(let i=0;i<40;i++){g.globalAlpha=.15+.2*(i%3);g.fillRect(L+(i*131)%V.w,Y0+(i*71)%(G-Y0-40),2,2)}g.globalAlpha=1;each(190,60,(x,n)=>{const h=210+n*14;g.strokeStyle=c('--border');g.lineWidth=20;g.lineCap='round';g.beginPath();g.moveTo(x,G+8);g.quadraticCurveTo(x-64,G-h*.7,x+44,G-h);g.stroke();g.lineCap='butt';card();const y=G-120-n*22+Math.sin(T*.6+n*2)*6;poly(x+72,y,x+96,y-17,x+126,y-6,x+114,y+20,x+84,y+22)})}
 function draw(g){look(g);sizeText();const c=FW.css,mo=!FW.reducedMotion(),f=seen(W.foe),f2=seen(W.foe2),T=mo?W.t:0,L=V.x0,Y0=V.y0,FX=545+SH;
   const sky=g.createLinearGradient(0,Y0,0,G);sky.addColorStop(0,c('--bg'));sky.addColorStop(1,c('--card'));g.fillStyle=sky;g.fillRect(L,Y0,V.w,V.h);
   g.lineWidth=26;g.globalAlpha=.1;for(let a=0;a<3;a++){g.strokeStyle=c(['--good','--info','--special'][a]);g.beginPath();for(let x=L-20;x<=L+V.w+20;x+=40)g.lineTo(x,Y0*.5+90+a*34+Math.sin(x/120+a*1.7+T*.25)*26);g.stroke()}
-  g.globalAlpha=1;for(let x=30+Math.floor((L-70)/175)*175;x<L+V.w;x+=175){g.fillStyle=c('--card');g.fillRect(x,Y0*.4+120,34,G-120-Y0*.4);g.fillStyle=c('--border');g.globalAlpha=.6;g.fillRect(x+27,Y0*.4+120,7,G-120-Y0*.4);g.globalAlpha=1;g.fillRect(x-9,Y0*.4+112,52,14);g.fillRect(x-6,G-12,46,12)}
+  g.globalAlpha=1;scene(g,c,T,L,Y0);
   g.fillStyle=c('--border');g.fillRect(L,G,V.w,Y1-G);g.fillStyle=c('--border-strong');g.fillRect(L,G,V.w,3);
   if(S.world!=='home'){const w=WORLD[S.world==='end'&&endLaw()[0]!=='all'?endLaw()[0]:S.world];g.globalAlpha=.13;g.fillStyle=c(w.col);g.fillRect(L,Y0,V.w,G-Y0);g.globalAlpha=1}
   const mg=mods().law.gust&&!S.camp;if(mg){const li=gust()<1;g.strokeStyle=c('--fg');g.lineWidth=2;g.globalAlpha=.3;for(let i=0;i<9;i++){const y=((i*61+(li?-1:1.6)*T*70)%380+380)%380+20,x=(NAR?L+220:420)+i*41;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+(li?14:34));g.stroke()}g.globalAlpha=1;g.textAlign='center';txt(g,c,li?'Light air':'Heavy air',X1-60,G-14,19,li?'--good':'--warn')}
@@ -1505,6 +1568,7 @@ function bar(g,c,x,y,w,h,p,col){g.fillStyle=c('--bg');g.fillRect(x-2,y-2,w+4,h+4
 function hud(g,c,f,f2,FX){const l=V.x0+12,t=V.y0+12,wd=NAR?Math.min(250,V.w*.44):250,hz=NAR?30:24;g.textAlign='left';bar(g,c,l,t,wd,hz,S.hp/maxHp(),S.hp<maxHp()*.35?'--bad':'--good');txt(g,c,'Health '+FW.fmt(Math.max(0,Math.ceil(S.hp))),l+8,t+hz*.76,17,'',wd-14);
   if(!noOath()){bar(g,c,l,t+hz+6,wd,NAR?12:9,S.gauge/100,S.gauge>=100?'--accent':'--info')}
   const lu=ASK[askOf(S.wave)];if(lu&&!S.camp){const z=W.t-W.lastHit<.5?W.askK:1;txt(g,c,(z>1?'▲ ':z<1?'▼ ':'')+lu.name,l,t+hz+(NAR?42:34),16,W.t-W.lastHit<.5?W.askK>1?'--good':W.askK<1?'--bad':'--muted':'--muted',wd)}
+  if(!S.camp&&!S.deep&&!W.road&&S.wave>10)txt(g,c,place().name,l,t+hz+(NAR?42:34)+(lu?22*TZ:0),14,'--muted',wd);
   const two=f&&f2;if(f){const nm=(f,s)=>(f.afx?AFX[f.afx].name+' ':'')+(shade(f)||(f.id==='titan'?s?'Titan':'Titan of '+WORLD[S.world].name:f.kind?JARL[f.kind].name:f.k.name))+(needOf(f)>2?s?` (${needOf(f)})`:` (needs ${needOf(f)})`:'');g.textAlign='center';
     if(two)[f,f2].sort((a,b)=>a.hx-b.hx).forEach((f,i)=>{const x=NAR?FX-70+i*140:FX-55+i*185;txt(g,c,nm(f,1),x,G+30,16,f.afx?AFX[f.afx].col:'',NAR?134:176);bar(g,c,x-(NAR?62:75),G+40,NAR?124:150,12,f.hp/f.max,'--bad')});
     else{txt(g,c,nm(f),FX,G+30,19,f.afx?AFX[f.afx].col:'',NAR?225:370);bar(g,c,FX-100,G+40,200,12,f.hp/f.max,'--bad');if(f.air){const w=weight();if(w>1.25)txt(g,c,'Weight ×'+w.toFixed(1),FX,G+68,14,w>2?'--warn':'--muted',200)}}}
@@ -1537,7 +1601,7 @@ function hero(g,c,i,f){const w=W.w[i],o=wr(i),A=o.arm,h=HOME[i],p=clamp(w.p,0,1)
   g.translate(10,-38);g.rotate(bow?0:-.9+e*1.9);g.strokeStyle=c('--fg');g.lineWidth=4;g.lineCap='round';g.beginPath();
   if(A==='Sword'){g.moveTo(0,0);g.lineTo(34,0);g.moveTo(7,-6);g.lineTo(7,6)}else if(A==='Spear'){g.moveTo(-18,0);g.lineTo(48,0)}
   else if(A==='Bow')g.arc(-4,0,20,-1.2,1.2);else if(A==='Knives'){g.moveTo(0,-5);g.lineTo(18,-9);g.moveTo(0,6);g.lineTo(18,10)}
-  else if(A==='Horn'){g.moveTo(-6,-16);g.quadraticCurveTo(16,-8,20,-26)}else if(A==='Hook'){g.moveTo(-6,0);g.lineTo(26,0);g.arc(26,8,8,-Math.PI/2,Math.PI*.7)}else if(A!=='Shield'&&A!=='Ravens'&&A!=='Fists'){g.moveTo(-6,0);g.lineTo(34,0)}g.stroke();
+  else if(A==='Horn'){g.moveTo(-6,-16);g.quadraticCurveTo(16,-8,20,-26)}else if(A==='Hook'){g.moveTo(-6,0);g.lineTo(26,0);g.arc(26,8,8,-Math.PI/2,Math.PI*.7)}else if(A!=='Shield'&&A!=='Ravens'&&A!=='Fists'&&A!=='Claws'){g.moveTo(-6,0);g.lineTo(34,0)}g.stroke();
   if(A==='Spear'){g.fillStyle=c('--accent');g.beginPath();g.moveTo(46,-6);g.lineTo(62,0);g.lineTo(46,6);g.fill()}
   if(A==='Axe'){g.fillStyle=c('--fg');g.beginPath();g.moveTo(24,-3);g.lineTo(20,-20);g.lineTo(44,-18);g.lineTo(36,-3);g.fill()}
   if(A==='Drum'){g.fillStyle=c('--warn');g.beginPath();g.arc(14,12,14,0,7);g.fill();g.fillStyle=c('--fg');g.beginPath();g.arc(14,12,9,0,7);g.fill()}
@@ -1545,6 +1609,11 @@ function hero(g,c,i,f){const w=W.w[i],o=wr(i),A=o.arm,h=HOME[i],p=clamp(w.p,0,1)
   if(A==='Shield'){g.fillStyle=c('--info');g.beginPath();g.arc(12,6,17,0,7);g.fill();g.fillStyle=c('--fg');g.beginPath();g.arc(12,6,5,0,7);g.fill()}
   if(A==='Ravens'){g.fillStyle=c('--fg');for(const y of [-22,2]){g.beginPath();g.moveTo(10,y);g.lineTo(30,y-9);g.lineTo(24,y);g.lineTo(32,y+8);g.fill()}}
   if(A==='Fists'){g.fillStyle='#e8c9a4';g.beginPath();g.arc(16,-5,7,0,7);g.arc(18,8,7,0,7);g.fill()}
+  if(A==='Net'){g.strokeStyle=c('--info');g.lineWidth=2.5;g.beginPath();g.arc(34,0,17,0,7);for(let i=-10;i<=10;i+=10){g.moveTo(34+i,-14);g.lineTo(34+i,14);g.moveTo(20,i);g.lineTo(48,i)}g.stroke()}
+  if(A==='Claws'){g.strokeStyle=c('--fg');g.lineWidth=4;g.beginPath();for(const y of [-8,0,8]){g.moveTo(10,y);g.quadraticCurveTo(26,y-2,32,y+7)}g.stroke()}
+  if(A==='Lantern'){g.fillStyle=c('--warn');g.globalAlpha*=.35;g.beginPath();g.arc(36,14,20,0,7);g.fill();g.globalAlpha/=.35;g.fillRect(29,5,14,18);g.fillStyle=c('--fg');g.fillRect(27,2,18,4);g.fillRect(27,22,18,4)}
+  if(A==='Chisel'){g.fillStyle=c('--fg');g.beginPath();g.moveTo(28,-6);g.lineTo(46,-3);g.lineTo(46,3);g.lineTo(28,6);g.fill();g.fillRect(-10,-7,10,14)}
+  if(A==='Banner'){g.fillStyle=c('--special');g.beginPath();g.moveTo(6,0);g.lineTo(38,0);g.lineTo(38,26);g.lineTo(22,18);g.lineTo(6,26);g.fill()}
   if(A==='Hammer'){g.fillStyle=c('--fg');g.fillRect(26,-15,16,30)}
   g.restore();
   if(bow&&w.on&&f){const a=h[0]+24+(f.x-h[0]-24)*e,b=h[1]-46+(G-f.h-MID-h[1]+46)*e;g.strokeStyle=c('--fg');g.lineWidth=3;const q=Math.atan2(G-f.h-MID-h[1]+46,f.x-h[0]-24);g.beginPath();g.moveTo(a,b);g.lineTo(a-26*Math.cos(q),b-26*Math.sin(q));g.stroke()}}
@@ -1560,8 +1629,9 @@ function foe(g,c,f,T){const s=f.k.s*1.15*(W.mass>1?1.3:1),cy=G-f.h-MID*(f.air?1:
   if(f.afx){g.globalAlpha=.28;g.fillStyle=c(AFX[f.afx].col);g.beginPath();g.arc(f.x,cy,52*s,0,7);g.fill();g.globalAlpha=1}
   g.save();g.translate(f.x,cy);if(f.air&&!FW.reducedMotion())g.rotate(f.rot);else if(f.air)g.rotate(.5);else if(f.stun>0)g.rotate(1.4);else if(f.id==='wisp')g.translate(0,Math.sin(T*4)*5);
   if(f.wind>0)g.translate(8*(1-f.wind/f.k.wind),0);g.scale(s,s);
-  const body=f.flash>0?c('--fg'):f.id==='wisp'?'#5fb6b0':f.id==='brute'?'#7c6a86':f.id==='jarl'?'#8a5560':f.id==='titan'?'#4f5fa8':f.id==='moth'?'#b59ad6':f.id==='iron'?'#8d949e':f.id==='ringer'?'#a88a4a':f.id==='thorn'?'#6f8f5a':f.id==='chained'?'#7a6f6a':f.id==='gilded'?'#ffcf5c':f.id==='first'?'#d8dce8':f.id==='mirror'?'#a9c7dd':f.id==='drinker'?'#59406e':'#6f8795';g.fillStyle=body;
-  if(f.id==='wisp'){g.beginPath();g.arc(0,-6,24,Math.PI,0);g.lineTo(20,30);g.lineTo(8,18);g.lineTo(0,32);g.lineTo(-8,18);g.lineTo(-20,30);g.fill()}
+  const body=f.flash>0?c('--fg'):f.id==='wisp'?'#5fb6b0':f.id==='brute'?'#7c6a86':f.id==='jarl'?'#8a5560':f.id==='titan'?'#4f5fa8':f.id==='moth'?'#b59ad6':f.id==='iron'?'#8d949e':f.id==='ringer'?'#a88a4a':f.id==='thorn'?'#6f8f5a':f.id==='chained'?'#7a6f6a':f.id==='gilded'?'#ffcf5c':f.id==='first'?'#d8dce8':f.id==='mirror'?'#a9c7dd':f.id==='drinker'?'#59406e':f.id==='oarsman'?'#4f7f8c':f.id==='stalker'?'#4d6b52':f.id==='wight'?'#8fb0a8':f.id==='rime'?'#b9d3e6':f.id==='hound'?'#9aa3ad':f.id==='breaker'?'#8c5a3c':f.id==='champion'?'#b0a06a':'#6f8795';g.fillStyle=body;
+  if(f.id==='hound'){g.beginPath();g.ellipse(4,8,28,13,0,0,7);g.fill();for(const x of [-16,-6,14,24])g.fillRect(x,14,6,24);g.beginPath();g.arc(-24,-6,12,0,7);g.fill();g.beginPath();g.moveTo(-24,-14);g.lineTo(-18,-30);g.lineTo(-13,-12);g.moveTo(-34,-8);g.lineTo(-46,-1);g.lineTo(-30,4);g.moveTo(28,4);g.lineTo(46,-12);g.lineTo(32,12);g.fill();g.fillStyle=c('--warn');g.fillRect(-32,-10,5,4)}
+  else if(f.id==='wisp'){g.beginPath();g.arc(0,-6,24,Math.PI,0);g.lineTo(20,30);g.lineTo(8,18);g.lineTo(0,32);g.lineTo(-8,18);g.lineTo(-20,30);g.fill()}
   else{g.fillRect(-13,14,9,24);g.fillRect(5,14,9,24);g.beginPath();g.moveTo(-22,-20);g.lineTo(20,-22);g.lineTo(16,18);g.lineTo(-15,18);g.fill();g.beginPath();g.arc(-3,-29,12,0,7);g.fill();g.fillRect(-30,-14,9,28)}
   if(f.id==='brute'||f.k.from>98){g.fillStyle='#ddd6c4';for(const d of [-1,1]){g.beginPath();g.moveTo(-3+d*9,-37);g.lineTo(-3+d*22,-52);g.lineTo(-3+d*14,-33);g.fill()}}
   if(f.k.from>98){g.fillStyle='#ffcf5c';g.fillRect(-14,-42,22,5)}
@@ -1573,7 +1643,14 @@ function foe(g,c,f,T){const s=f.k.s*1.15*(W.mass>1?1.3:1),cy=G-f.h-MID*(f.air?1:
   if(f.id==='thorn'){g.fillStyle='#c8e0a0';for(let i=0;i<6;i++){const a=i*1.05;g.beginPath();g.moveTo(Math.cos(a)*20,Math.sin(a)*20);g.lineTo(Math.cos(a+.2)*38,Math.sin(a+.2)*38);g.lineTo(Math.cos(a+.4)*20,Math.sin(a+.4)*20);g.fill()}}
   if(f.id==='chained'){g.strokeStyle='#d9dee8';g.lineWidth=4;g.beginPath();g.arc(16,26,7,0,7);g.moveTo(30,34);g.arc(24,34,6,0,7);g.stroke()}
   if(f.id==='shield'){g.fillStyle='#9a7440';g.beginPath();g.arc(-24,0,22,0,7);g.fill();g.strokeStyle='#d9dee8';g.lineWidth=4;g.stroke();g.beginPath();g.arc(-24,0,5,0,7);g.stroke()}
-  g.fillStyle=c('--warn');g.fillRect(-11,-32,5,4);g.fillRect(-2,-32,5,4);g.restore();
+  if(f.id==='oarsman'){g.strokeStyle='#a88a5a';g.lineWidth=6;g.beginPath();g.moveTo(-34,-46);g.lineTo(-22,40);g.stroke();g.fillStyle='#a88a5a';g.beginPath();g.ellipse(-36,-54,7,16,-.15,0,7);g.fill()}
+  if(f.id==='stalker'){g.strokeStyle='#c0a47a';g.lineWidth=4;g.beginPath();for(const d of [-1,1]){g.moveTo(-3+d*6,-38);g.lineTo(-3+d*17,-58);g.moveTo(-3+d*11,-48);g.lineTo(-3+d*24,-48)}g.stroke()}
+  if(f.id==='wight'){g.fillStyle='#d5e8e2';g.globalAlpha=.55;for(let i=0;i<4;i++){g.beginPath();g.ellipse(-14+i*10,22+(i%2)*7,4,13,0,0,7);g.fill()}g.globalAlpha=1}
+  if(f.id==='rime'&&(f.n||0)<5){g.strokeStyle='#ffffff';g.lineWidth=4;g.strokeRect(-28,-46,54,86);g.beginPath();for(let i=0;i<(f.n||0);i++){g.moveTo(-28+i*13,-46);g.lineTo(-18+i*11,40)}g.stroke()}
+  if(f.id==='breaker'){g.strokeStyle='#e8c9a4';g.lineWidth=6;g.beginPath();g.moveTo(-40,-34);g.lineTo(-28,-6);g.lineTo(-38,2);g.lineTo(-26,28);g.stroke()}
+  if(f.id==='champion'){g.fillStyle='#ffe9a8';for(const d of [-1,1]){g.beginPath();g.moveTo(-3+d*11,-34);g.lineTo(-3+d*30,-52);g.lineTo(-3+d*13,-24);g.fill()}g.fillRect(-32,-30,5,56)}
+  if(f.crack){g.strokeStyle=c('--fg');g.lineWidth=2;g.beginPath();for(let i=0;i<Math.min(10,f.crack);i++){const a=i*2.4;g.moveTo(Math.cos(a)*6,Math.sin(a)*8);g.lineTo(Math.cos(a+.3)*17,Math.sin(a+.3)*18)}g.stroke()}
+  if(f.id!=='hound'){g.fillStyle=c('--warn');g.fillRect(-11,-32,5,4);g.fillRect(-2,-32,5,4)}g.restore();
   if(walled(f)){g.strokeStyle=c('--info');g.lineWidth=6;const n=N.jarl.wall;for(let i=f.wall;i<n;i++){g.beginPath();g.arc(f.x,cy,58*s,i/n*6.283+.06,(i+1)/n*6.283-.06);g.stroke()}}
   if(f.burn){g.fillStyle=c('--warn');for(let i=0;i<f.burn;i++){const x=f.x-20+i*10;g.beginPath();g.moveTo(x-5,cy+18);g.lineTo(x,cy-4-Math.sin(T*9+i)*6);g.lineTo(x+5,cy+18);g.fill()}}
   g.fillStyle=c('--accent');g.beginPath();g.arc(f.x,G-f.h-MID,f.air?6:0,0,7);g.fill();
@@ -2116,9 +2193,19 @@ function fpsMeter(){let m=$('fwFps');if(!P.showFps){if(m)m.remove();return}if(!m
 function catchUp(){if(!GAME.offlineCapSec)return;const real=(Date.now()-_lastSeen)/1000,away=Math.min(GAME.offlineCapSec,real);_lastSeen=Date.now();
   if(away<10||tele.played<3)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(real>=72000&&GAME.recap&&!welcome){welcome={sec:real,msg};if(msg)note(msg)}else if(msg)toast(msg,6000)}
 
+/* ---------- back to the page with all games ----------
+   Only on the public site; HOME is '' anywhere else and nothing shows. The browser's own back is never touched. "All games" saves, then goes back in the tab's history to the front page the game was opened from, so that page stands as it was left; a game opened from a link just opens the front page */
+const HOME=/\.github\.io$/.test(location.hostname)?location.origin+'/':'',isHome=u=>!!HOME&&String(u||'').split(/[?#]/)[0].replace(/index\.html$/,'')===HOME;
+function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.currentEntry?n.currentEntry.index:0,at=i>0?safe(()=>n.entries().slice(0,i).reverse().find(e=>isHome(e.url)),null):null;
+  let left=false,t=0;const go=()=>{clearTimeout(t);if(!left)location.href=HOME};
+  if(!at&&(n||!isHome(document.referrer)||history.length<2))return go();
+  addEventListener('pagehide',()=>{left=true;clearTimeout(t)},{once:true});t=setTimeout(go,1500);
+  try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
+function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const tabs=ui.el('div',b,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
   const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
@@ -2197,6 +2284,7 @@ function boot(){
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
+    homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -2207,6 +2295,7 @@ function boot(){
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
 addEventListener('storage',e=>{if(e.key===K(slotKey(slot)+':owner')&&e.newValue&&e.newValue!==TAB)lostOwner()});
 addEventListener('beforeunload',saveNow);
+addEventListener('pagehide',()=>{if(booted)saveNow()}); // iPhones send no beforeunload
 document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){_lastSeen=Date.now();saveNow()}else{prev=performance.now()}});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
