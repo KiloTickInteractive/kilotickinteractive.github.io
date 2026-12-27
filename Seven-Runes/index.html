@@ -1211,7 +1211,7 @@ function drawChoice(g,V){const p=C.p.getBoundingClientRect(),c=FW.panes.main.can
   const id=IDS[C.i],[x]=at(C.i),y=V.y0+H*.93,q=z*1.7;C.sp.push([C.i,x]);g.save();g.translate(x,y);oval(g,0,0,26*z,8*z,'#0007');g.strokeStyle=FW.css('--accent');g.lineWidth=2;g.beginPath();g.ellipse(0,0,26*z,8*z,0,0,7);g.stroke();g.scale(q,q);MAPS.person(g,{...WHO[id].look,c:FW.css(WHO[id].look.c)},0,0,'down',calm?0:(C.t*.7)%1,calm);sigil(g,WHO[id].rune,0,-48,6);g.restore()}
 
 const GAME={
-  id:'sevenrunes2',name:'Seven Runes',version:'v0.20',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
+  id:'sevenrunes2',name:'Seven Runes',version:'v0.21',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   defaults:()=>({map:MAPS.fresh(WORLD),hero:{id:'',lv:1,xp:0,hp:0,mp:0,w:'stick',a:'robe',c:'',less:{}},ally:{id:'',hp:0,mp:0},runes:[],rv:Object.fromEntries(IDS.map(k=>[k,{met:0,beat:0,at:0,bag:[]}])),lore:{},chords:{},rest:['inn','M'],pace:1,auto:false,sound:true,n:{fights:0,won:0,duels:0,falls:0,secs:0}}),
@@ -1299,6 +1299,20 @@ let lessonHold=false,stopHold=false;
 const sndBtns=[];
 function soundSync(){if(!GAME.sound)return;const on=!!safe(()=>GAME.sound.get(),true);for(const [b,long] of sndBtns){const x=(on?'🔊':'🔇')+(long?on?' Sound is on':' Sound is off':'');if(b.textContent!==x){b.textContent=x;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Sound is on':'Sound is off');b.title=on?'Turn sound off':'Turn sound on'}}}
 function soundBtn(host,long){const b=document.createElement('button');b.type='button';b.onclick=()=>{GAME.sound.set(!GAME.sound.get());soundSync();if(booted)save()};host.prepend(b);sndBtns.push([b,long]);return b}
+/* ---------- start muted: the landing page's switch, stored as library:mute = '1' ----------
+   Goes into the FRAMEWORK script right after soundBtn, and hush.watch() into loop() beside soundSync().
+   Nothing is saved: the game runs with its sound settings as they are, its output is turned to zero, and the sound button reads as off.
+   Any press on a sound control in the game brings the sound back until the page is opened again. With the switch off, all of this does nothing. */
+const hush=(()=>{const h={on:false,watch(){}},AC=window.AudioContext||window.webkitAudioContext;try{h.on=localStorage.getItem('library:mute')==='1'}catch(e){}
+  if(!h.on||!AC){h.on=false;return h}
+  const outs=[],lift=()=>{h.on=false;for(const o of outs)o.gain.value=1};
+  class Quiet extends AC{constructor(...a){super(...a);const o=this._out=super.createGain();o.gain.value=h.on?0:1;o.connect(super.destination);outs.push(o)}get destination(){return this._out||super.destination}}
+  window.AudioContext=window.webkitAudioContext=Quiet;
+  const raw=GAME.sound;if(raw)GAME.sound={get:()=>!h.on&&raw.get(),set(v){if(v&&h.on)lift();raw.set(v)}};
+  /* sound controls of the game's own (a key, a slider, a line in a panel) change its settings without GAME.sound */
+  const now=()=>{const r=[raw&&!!raw.get()],walk=(o,d)=>{for(const k in o){const v=o[k];if(v&&typeof v==='object'){if(d&&!Array.isArray(v))walk(v,d-1)}else if(/^(sound|sfx|fx|mus|music|mute|vol|volOn|loud)$/i.test(k))r.push(v)}};walk(S,2);walk(P,0);return r.join()};let was;
+  h.watch=()=>{if(!h.on)return;const n=safe(now,was);if(was===undefined)was=n;else if(n!==was){lift();if(raw&&!raw.get())raw.set(true);save()}};
+  return h})();
 
 /* ---------- how to play: GAME.howto=[[title,text],...] or a function. Opens by itself the first time, then from ? ---------- */
 function howto(first){if(first&&GAME.howtoFirst)return dialog.open('How to play',(b,close)=>{const d=ui.el('div',b,'fwHow');for(const t of GAME.howtoFirst)ui.el('p',d,'',t).style.margin='6px 0';ui.btn(ui.row(b),'Got it',()=>close(1)).setAttribute('autofocus','')});
@@ -1572,7 +1586,7 @@ function loop(now){
   try{const dt=Math.min(.25,Math.max(0,(now-prev)/1000));prev=now;advance(dt);
     const gap=P.fps==='vsync'?0:1000/({60:60,30:30,eco:10}[P.fps]);
     if(!saverOn&&now-lastDraw>=gap-2){if(lastDraw)tele.frame(now-lastDraw);lastDraw=now;draw()}
-    if((uiT+=dt)>.25){uiT=0;if(!document.hidden){GAME.ui(panes);fpsMeter();soundSync();lessonTick();hintTick();if(_stop)_stop.sync();if(GAME.gameFirst)toastSpot()}}
+    if((uiT+=dt)>.25){uiT=0;if(!document.hidden){GAME.ui(panes);fpsMeter();hush.watch();soundSync();lessonTick();hintTick();if(_stop)_stop.sync();if(GAME.gameFirst)toastSpot()}}
     if((teleT+=dt)>=1){teleT=0;tele.sample();if(P.saverMin>0&&!saverOn&&Date.now()-lastInput>P.saverMin*60000)enterSaver()}
     if((saveT+=dt)>12){saveT=0;save()}}
   catch(e){loopErr(e)}
