@@ -93,10 +93,12 @@ body.gameFirst #toast{left:8px;right:8px;transform:none;bottom:auto;top:var(--fw
 .fwDB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px}
 .fwPad{position:absolute;inset:0 var(--fw-dr,0px) 0 0;pointer-events:none;z-index:5}
 .fwPadOn .ov.br{bottom:124px}
-.fwStick{position:absolute;left:78px;bottom:20px;width:112px;height:112px;margin-left:-56px;box-sizing:border-box;border:2px solid var(--border-strong,var(--border));border-radius:50%;background:color-mix(in srgb,var(--panel) 45%,transparent);opacity:.75}
+.fwStick{position:absolute;left:78px;bottom:20px;width:112px;height:112px;margin-left:-56px;box-sizing:border-box;border:2px solid var(--border-strong,var(--border));border-radius:50%;background:color-mix(in srgb,var(--panel) 45%,transparent);opacity:calc(.75*var(--pad-see,1))}
+/* Settings, Controls: while the slider moves, the window steps aside and the thumb controls themselves show the change */
+.fwPadPeek .modal{background:transparent}.fwPadPeek .modal>.box{visibility:hidden}.fwPadPeek .fwPadSee{visibility:visible}.fwPadSee{background:var(--panel);border-radius:8px;padding:8px}.fwPadSee input{flex:1;min-width:140px;min-height:36px;accent-color:var(--accent)}
 .fwStick.on{margin-top:-56px;border-color:var(--accent);opacity:1}.fwStick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:var(--muted)}
 button.fwPadB{position:absolute;right:14px;bottom:18px;width:88px;height:88px;min-width:0;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:700;line-height:1.1;color:var(--fg);background:color-mix(in srgb,var(--panel) 65%,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-button.fwPadB[hidden]{display:none}button.fwPadB.n1{right:104px;bottom:10px;width:72px;height:72px}button.fwPadB.n2{right:84px;bottom:92px;width:66px;height:66px;font-size:12px}button.fwPadB.n3{right:10px;bottom:114px;width:62px;height:62px;font-size:12px}
+button.fwPadB{opacity:var(--pad-see,1)}button.fwPadB.on{opacity:1}button.fwPadB[hidden]{display:none}button.fwPadB.n1{right:104px;bottom:10px;width:72px;height:72px}button.fwPadB.n2{right:84px;bottom:92px;width:66px;height:66px;font-size:12px}button.fwPadB.n3{right:10px;bottom:114px;width:62px;height:62px;font-size:12px}
 button.fwPadB.on{background:var(--accent);color:var(--on-accent,var(--bg))}.fwPadB svg{width:28px;height:28px;fill:currentColor}
 .fwPadAsk{position:absolute;left:0;right:0;top:20%;margin:auto;width:min(360px,90%);padding:14px;text-align:center;z-index:37;border:2px solid var(--accent);border-radius:12px;background:var(--panel)}.fwPadAsk b{display:block;margin-bottom:10px}
 .fwPadCur{position:fixed;left:-17px;top:-17px;width:34px;height:34px;z-index:38;pointer-events:none;box-sizing:border-box;border:3px solid var(--fg);border-radius:50%;outline:2px solid var(--bg);background:linear-gradient(var(--accent),var(--accent)) center/3px 13px no-repeat,linear-gradient(var(--accent),var(--accent)) center/13px 3px no-repeat}
@@ -133,13 +135,14 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 #sdMenu h2,#sdMenu p{margin:0;text-align:center}#sdMenu h2{font-size:1.25em}#sdMenu p{color:#c9b8c4;font-size:.9em}
 #sdMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;justify-content:center;padding:5px 12px;border:2px solid transparent;border-radius:4px;background:#463a60;color:#fff4dc;text-align:left}#sdMenu button small{color:#d9cbd6;font-size:.85em}#sdMenu button.on{border-color:#ffd97a;background:#5a4d74}#sdMenu button.on b::before{content:"▸ "}#sdMenu button:disabled{opacity:.55}
 #sdPad{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:92%;padding:10px 14px;border:2px solid var(--accent);border-radius:10px;background:var(--panel);font-size:calc(16px*var(--fs));font-weight:700;display:flex;gap:12px;align-items:center}
-.ctlStick{position:absolute;left:84px;top:auto;bottom:22px;width:116px;height:76px;margin-left:-58px;border:2px solid var(--border-strong);border-radius:38px;background:color-mix(in srgb,var(--panel) 55%,transparent);pointer-events:none;opacity:.8;z-index:4}
+.ctlStick{position:absolute;left:84px;top:auto;bottom:22px;width:116px;height:76px;margin-left:-58px;border:2px solid var(--border-strong);border-radius:38px;background:color-mix(in srgb,var(--panel) 55%,transparent);pointer-events:none;opacity:calc(.8*var(--pad-see,1));z-index:4}
 .ctlStick.on{margin-top:-38px;border-color:var(--accent);opacity:1}
 .ctlStick::before,.ctlStick::after{content:"";position:absolute;top:28px;border:9px solid transparent}
 .ctlStick::before{left:2px;border-right-color:var(--fg)}.ctlStick::after{right:2px;border-left-color:var(--fg)}
 .ctlStick i{position:absolute;z-index:1;left:33px;top:13px;width:46px;height:46px;border-radius:50%;background:var(--muted)}
 .ctlPads{position:absolute;right:calc(14px + var(--fw-dr,0px));bottom:14px;width:216px;height:232px;z-index:5;pointer-events:none}
 .ctlB{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:68px;height:68px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:1.1;font-weight:700;color:var(--fg);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ctlB{opacity:var(--pad-see,1)}.ctlB.on{opacity:1}
 .ctlB svg{width:22px;height:22px;fill:currentColor}.ctlB.jump svg{width:32px;height:32px}
 .ctlB.jump{right:0;bottom:0;width:94px;height:94px;font-size:14px}.ctlB.hit{right:106px;bottom:2px}.ctlB.stone{right:84px;bottom:80px}.ctlB.swap{right:4px;bottom:106px;width:62px;height:62px;font-size:11px}
 .ctlB.drink{right:158px;bottom:86px;width:50px;height:50px}.ctlB.use{right:92px;bottom:156px;width:74px;height:56px;border-radius:14px;border:2px solid var(--accent)}
@@ -2438,7 +2441,7 @@ const ICON={jump:'<svg viewBox="0 0 24 24"><path d="M12 3 21 13H15V21H9V13H3Z"/>
 function opening(){S.still=false;S.time=TABLE.clock.day-5;S.opened=0;goArea('town','fresh');G.h.asleep=true;G.name=null;G.wipe=1}
 const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel's name
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.6.1 demo',saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
+  id:'stone-by-day',name:'Stone by Day',version:'v0.6.2 demo',saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
   layout:{areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)',mobile:{maxWidth:500,areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)'},panes:{main:{canvas:{w:800,h:450,fill:{minW:560,minH:430}},bare:true,label:'The game'},tune:{}}},
   defaults:()=>({area:'town',at:{area:'town',spot:'roost'},opened:0,hp:TABLE.body.pips,flasks:TABLE.body.flasks,chips:0,grow:{wing:0,stone:0,wind:0,earth:0,water:0,fire:0},dry:{},moves:{},sites:{},charms:[],worn:[],clear:{},gold:{},bells:{town:1},seen:{},eye:0,ended:0,caches:{},told:{},drop:null,deeds:{},falls:0,room:0,time:TABLE.clock.day-5,still:false,element:0,tune:{},best:{},bestFull:0,runs:[],sound:true,mouse:{l:'hit',r:'stone',m:''},learned:{}}),
   migrations:{},slotMeta:s=>`${Object.keys(s.clear).length?Object.keys(s.clear).length+' guardians quiet':'The desert town'} · ${s.chips} chips`,
@@ -2464,7 +2467,7 @@ const GAME={
     const ask=FW.ui.el('div',P.main);ask.id='sdPad';ask.hidden=true;ask.setAttribute('role','status');const askT=FW.ui.el('span',ask);FW.ui.btn(ask,'Stop',()=>C.skip());
     C.touch(P.main,{jump:[ICON.jump,'Jump'],hit:[ICON.hit,'Claw'],stone:[ICON.stone,'Stone'],swap:[ICON.swap,'Element'],drink:[ICON.drink,''],use:[ICON.use,'Use']});
     /* one reader for controllers: the framework's own would walk the page's buttons with the D-pad and click the picture with the same press */
-    FW.pad({canvas:cv,own:{...C.own,start:startKey,select:selectKey,hello:'Controller on. Start opens the menu',about:()=>`The stick or the D-pad walks, up uses what is in front of you. ${[['jump','jumps, held it glides'],['hit','claws'],['stone','held is stone'],['drink','drinks a flask'],['swapN','changes the element'],['menu','opens the menu'],['map','opens the map, once you have one']].map(([a,s])=>C.btnOf(a)&&C.btnOf(a)+' '+s).filter(Boolean).join(', ')}. In menus the first goes on and the stone button goes back. Change them in Settings, Controls.`,settings:h=>C.rows(h,FW.ui,[['jump','Jump, hold to glide'],['hit','Claw'],['stone','Turn to stone (hold)'],['drink','Drink a flask'],['swapN','Next element'],['swapP','Element before'],['menu','Menu'],['map','Map']])}});
+    FW.pad({canvas:cv,own:{...C.own,touch:true,start:startKey,select:selectKey,hello:'Controller on. Start opens the menu',about:()=>`The stick or the D-pad walks, up uses what is in front of you. ${[['jump','jumps, held it glides'],['hit','claws'],['stone','held is stone'],['drink','drinks a flask'],['swapN','changes the element'],['menu','opens the menu'],['map','opens the map, once you have one']].map(([a,s])=>C.btnOf(a)&&C.btnOf(a)+' '+s).filter(Boolean).join(', ')}. In menus the first goes on and the stone button goes back. Change them in Settings, Controls.`,settings:h=>C.rows(h,FW.ui,[['jump','Jump, hold to glide'],['hit','Claw'],['stone','Turn to stone (hold)'],['drink','Drink a flask'],['swapN','Next element'],['swapP','Element before'],['menu','Menu'],['map','Map']])}});
     const mb=FW.ui.btn(P.main,'Map',()=>{if(G.map)G.map=false;else openMap()});mb.id='sdMap';mb.hidden=true;mb.title='Map (M)';const nb=FW.ui.btn(P.main,'Menu',startKey);nb.id='sdPause';nb.title='Menu (P)';
     const mn=FW.ui.el('div',P.main);mn.id='sdMenu';mn.hidden=true;mn.setAttribute('role','dialog');
     const kp=FW.ui.el('div',P.main);kp.id='sdKeys';kp.hidden=true;kp.setAttribute('aria-label','Keys');
@@ -2472,7 +2475,7 @@ const GAME={
     const b=FW.ui.btn(P.main,'',()=>DR.toggle(SIDE));b.id='sdRoom';b.title=SIDE+' (T)';
     DR=FW.drawer('tune',{w:360,onchange:k=>{if(k)panelSync()}});buildPanel();S.opened?wake():opening()},
   update(dt){simT+=dt;update(dt);if((MU.w=(MU.w||0)+dt)>.1){MU.w=0;musicTick()}},render,
-  ui(){turnCheck();tune();const mb=document.getElementById('sdMap');mb.hidden=!S.sites.map||W.id==='test'||isBoss(W.id)||!!G.menu;const nb=document.getElementById('sdPause');nb.hidden=!!G.menu||!!G.h.asleep;nb.classList.toggle('fight',inFight());FW.ui.text('sdPause',inFight()?'Leave':'Menu');keysPicture();C.near(G.near&&!G.menu?verb(G.near).replace(/ \d.*/,''):'');FW.ui.text('sdRoom',W.id==='test'?`${G.room+1} ${W.rooms[G.room].name}`:'≡');document.getElementById('sdRoom').classList.toggle('small',W.id!=='test');if(DR.cur){PANEL.live();}},
+  ui(){turnCheck();tune();/* a window on the picture is there exactly as long as the menu is, however it ended */const mn=document.getElementById('sdMenu');if(mn.hidden===!!G.menu)mn.hidden=!G.menu;const mb=document.getElementById('sdMap');mb.hidden=!S.sites.map||W.id==='test'||isBoss(W.id)||!!G.menu;const nb=document.getElementById('sdPause');nb.hidden=!!G.menu||!!G.h.asleep;nb.classList.toggle('fight',inFight());FW.ui.text('sdPause',inFight()?'Leave':'Menu');keysPicture();C.near(G.near&&!G.menu?verb(G.near).replace(/ \d.*/,''):'');FW.ui.text('sdRoom',W.id==='test'?`${G.room+1} ${W.rooms[G.room].name}`:'≡');document.getElementById('sdRoom').classList.toggle('small',W.id!=='test');if(DR.cur){PANEL.live();}},
   dev:{lvl,goArea,opening,wake,pips,get W(){return W},G,step:f=>{botInput=f},goRoom,get F(){return F},isDay,C:()=>C,gustOn,tile},
 };
 </script>
@@ -2506,7 +2509,7 @@ function css(name){const t=performance.now();if(t-_cssT>500){for(const k in _css
 /* ---------- device preferences (shared by all slots) ---------- */
 const PREF_DEF={theme:'dark',custom:{bg:'#0b0f19',panel:'#111827',card:'#172033',border:'#334155',fg:'#f8fafc',accent:'#38bdf8'},
   uiScale:'1',textScale:'1',cb:'none',motion:'auto',particles:'full',shake:true,flashes:true,
-  fps:'vsync',res:'auto',notation:'sci',hotkeys:true,confirmMs:3500,announce:true,tapTips:false,msgTime:'normal',stopHide:'30',lift:'normal',touch:'auto',saverMin:0,showFps:false,keys:{}};
+  fps:'vsync',res:'auto',notation:'sci',hotkeys:true,confirmMs:3500,announce:true,tapTips:false,msgTime:'normal',stopHide:'30',lift:'normal',touch:'auto',saverMin:0,showFps:false,padSee:1,keys:{}};
 const ENUMS={theme:['dark','obsidian','light','contrast','custom'],uiScale:['.85','.9','1','1.1','1.25','1.5'],textScale:['.9','1','1.15','1.3','1.5'],
   cb:['none','protan','deutan','tritan','mono'],motion:['auto','full','reduced'],particles:['full','reduced','off'],
   fps:['vsync','60','30','eco'],msgTime:['short','normal','long','tap'],stopHide:['15','30','60','0'],lift:['off','small','normal','large'],touch:['auto','pad','point'],res:['auto','1','1.5','2'],notation:['sci','eng','suf']};
@@ -2525,7 +2528,7 @@ function savePrefs(){store.set('prefs',JSON.stringify(P));applyPrefs()}
 function applyPrefs(){
   const d=document.documentElement;
   d.dataset.theme=P.theme;d.dataset.cb=P.cb;d.dataset.motion=P.motion;
-  d.style.setProperty('--ui-scale',P.uiScale);d.style.setProperty('--text-scale',P.textScale);
+  d.style.setProperty('--ui-scale',P.uiScale);d.style.setProperty('--text-scale',P.textScale);P.padSee=Math.max(.3,Math.min(1,P.padSee));d.style.setProperty('--pad-see',P.padSee);
   for(const k in P.custom)d.style.setProperty('--c-'+k,P.custom[k]);
   if(P.theme==='custom'){const h=String(P.custom.accent),l=[.299,.587,.114].reduce((a,w,i)=>a+w*parseInt(h.slice(1+i*2,3+i*2),16),0);d.style.setProperty('--on-accent',l<120?'#fff':'#0b0f19')}else d.style.removeProperty('--on-accent');
   _cssT=0;resizeCanvases()}
@@ -2952,7 +2955,7 @@ function pad(o){const own_=o.own,c=o.canvas,host=c.parentElement,B=o.buttons||[]
   nudge=(a,x)=>{if(a.type==='range'){const st=+a.step||1;a.value=+a.value+x*st*(((+a.max||100)-(+a.min||0))/st>20?Math.ceil(((+a.max||100)-(+a.min||0))/st/20):1)}else a.selectedIndex=Math.max(0,Math.min(a.options.length-1,a.selectedIndex+x));for(const k of ['input','change'])a.dispatchEvent(new Event(k,{bubbles:true}))};
   s.frame=now=>{const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const d=s.raw=s.play?null:read();if(d&&d.any){if(dev!=='pad')dev='pad';lastInput=Date.now();if(saverOn)exitSaver()}
     const win=[...document.querySelectorAll('#splash,.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),direct=s.live=(B.length>0||!!own_)&&!nav&&!win&&!reading()&&(!o.when||!!o.when());
-    box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());document.body.classList.toggle('fwPadOn',!box.hidden);if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
+    box.hidden=!(touched&&thumbs()&&dev!=='pad'&&(free()||document.body.classList.contains('fwPadPeek')));document.body.classList.toggle('fwPadOn',!box.hidden);if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
     if(own_){if(own_.was&&!win&&own_.hush)own_.hush();own_.was=!!win}
     if(!d||dev!=='pad'){letUp();cross.hidden=true;if(!d)nav=false;return}
     if(!told&&d.any&&!win){told=true;toast(own_&&own_.hello?own_.hello:B.length?'Controller on. Start switches between playing and the buttons on the page':'Controller on. The stick moves the cross, the d-pad walks the buttons, A presses, B goes back',6000,{sys:1})}
@@ -2975,7 +2978,7 @@ function pad(o){const own_=o.own,c=o.canvas,host=c.parentElement,B=o.buttons||[]
     cross.hidden=!r||!!win||mode!=='cross';if(mode==='cross'&&!win||direct)for(const q of document.querySelectorAll('.fwPadFocus')){q.classList.remove('fwPadFocus');q.blur()}was=d};
   s.poll=()=>{let x=0,y=0,m=0;if(s.play)[x,y,m]=s.play;else if(dev==='pad'){const d=s.raw;if(d&&s.live&&!wait){x=d.x;y=d.y;B.forEach((b,i)=>{if(d.b[b.id])m|=1<<i})}}else if(dev==='touch'){if(st){x=st.x;y=st.y}B.forEach((b,i)=>{if(fin[b.id]||tap[b.id])m|=1<<i})}
     tap={};x=Math.round(x*32)/32;y=Math.round(y*32)/32;if(x!==s.x||y!==s.y||m!==mask)rec.pad(x,y,m);s.x=x;s.y=y;s.on=!!(x||y);s.dev=dev;B.forEach((b,i)=>{const on=!!(m&1<<i);s.hit[b.id]=on&&!(mask&1<<i);s.held[b.id]=on});mask=m};
-  s.thumbs=()=>touched&&thumbs();s.touch=o.touch!==false&&B.length>0;s.plugged=()=>list().length>0;s.settings=own_&&own_.settings;s.about=()=>{if(own_)return own_.about?own_.about():'';const N=['A','B','X','Y','LB','RB','LT','RT'],l=B.filter(b=>b.pad).map(b=>N[b.pad[0]]+' '+b.label.toLowerCase());for(const i in (GAME.pad||{}).acts||{}){const v=GAME.pad.acts[i],a=GAME.actions.find(a=>a.id===(typeof v==='function'?safe(v,''):v));if(a)l.push(N[i]+' '+a.label.toLowerCase())}
+  s.thumbs=()=>touched&&thumbs();s.touch=o.touch!==false&&B.length>0;s.drawn=()=>matchMedia('(hover:none) and (pointer:coarse)').matches&&(own_?!!own_.touch:s.touch&&thumbs());s.plugged=()=>list().length>0;s.settings=own_&&own_.settings;s.about=()=>{if(own_)return own_.about?own_.about():'';const N=['A','B','X','Y','LB','RB','LT','RT'],l=B.filter(b=>b.pad).map(b=>N[b.pad[0]]+' '+b.label.toLowerCase());for(const i in (GAME.pad||{}).acts||{}){const v=GAME.pad.acts[i],a=GAME.actions.find(a=>a.id===(typeof v==='function'?safe(v,''):v));if(a)l.push(N[i]+' '+a.label.toLowerCase())}
     return (B.length?'The left stick steers, or moves a cross where there is nothing to steer. ':'The left stick moves the cross and A presses there. ')+'The d-pad walks the buttons'+(B.length?' after Start':'')+', A presses, B goes back, the right stick scrolls.'+(l.length?' '+l.join(', ')+'.':'')};s.setup=own_?own_.setup:setup;return _pad=s}
 
 /* ---------- recorded runs ----------
@@ -3062,6 +3065,8 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       ui.choice(h,'Confirm window',[[3500,'3.5 s'],[8000,'8 s']],()=>P.confirmMs,v=>set('confirmMs',+v));
       ui.el('p',h,'muted','Settings here are saved on this device and apply to every save slot.')},
     controls(h){
+      /* how solid the thumb controls are. Never below 30%, and a pressed one is always solid */
+      if(_pad&&_pad.drawn()){const r=ui.row(h,'On-screen controls');r.classList.add('fwPadSee');const i=ui.el('input',r),n=ui.el('b',r);i.type='range';i.min=30;i.max=100;i.step=5;i.value=Math.round(P.padSee*100);i.setAttribute('aria-label','How solid the on-screen controls are');let t=0;const say=()=>{n.textContent=i.value+'%';i.setAttribute('aria-valuetext',i.value+' percent')};say();i.oninput=()=>{set('padSee',i.value/100);say();document.body.classList.add('fwPadPeek');clearTimeout(t);t=setTimeout(()=>document.body.classList.remove('fwPadPeek'),1100)}}
       if(_pad&&_pad.settings&&_pad.plugged())_pad.settings(h);
       ui.toggle(h,'Single-key shortcuts',()=>P.hotkeys,v=>set('hotkeys',v));
       const list=ui.el('div',h),rows=[];
