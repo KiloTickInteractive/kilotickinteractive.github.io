@@ -217,7 +217,7 @@ const TOUCH=typeof matchMedia==='function'&&matchMedia('(hover:none)').matches;
 /* Seven-Branched Blade. Order of this file: GAME (framework hooks), balance and content tables, simulation, sound, drawing, screens. */
 const HOWFIRST=['Your ninja runs and slashes alone. Beat the boss at the end of each road.','Foes drop XP. Spend it on the upgrades below.',(TOUCH?'Tap the road':'Press Space')+' for a dash cut when the button lights up.'];
 const GAME={
-  id:'sbb',name:'Seven-Branched Blade',version:'v0.23',gameFirst:true,saveTag:'SBB1',saveVersion:3,slots:3,
+  id:'sbb',name:'Seven-Branched Blade',version:'v0.24',gameFirst:true,saveTag:'SBB1',saveVersion:3,slots:3,
   get offlineCapSec(){return (8+(typeof S!=="undefined"&&S&&S.wn?4*(S.wn.dream||0)+(S.clan==="river"||S.clan2==="river"?6:0):0))*3600},
   prefs:{notation:'suf'},
   layout:{
@@ -290,12 +290,18 @@ const B={
   markRealm:10,meet:{chance:.55,at:.25,time:40,from:2},nameRealm:20,talCap:3,gateN:2,
 };
 let W=800,Y0=0;const H=500,GY=445,G=1400,DT=1/60,PPM=20;
-const TIERS=[
-  {id:0,n:"Earth",y:445,dy:0,hp:1,atk:1,xp:1,orbs:1,ec:"#ef4444",pc:"#334155"},
-  {id:1,n:"Canopy",y:320,dy:125,hp:1.5,atk:1.55,xp:2.8,orbs:2,ec:"#10b981",pc:"#065f46"},
-  {id:2,n:"Ridge",y:195,dy:250,hp:2.3,atk:2.4,xp:7,orbs:3,ec:"#a855f7",pc:"#581c87"},
-  {id:3,n:"Sky Shrine",y:70,dy:375,hp:3.6,atk:3.8,xp:18,orbs:5,ec:"#f59e0b",pc:"#92400e"}
-];
+/* seven paths, one above the other. at: the Leap Mastery level that opens it. boss: how much harder and richer a boss is up there */
+const PSTEP=125,TIERS=[
+  {n:"Earth",at:1,hp:1,atk:1,xp:1,orbs:1,ec:"#ef4444",pc:"#334155"},
+  {n:"Canopy",at:4,hp:1.5,atk:1.5,xp:2.2,orbs:2,ec:"#10b981",pc:"#065f46"},
+  {n:"Ridge",at:14,hp:2.3,atk:2.2,xp:4.4,orbs:3,ec:"#a855f7",pc:"#581c87"},
+  {n:"Sky Shrine",at:26,hp:3.5,atk:3.2,xp:8.5,orbs:4,ec:"#f59e0b",pc:"#92400e"},
+  {n:"Cloud Road",at:44,hp:5.3,atk:4.6,xp:16,orbs:5,ec:"#e2e8f0",pc:"#475569"},
+  {n:"Star Bridge",at:64,hp:8,atk:6.6,xp:29,orbs:5,ec:"#38bdf8",pc:"#075985"},
+  {n:"Moon Gate",at:88,hp:12,atk:9.4,xp:52,orbs:5,ec:"#fde68a",pc:"#713f12"},
+].map((q,id)=>({...q,id,dy:PSTEP*id,y:GY-PSTEP*id})),TOPP=TIERS.length-1;
+/* how high he gets with so many levels of Leap Mastery: exactly up to a path at its level, never quite to the next before */
+const leapH=l=>{let k=0;while(k<TOPP&&l>=TIERS[k+1].at)k++;return PSTEP*k+20+(k<TOPP?90*(l-TIERS[k].at)/(TIERS[k+1].at-TIERS[k].at):0)};
 /* ===================== SOCKETS: one per branch ===================== */
 const SOCK={
   none:{n:"Empty",cat:"none",col:"#64748b",src:"Start",d:"A small extra cut for 12% of your slash."},
@@ -367,7 +373,7 @@ const GATES={
   bamboo:{n:"Bamboo Grove",c:"#22c55e",sky:["#08160f","#143322"],d:"Half again as many foes, each with 30% less health.",m:{},cnt:1.5,hp:.7},
   grave:{n:"Burial Field",c:"#94a3b8",sky:["#0c0f16","#262b38"],d:"Shield bearers shrug off your slash, not your branches. 40% more XP.",m:{xp:1.4},shield:.45},
   ember:{n:"Ember Pit",c:"#f97316",sky:["#1a0a06","#43160a"],d:"Many foes burst when they die and hurt their neighbours. Primers hit 40% harder.",m:{pri:1.4},bomb:.4},
-  sky:{n:"Hanging Temple",c:"#f59e0b",sky:["#0d1026","#2b2450"],d:"Few foes on the ground, platforms everywhere. Climbing foes give 60% more XP.",m:{sky:1.6},plat:1,ground:.35},
+  sky:{n:"Hanging Temple",c:"#f59e0b",sky:["#0d1026","#2b2450"],d:"Few foes on the ground, many on the paths above. Those give 60% more XP.",m:{sky:1.6},plat:1,ground:.35},
   lake:{n:"Frozen Lake",c:"#38bdf8",sky:["#07141f","#12374d"],d:"You run 50% faster but swing 15% slower.",m:{run:1.5,spd:.87}},
   market:{n:"Fox Market",c:"#fb923c",sky:["#170d1c","#3b1d3a"],d:"Foxes carry essence, and the boss pays double. 30% less XP.",m:{xp:.7,ess:2},fox:.12},
   storm:{n:"Storm Gorge",c:"#818cf8",sky:["#0a0c1f","#232a5c"],d:"Every foe arrives with Static on it. Foes hit 25% harder.",stat:1,atk:1.25},
@@ -403,7 +409,7 @@ const TAL={
   star:{f:"void",n:"Last Star",d:"Your last grown branch is 110% stronger.",m:{last:2.1}},
   wings:{f:"wind",n:"Paper Wings",d:"One more air jump and 15% higher leaps.",m:{air:1,jump:1.15}},
   tail:{f:"wind",n:"Tailwind",d:"Run 25% faster and gain 10% more XP.",m:{run:1.25,xp:1.1}},
-  crane:{f:"wind",n:"Crane's Share",d:"Foes on platforms give 45% more XP.",m:{sky:1.45}},
+  crane:{f:"wind",n:"Crane's Share",d:"Foes on the higher paths give 45% more XP.",m:{sky:1.45}},
   draw:{f:"wind",n:"Long Draw",d:"Focus fills 45% faster.",m:{foc:1.45}},
   polish:{f:"steel",n:"Polished Face",d:"Each Clean Cut adds 2% damage until the realm ends, up to 60%."},
   spine:{f:"steel",n:"Heavy Spine",d:"Your slash and dash hit 70% harder.",m:{slash:1.7}},
@@ -521,7 +527,7 @@ const TURNAT=7,TURN={
   cinder:{a:{n:"Wildfire",d:"Also sets the two nearest foes Scorched."},b:{n:"White heat",d:"Scorched foes take 45% more damage instead of 25%."}},
   static:{a:{n:"Three needles",d:"Hits three foes."},b:{n:"Overcharge",d:"Detonators hit foes with Static 35% harder."}},
   serrated:{a:{n:"Deep wound",d:"Finishers hit ruptured foes 80% harder instead of 35%."},b:{n:"Saw",d:"Hits bosses 5 times as hard."}},
-  gale:{a:{n:"Updraft",d:"The wave hits every tier."},b:{n:"Tailwind",d:"The next branch hits 40% harder."}},
+  gale:{a:{n:"Updraft",d:"The wave hits every path."},b:{n:"Tailwind",d:"The next branch hits 40% harder."}},
   arc:{a:{n:"Weeping willow",d:"Reaches 4 more foes."},b:{n:"One root",d:"Strikes a single foe, at 4 times the power."}},
   tempest:{a:{n:"Long chain",d:"Reaches 5 more foes, and any height in sight."},b:{n:"Live wire",d:"Sets Static on all it hits."}},
   lotus:{a:{n:"Full bloom",d:"The blast is as strong at its edge as in the middle."},b:{n:"Paper flower",d:"Needs no statuses, but hits for 150%."}},
@@ -726,7 +732,7 @@ const UPGS=[
   {k:"atk",n:"Blade Edge",c:16,g:1.24,cap:Infinity,d:"15% attack, longer blade"},
   {k:"hp",n:"Vitality",c:15,g:1.20,cap:Infinity,d:"More health"},
   {k:"arm",n:"Iron Hide",c:22,g:1.23,cap:Infinity,d:"Armour and block"},
-  {k:"jmp",n:"Leap Mastery",c:30,g:1.30,cap:26,d:"Higher tiers, richer foes"},
+  {k:"jmp",n:"Leap Mastery",c:22,g:1.27,cap:88,d:"Higher paths, richer foes"},
   {k:"spd",n:"Swift Step",c:28,g:1.25,cap:90,d:"3% swing speed, faster run"},
   {k:"xp",n:"Soul Harvest",c:30,g:1.27,cap:Infinity,d:"8% XP"}
 ];
@@ -735,7 +741,7 @@ const freshState=()=>({rlm:1,bosses:0,xp:45,ess:0,krm:0,reincs:0,runs:1,cuts:0,i
   seals:0,stance:"bal",grafts:[],etch:["none","none","none"],presets:[null,null,null,null],bossPre:-1,road:null,names:[],clan:null,roads:[],steps:[],hints:{},encR:0,rm:{},oaths:[],oathN:[],stars:[],souls:0,feats:[],prev:"road",relics:[],pacts:[],toll:null,refus:0,cords:Array(7).fill(null),plan:[],seen:[],doors:[],doorQ:null,doorS:[],gifts:[],cutR:0,open7:0,dep:0,deep:0,sap:0,dived:0,roots:Array(7).fill(null),eight:0,woven:0,turn:{},school:null,grove:[],riv:0,rivS:0,rivQ:0,kd:{},ends:[],fins:[],fin:"hammer",age:null,clan2:null,mem:{},trips:{},comp:null,laws:[],lawQ:0,lawW:[],tollW:[],teach:[],pv:1,bf:null,inh:"marks",heirs:0,banners:[],heirloom:[],legend:false,wonLife:0,playT:0,br:Array(7).fill("none"),ref:{},unl:["none","cinder","static"],
   best:1,lifeT:0,realmT:0,life:"wander",lives:[],pick:null,marks:[],kills:0,soul:0,
   gate:"road",gates:[],gi:0,tal:{},rer:0,fam:"flame",arts:[],way:null,wn:{},form:"seven",nform:"seven",formsUsed:[],steel:[],reforges:0,
-  totKarma:0,hold:[],autoRef:true,surge:B.surge.start,free:false,sound:true,vol:.6,mult:1,wheel:0,won:false,helped:{},rec:{},v6:0,began:0,cwait:true,gwait:true,gpick:0,skill:"dash",mb:null,rsort:1,last:{steel:[],way:null}});
+  totKarma:0,hold:[],autoRef:true,surge:B.surge.start,free:false,sound:true,vol:.6,mult:1,wheel:0,won:false,helped:{},rec:{},v6:0,began:0,cwait:true,gwait:true,gpick:0,skill:"dash",mb:null,rsort:1,brave:1,pmax:-1,last:{steel:[],way:null}});
 /* ===================== SIMULATION (no DOM below until the UI part) ===================== */
 const SUF=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
 function fmt(n){
@@ -744,8 +750,8 @@ function fmt(n){
   const e=Math.floor(Math.log10(n)/3);if(e<SUF.length)return(n/Math.pow(1000,e)).toFixed(2).replace(/\.?0+$/,"")+SUF[e];
   return n.toExponential(2).replace("+","");
 }
-let hero={x:40,y:GY,vy:0,w:20,h:34,hp:50,mhp:50,shield:0,gnd:true,air:0,drop:0,scd:0,sanim:0,dead:0,clr:0,goalY:null,foc:0,full:0,inv:0,hitT:0,dash:0,chain:0,saved:false,dir:1,vx:0,vs:[],land:null,flip:0,stomp:0};
-let plats=[],foes=[],orbs=[],parts=[],txts=[],nextX=200,bossUp=false,spd=1,dirty=true;
+let hero={x:40,y:GY,vy:0,w:20,h:34,hp:50,mhp:50,shield:0,gnd:true,air:0,drop:0,scd:0,sanim:0,dead:0,clr:0,goalY:null,foc:0,full:0,inv:0,hitT:0,dash:0,chain:0,saved:false,dir:1,vx:0,vs:[],flip:0,stomp:0};
+let plats=[],foes=[],orbs=[],parts=[],txts=[],nextX=200,nextP=[],bossUp=false,spd=1,dirty=true;
 let shdT=0,tmasT=0,autoT=0,swingN=0,dashN=0,tally=0,polish=0,idleT=0,handT=0,glow=[0,0,0,0,0,0,0,0],simT=0;
 let earnedXpTotal=0,earnedEssTotal=0,earnXp=0,earnEss=0,earnT=0;
 const rnd=a=>a[Math.floor(Math.random()*a.length)],has=(a,x)=>a.includes(x);
@@ -835,9 +841,7 @@ function stats(){if(ST&&!stale)return ST;stale=false;
   const visLen=26+76*(1-Math.exp(-(l.atk-1)/24)),reach=Math.min(300,(visLen+Math.min(110,1.25*Math.max(0,l.atk-22)))*a.reach);
   const mhp=trial("glass")?1:Math.floor((50+(l.hp-1)*18)*Math.pow(B.hpLv,l.hp-1)*a.hp);
   const arm=(l.arm-1)*10,blk=(l.arm-1)*2,noj=life().nojump;
-  const jvy=(285+280*(1-Math.exp(-(l.jmp-1)/14)))*Math.sqrt(a.jump*(has(cor,"grav")&&!blade.some(x=>idsOf(x).some(y=>y==="gale"||y==="tempest"))?.65:1));
-  const mair=noj?0:(l.jmp>=26?3:l.jmp>=16?2:l.jmp>=8?1:0)+a.air,ajvy=jvy*.92;
-  const apx=noj?0:Math.min(405,(jvy*jvy)/(2*G)+mair*(ajvy*ajvy)/(2*G));
+  const apx=noj?0:Math.min(PSTEP*TOPP+20,leapH(l.jmp)*a.jump*(has(cor,"grav")&&!blade.some(x=>idsOf(x).some(y=>y==="gale"||y==="tempest"))?.65:1)+a.air*70);
   const cd0=Math.max(.18,.66/(1+.03*(l.spd-1)))/a.spd/(1+.06*cur)*(law("slow")?2:1),cd=Math.max(.06,stance==="iai"?cd0*3:stance==="flu"?cd0/3:cd0);
   const run=Math.min(480,(135+(l.spd-1)*4)*a.run),xpm=Math.pow(B.xpLv,l.xp-1)*a.xp;
   const cel=blade.some(x=>has(idsOf(x),"celestial"))?1+(art("noon")?.22:.15)*br*(1+.05*(S.ref.celestial||0)):1;
@@ -858,7 +862,7 @@ function stats(){if(ST&&!stale)return ST;stale=false;
   if(turned("gale","b"))for(let i=1;i<br;i++)if(has(idsOf(blade[i-1]),"gale"))bp[i]*=1.4;
   if(rootA(1,"a")&&br>1)bp[1]+=bp[0]*.6;if(rootA(5,"b")&&br>6)bp[5]+=.4*(bp[4]+bp[6]);
   for(let i=0;i<br-1;i++){const c=cord(i);if(c==="feed"){const t=bp[i]*.6;bp[i]-=t;bp[i+1]+=t*1.5}else if(c==="blood"){bp[i]*=1.45;bp[i+1]*=1.45}else if(c==="gather")bp[i]*=.75;else if(c==="wick"&&SOCK[blade[i+1]].cat==="detonator")bp[i+1]*=.8}
-  ST={safe:artSpan(blade,arts),a,atk,slash,visLen,reach,br,gr,blade,arts,art,bp,mhp,arm,blk,jvy,ajvy,mair,apx,cd,run,xpm,stance,cor,heal:a.heal,dur:3+a.stDur};const fm=flowMap(ST);ST.fl=fm.m;ST.brk=fm.b;ST.run3=fm.runs;if(rootA(6,"a")&&br>6)bp[6]*=1+.18*Math.max(0,fm.runs-1);if(!S.reincs&&fm.runs>(S.helped.flow||0))S.helped.flow=fm.runs;return ST;
+  ST={safe:artSpan(blade,arts),a,atk,slash,visLen,reach,br,gr,blade,arts,art,bp,mhp,arm,blk,apx,top:Math.max(0,Math.min(TOPP,Math.floor((apx-8)/PSTEP))),cd,run,xpm,stance,cor,heal:a.heal,dur:3+a.stDur};const fm=flowMap(ST);ST.fl=fm.m;ST.brk=fm.b;ST.run3=fm.runs;if(rootA(6,"a")&&br>6)bp[6]*=1+.18*Math.max(0,fm.runs-1);if(!S.reincs&&fm.runs>(S.helped.flow||0))S.helped.flow=fm.runs;return ST;
 }
 /* damage bonuses that move from moment to moment */
 function flow(s){let m=1+Math.min(.4,tally*.005)*tal("tally")+Math.min(.6,polish*.02)*tal("polish");
@@ -906,11 +910,11 @@ function resetRun(adv,keep){if(!S.mb)S.mb=memNow();
     S.activeTrial=null;
   }else if(adv){advance1()}
   else{S.runs++;if(!pact("past"))S.ins=Math.min(B.insightMax,S.ins+B.insight)}
-  stale=true;const s=stats();Object.assign(hero,{x:40,y:GY,vy:0,gnd:true,air:s.mair,mhp:s.mhp,hp:s.mhp,shield:0,dead:0,clr:0,scd:0,sanim:0,goalY:null,saved:false,inv:0,hitT:0,dash:0,dir:1,vx:0,vs:[],land:null,flip:0,stomp:0,own:0});
+  stale=true;const s=stats();Object.assign(hero,{x:40,y:GY,vy:0,gnd:true,mhp:s.mhp,hp:s.mhp,shield:0,dead:0,clr:0,scd:0,sanim:0,goalY:null,saved:false,inv:0,hitT:0,dash:0,dir:1,vx:0,vs:[],flip:0,stomp:0,own:0});
   if(has(S.marks,"duel")&&!adv)hero.foc=Math.max(hero.foc,50);
   if(law("old"))hero.hp=s.mhp*.4;
   if(wound)hero.hp=s.mhp*wound;hero.burn=0;
-  plats=[];foes=[];orbs=[];parts=[];shots=[];drums=[];diveT=0;nextX=210;bossUp=false;genWorld();dirty=true;
+  plats=[];foes=[];orbs=[];parts=[];shots=[];drums=[];diveT=0;nextX=210;bossUp=false;nextP=TIERS.map(()=>260+Math.random()*200);hero.best=null;hero.calm=0;hero.hold=0;genWorld();dirty=true;
 }
 function advance1(){
   S.rlm++;S.ins=0;S.realmT=0;S.rm={};enc=null;rises=0;tally=polish=0;const g=S.gates[S.gi]||{k:"road"},rl=GATES[S.gate]&&GATES[S.gate].rel;if(rl&&!relic(rl)){S.relics.push(rl);FW.toast(`Relic found: ${RELICS[rl].n}. ${RELICS[rl].d}`,7000);sfx("reforge")}
@@ -931,15 +935,17 @@ const s8=()=>{const w=S.br.slice(0,7).map(x=>SOCK[x]?SOCK[x].cat:"none").filter(
 function genWorld(){
   const maxX=len()*PPM,rlm=activeRealm(),z=gateOf(),swarm=trial("swarms"),den=(z.cnt&&z.cnt<1?1.7:z.cnt?.72:1);
   while(nextX<hero.x+1100&&nextX<maxX-240){
-    const cw=((swarm?260:age("pair")?290:360)+Math.random()*80)*den,offs=[0,75+Math.random()*30,185+Math.random()*35,290+Math.random()*35];
-    for(let t=1;t<=3;t++)if(z.plat||Math.random()<(t===1?.85:t===2?.7:.55)){
-      const pw=110+Math.random()*50,px=nextX+offs[t],py=TIERS[t].y;plats.push({x:px,y:py,w:pw,t});spawnSeg(px+25,px+pw-20,py,t,rlm)}
+    const cw=((swarm?260:age("pair")?290:360)+Math.random()*80)*den;
     if(Math.random()<(z.ground||1))spawnSeg(nextX+20,nextX+160,GY,0,rlm);
     if(Math.random()<.65*(z.ground||1))spawnSeg(nextX+210,nextX+cw-20,GY,0,rlm);
     nextX+=cw}
+  /* the paths he can reach, and the next one above as something to aim for. The last stretch before a boss has no gaps */
+  const top=Math.min(TOPP,stats().top+1),far=hero.x+1100;
+  for(let t=1;t<=top;t++){if(nextP[t]<hero.x-250)nextP[t]=hero.x+900;while(nextP[t]<far&&nextP[t]<maxX){
+    const x=nextP[t],end=maxX+140;let w=560+Math.random()*760;if(x+w>maxX-1000)w=end-x;plats.push({x,y:TIERS[t].y,w,t});nextP[t]=x+w+(Math.random()<.3?150+Math.random()*60:70+Math.random()*50);
+    for(let q=x+90;q<Math.min(x+w-40,maxX-240);q+=(swarm?120:z.plat?150:205)*(z.cnt&&z.cnt<1?1.5:z.cnt?.75:1)*(.8+Math.random()*.4))spawnSeg(q-20,q+20,TIERS[t].y,t,rlm,x,x+w)}}
   if(!bossUp&&hero.x+900>=maxX){
-    bossUp=true;plats.push({x:maxX-240,y:TIERS[1].y,w:120,t:1},{x:maxX-150,y:TIERS[2].y,w:120,t:2});
-    const e=foeAt(maxX,GY,0,rlm,"boss"),my=mythicMods().map(m=>m.k);
+    bossUp=true;const pt=pathOf(),e=foeAt(maxX,TIERS[pt].y,pt,rlm,"boss"),my=mythicMods().map(m=>m.k);
     e.tac=trial("under")?(S.dep>8?["word",TORD[1+S.dep%7]]:["word"]):S.activeTrial?[]:tactNow(rlm);if(rivalAt(rlm)){e.riv=1;e.wk=fav();e.word=s8().reverse();e.wi=0}if(trial("under")){const w=S.dep===8||S.dep===15?s8():BEARERS[(S.dep-1)%7].w.split(",");e.word=w;e.wi=0}if(road("still"))e.hp=e.mhp*=.75;e.base=e.atk;e.tt=0;e.hitBy=[];e.w=my.length?56:48;e.h=my.length?82:70;e.myth=my;e.boss=true;e.gd=0;if(has(my,"titan"))e.hp=e.mhp*=1.8;if(has(my,"enrage"))e.atk*=1.75;e.xp*=1+my.length*.5;
     if(fset("void"))e.hp*=.75;e.base=e.atk;e.name=trial("under")?(S.dep===15?"The Tree That Was a Blade":S.dep===8?"The First Bearer":BEARERS[(S.dep-1)%7].n+(S.dep>8?", again":"")):S.activeTrial?BOSSN[(rlm-1)%BOSSN.length]:e.riv?"The Other Bearer":rlm===B.endRealm?"The Smith":rlm===B.legendRealm?"The Blade Itself":TEACH[rlm]||BOSSN[(rlm-1)%BOSSN.length];foes.push(e)}
 }
@@ -947,10 +953,12 @@ function genWorld(){
 function roadBlade(){if(S.road){S.br=S.road.br;S.stance=S.road.stance;S.road=null;stale=true}}
 function bossBlade(){const p=S.presets[S.bossPre];if(!p||S.road||S.activeTrial||hero.own||p.br.slice(0,slots()).some(x=>x!=="none"&&!has(S.unl,x)))return;S.road={br:[...S.br],stance:S.stance};S.br=p.br.map(x=>has(S.unl,x)?x:"none");S.stance=p.stance||"bal";stale=true;dirty=true;addTxt(hero.x,hero.y-60,"BOSS BLADE","#7dd3fc",1)}
 function bossStep(e,s,dt){
+  /* he meets you on whichever path you are: if you change it, he follows */
+  if(hero.gnd&&Math.abs(e.y-hero.y)>4&&e.x-hero.x<700&&e.hp>0){burst(e.x,e.y-20,"#fbbf24",12);e.t=pathOf();e.y=TIERS[e.t].y;for(const q of foes)if(q.k==="ln"){q.y=e.y;q.t=e.t}}
   const d=e.x-hero.x;if(d<420&&S.bossPre>=0)bossBlade();if(d>330||e.hp<=0)return;e.tt+=dt;
   for(const k of e.tac){
     if(k==="word"){wordStep(e,s,dt);if(hero.dead>0)return}else if(k==="charge"){const c=e.tt%7;e.wind=c>5.7?(c-5.7)/1.3:0;if(c>=6.98&&!e.did){e.did=1;if(hero.inv<=0&&d<200){const a=e.atk;e.atk*=2.2;hero.hitT=0;struck(e,s);e.atk=a;FW.fx.shake(.15);if(hero.dead>0)return}else addTxt(e.x-30,e.y-70,"SLIPPED","#7dd3fc",.9)}else if(c<1)e.did=0}
-    else if(k==="lantern"){const n=foes.filter(q=>q.k==="ln"&&q.hp>0).length;if(n<3&&(e.lt=(e.lt||0)+dt)>4){e.lt=0;const q=foeAt(e.x-50-Math.random()*70,GY,0,1,"ln");q.hp=q.mhp=e.mhp*.03;q.atk=e.base*.2;q.xp=0;foes.push(q)}if(n)e.hp=Math.min(e.mhp,e.hp+e.mhp*.006*n*dt)}
+    else if(k==="lantern"){const n=foes.filter(q=>q.k==="ln"&&q.hp>0).length;if(n<3&&(e.lt=(e.lt||0)+dt)>4){e.lt=0;const q=foeAt(e.x-50-Math.random()*70,e.y,e.t,1,"ln");q.hp=q.mhp=e.mhp*.03;q.atk=e.base*.2;q.xp=0;foes.push(q)}if(n)e.hp=Math.min(e.mhp,e.hp+e.mhp*.006*n*dt)}
     else if(k==="cleanse"){if((e.ct=(e.ct||0)+dt)>3){e.ct=0;if(stN(e)){e.st={};burst(e.x,e.y-40,"#7dd3fc",10)}}}
     else if(k==="ash")e.atk=e.base*(1+.05*Math.min(60,e.tt))}
 }
@@ -959,22 +967,22 @@ let cat="slash",slot=-1,wick=false;
 const rivalAt=r=>!S.activeTrial&&S.riv<4&&r===RIV[S.riv],fav=()=>KINDS.slice().sort((a,b)=>(S.kd[b]||0)-(S.kd[a]||0))[0];
 function tactNow(r){if(rivalAt(r))return["word","watch"];let t=tactOf(r);if(r===B.legendRealm)t=["seals","mirror","cleanse","ash"];if(TEACHT[r])t=TEACHT[r].slice();if(road("ring")&&r!==B.legendRealm){const y=TORD.find((k,i)=>!has(t,TORD[(r*7+i)%8]));const q=TORD[(r*7+TORD.indexOf(y))%8];t=t.concat(q)}if(pact("peace"))t=t.concat(TORD.filter(k=>!has(t,k)).slice(r%4,r%4+2));if(oath("crowd"))for(const q of [r-1,r-2])if(q>0)for(const k of tactOf(q))if(!has(t,k))t=t.concat(k);if(road("still")&&!oath("crowd")&&!pact("peace"))t=t.slice(0,1);return t}
 function foeAt(x,y,t,rlm,kind){
-  const ti=TIERS[t],z=gateOf(),cor=activeCorrupts().map(q=>q.k),dm=x/PPM,b=kind==="boss",tr=trial("swarms")?1.5:trial("ascendant")?2:1;
+  const b=kind==="boss",ti=b?{hp:1+.25*t,atk:1+.15*t,xp:1+.6*t}:TIERS[t],z=gateOf(),cor=activeCorrupts().map(q=>q.k),dm=x/PPM,tr=trial("swarms")?1.5:trial("ascendant")?2:1;
   const el=kind==="el",hp=B.hp0*Math.pow(B.hpG,Math.min(B.legendRealm,rlm)-1)*Math.pow(B.hpFar[0],Math.max(0,Math.min(39,rlm)-B.legendRealm))*Math.pow(B.hpFar[1],Math.max(0,rlm-39))*Math.pow(B.hpLate,Math.max(0,Math.min(B.endRealm,rlm)-B.hpLateAt))*Math.pow(1+dm/B.hpDist,B.hpPow)*ti.hp*tr*(b?B.boss.hp:1)*(z.hp||1)*(age("twoclans")?1.6:age("pair")?2:1)*(pact("long")&&!S.activeTrial?.67:1)*(el?2.6:1)*(has(cor,"glass")?.4:1);
   const atk=B.atk0*Math.pow(B.atkG,rlm-1)*Math.pow(1+dm/140,1.45)*ti.atk*(trial("ascendant")?2:1)*(b?B.boss.atk:1)*(z.atk||1)*(el?1.4:1)*(has(cor,"glass")?2.5:1);
   const xp=B.xp0*Math.pow(B.xpG,rlm-1)*Math.pow(1+dm/180,1.25)*ti.xp*(b?B.boss.xp:1)*(el?5:1)*(has(cor,"canopy")&&t>1?2:1);
   return{x,y,w:(el?30:22)+t*2,h:(el?42:30)+t*2,t,hp,mhp:hp,atk,xp,k:kind||"",boss:false,st:z.stat?(z.hot?{static:9,scorched:9}:{static:9}):{},fl:0,rc:0,sh:kind==="sh"?2:0,guard:0,broke:0,ph:Math.random()*6}}
-function spawnSeg(x1,x2,y,t,rlm){
+function spawnSeg(x1,x2,y,t,rlm,lo,hi){
   const z=gateOf(),n=(t===0&&x2-x1>110)?2:1;
   for(let i=0;i<n;i++){const ex=x1+((x2-x1)*(i+.5))/n;let k="";const r=Math.random();
     if(z.elite)k="el";else if(rlm>=2&&!S.activeTrial&&r<(z.fox||.012))k="fx";else if(rlm>=3){const q=Math.random();if(q<(z.shield||.07))k="sh";else if(q<(z.shield||.07)+(z.bomb||.06))k="bo";else if(q>.965)k="el";else if(!S.activeTrial&&q>.72){const c=Object.keys(FOE).filter(f=>rlm>=FOE[f].at&&(f!=="dm"&&f!=="sw"||t===0));if(c.length)k=rnd(c)}}else if(rlm===2&&!S.activeTrial&&r>.8)k="jp"
     /* a first life meets one new kind of foe at a time */
     if(young()&&S.best<8&&!z.elite&&foeInfo(k)&&!has(S.seen,k)&&k!==newK){if(simT-newAt<45)k="";else{newAt=simT;newK=k}}
-    const e=foeAt(ex,y,t,rlm,k);if(tal("thread"))e.hp*=1-.12*tal("thread");if(t){e.lo=x1-14;e.hi=x2+8;e.dir=Math.random()<.5?-1:1}if(k==="sw"){e.w=34;e.hp=e.mhp*=2.2;e.xp*=2.5}if(k==="dm")e.xp*=2;foes.push(e)}
+    const e=foeAt(ex,y,t,rlm,k);if(tal("thread"))e.hp*=1-.12*tal("thread");if(t){e.lo=lo+12;e.hi=Math.min(hi-12,len()*PPM-120);e.dir=Math.random()<.5?-1:1}if(k==="sw"){e.w=34;e.hp=e.mhp*=2.2;e.xp*=2.5}if(k==="dm")e.xp*=2;foes.push(e)}
 }
 /* ---- foes with a trade: each one asks something else of the order of the blade ---- */
 const FOE={
-  jp:{at:2,n:"Leaper",c:"#22d3ee",d:"Hops between the tiers and lands on you."},
+  jp:{at:2,n:"Leaper",c:"#22d3ee",d:"Hops over from the next path and lands on you."},
   ar:{at:4,n:"Archer",c:"#f472b6",d:"Shoots from afar. Conductors and dash cuts knock arrows down."},
   sp:{at:5,n:"Splitter",c:"#84cc16",d:"Falls apart into two, unless a detonator or a dash cut ends it."},
   sw:{at:7,n:"Swallower",c:"#a3e635",d:"Eats the first branch of every swing. At the sixth it bursts."},
@@ -982,10 +990,10 @@ const FOE={
 };
 let shots=[],drums=[];
 function moveFoe(e,s,dt,d){
-  if(e.jt>0){e.jt-=dt;const q=1-Math.max(0,e.jt)/.55;e.x+=e.jvx*dt;e.y=e.jy0+(e.jy1-e.jy0)*q-90*Math.sin(Math.PI*Math.min(1,q));if(e.jt<=0){e.y=e.jy1;e.lo=e.x-30;e.hi=e.x+30;burst(e.x,e.y,"#22d3ee",4);if(Math.abs(e.x-hero.x)<44&&Math.abs(e.y-hero.y)<40&&hero.hitT<=0&&hero.inv<=0)struck(e,s)}return}
-  if(e.k==="jp"&&d>30&&d<250&&(e.cd=(e.cd===undefined?.6+Math.random():e.cd)-dt)<=0){e.cd=2.4;const ty=hero.gnd?hero.y:GY;e.jy0=e.y;e.jy1=ty;e.jvx=Math.max(-300,(hero.x+34-e.x)/.55+s.run*.4);e.jt=.55;return}
-  if(e.k==="ar"&&d>60&&d<380&&(e.cd=(e.cd===undefined?1:e.cd)-dt)<=0){e.cd=3;if(shots.length<12){const l=Math.hypot(d,hero.y-e.y)||1;shots.push({x:e.x-8,y:e.y-20,vx:-d/l*230,vy:(hero.y-e.y)/l*230,atk:e.atk*.7,l:3})}e.fl=.05}
-  if(e.t===0&&d>64&&d<340){const v=e.k==="sw"?26:e.k==="el"?34:e.k==="ar"||e.k==="dm"?0:18+16*Math.abs(Math.sin(e.ph*7));e.x-=v*dt}
+  if(e.jt>0){e.jt-=dt;const q=1-Math.max(0,e.jt)/.55;e.x+=e.jvx*dt;e.y=e.jy0+(e.jy1-e.jy0)*q-90*Math.sin(Math.PI*Math.min(1,q));if(e.jt<=0){e.y=e.jy1;e.lo=e.x-30;e.hi=e.x+30;if(e.y<GY-2&&!under(e.x,e.y)){e.y=GY}burst(e.x,e.y,"#22d3ee",4);if(Math.abs(e.x-hero.x)<44&&Math.abs(e.y-hero.y)<40&&hero.hitT<=0&&hero.inv<=0)struck(e,s)}return}
+  if(e.k==="jp"&&d>30&&d<250&&hero.gnd&&Math.abs(e.y-hero.y)<PSTEP+20&&(e.cd=(e.cd===undefined?.6+Math.random():e.cd)-dt)<=0){e.cd=2.4;const ty=hero.y;e.jy0=e.y;e.jy1=ty;e.jvx=Math.max(-300,(hero.x+34-e.x)/.55+s.run*.4);e.jt=.55;return}
+  if(e.k==="ar"&&d>60&&d<380&&Math.abs(e.y-hero.y)<PSTEP+20&&(e.cd=(e.cd===undefined?1:e.cd)-dt)<=0){e.cd=3;if(shots.length<12){const l=Math.hypot(d,hero.y-e.y)||1;shots.push({x:e.x-8,y:e.y-20,vx:-d/l*230,vy:(hero.y-e.y)/l*230,atk:e.atk*.7,l:3})}e.fl=.05}
+  if((e.lo===undefined||Math.abs(e.y-hero.y)<16)&&d>64&&d<340){const v=e.k==="sw"?26:e.k==="el"?34:e.k==="ar"||e.k==="dm"?0:18+16*Math.abs(Math.sin(e.ph*7));e.x-=v*dt;if(e.lo!==undefined&&e.x<e.lo)e.x=e.lo}
   else if(e.lo!==undefined&&d<560&&d>50){e.x+=(e.dir||1)*22*dt;if(e.x>e.hi){e.x=e.hi;e.dir=-1}else if(e.x<e.lo){e.x=e.lo;e.dir=1}}}
 function moveShots(s,dt){for(let i=shots.length-1;i>=0;i--){const a=shots[i];a.x+=a.vx*dt;a.y+=a.vy*dt;a.l-=dt;if(Math.abs(a.x-hero.x)<14&&Math.abs(a.y-hero.y+18)<22){if(hero.inv<=0){const h=hero.hitT;struck({atk:a.atk,rc:0,hp:1,st:{},myth:[],t:1,x:a.x,y:a.y,h:0,mhp:1e300,k:"arrow"},s);hero.hitT=h}shots.splice(i,1);if(hero.dead>0)return}else if(a.l<=0||a.y>GY)shots.splice(i,1)}}
 const FOEX={sh:{n:"Shield bearer",d:"Its shield stops most of your slash. Branches wear the shield down, and a dash cut takes it away at once."},bo:{n:"Burster",d:"Bursts when it dies and hurts the foes around it. You too, a little, if it is right beside you."},el:{n:"Elite",d:"Much tougher and stronger than the others, and worth more XP."},fx:{n:"Fox",d:"Runs from you and doesn't fight. Catch it for essence and focus."}};
@@ -1122,36 +1130,50 @@ function step(dt){
 /* ---- how he moves: he finishes the foe he has wounded, leaps only where he will land, and turns round when somebody is behind him ---- */
 const canHurt=e=>e.hp>0&&!(trial("sky")&&!e.boss&&e.t===0),hurt=e=>e.hp<e.mhp*.999;
 const under=(x,y)=>plats.find(p=>Math.abs(p.y-y)<2&&x+8>=p.x&&x-8<=p.x+p.w);
-/* a leap to platform q: as many hops as the height needs, and just the speed that puts him down on it. False when it would miss from here */
+const pathOf=()=>Math.max(0,Math.min(TOPP,Math.round((GY-hero.y)/PSTEP)));
+/* how brave: health to climb, health to drop, and how many swings one foe up there may take */
+const BRAVE=[{n:"Careful",up:.9,down:.6,hits:2.5},{n:"Steady",up:.7,down:.38,hits:4.5},{n:"Bold",up:.45,down:.18,hits:9}];
+/* Vitality keeps him up longer: at 25, 50 and 100 he drops a little later */
+const tough=()=>[25,50,100].filter(q=>S.lv.hp>=q).length,pathCap=s=>S.pmax>=0?Math.min(s.top,S.pmax):s.top;
+/* a leap to road q: as many hops as the height needs, and just the speed that puts him down on it. False when it would miss from here */
 function leapTo(q,s,aim){
   const h=hero.y-q.y+12,n=Math.max(1,Math.ceil(h/138)),v=Math.sqrt(2*G*h/n),t=n*v/G+Math.sqrt(24/G),lo=q.x+14,hi=q.x+q.w-16;
-  const x=Math.max(lo,Math.min(hi,aim,hero.x+s.run*t));if(hero.x+s.run*t<lo||hi<hero.x-6)return false;
-  hero.vy=-v;hero.vs=Array(n-1).fill(v);hero.vx=(x-hero.x)/t;hero.gnd=false;hero.goalY=q.y;hero.land=q;hero.dir=1;burst(hero.x,hero.y,"#38bdf8",5);return true}
-function dropTo(y,s,aim){const t=Math.sqrt(2*Math.max(20,y-hero.y)/G);hero.gnd=false;hero.drop=.25;hero.y+=4;hero.vy=0;hero.vs=[];hero.goalY=null;hero.land=null;hero.dir=1;hero.vx=Math.max(0,Math.min(s.run,(aim-hero.x)/t))}
+  if(hero.x+s.run*t<lo||hi<hero.x-6)return false;const x=Math.max(lo,Math.min(hi,aim,hero.x+s.run*t));
+  hero.vy=-v;hero.vs=Array(n-1).fill(v);hero.vx=(x-hero.x)/t;hero.gnd=false;hero.goalY=q.y;hero.dir=1;burst(hero.x,hero.y,"#38bdf8",5);return true}
+/* over a gap to the next stretch of the same road. The faster he runs, the wider */
+function hop(q,s){const run=s.run*1.25,d=q.x+18-hero.x,v=Math.max(260,G*d/run/2);if(v*v/(2*G)>112)return false;hero.vy=-v;hero.vs=[];hero.vx=d/(2*v/G);hero.gnd=false;hero.goalY=q.y;hero.dir=1;return true}
+function dropTo(y,s){hero.gnd=false;hero.drop=.2;hero.y+=4;hero.vy=0;hero.vs=[];hero.goalY=null;hero.dir=1;hero.vx=s.run*.6;hero.inv=Math.max(hero.inv,S.lv.arm>=25?.9:.4)}
+function pathWish(s,t){
+  const q=BRAVE[S.brave]||BRAVE[1],hp=hero.hp/s.mhp,down=q.down*(1-.12*tough()),cap=pathCap(s),foe=k=>{const f=hero.fh&&hero.fh.r===activeRealm()&&hero.fh.t===k&&Math.abs(hero.fh.x-hero.x)<900?hero.fh:(hero.fh={r:activeRealm(),t:k,x:hero.x,hp:foeAt(hero.x+300,GY,k,activeRealm(),"").hp});return f.hp};
+  const sky=trial("sky")||s.a.gnd<.6&&cap>0;if(t>cap)return-1;if(t>(sky?1:0)&&hp<down)return-1;
+  if(hero.hold>0||t>=cap)return 0;if(s.a.gnd>1.5&&!sky)return 0;if(sky&&t<1)return 1;
+  if(hp<q.up||t+1>1&&!hero.best)return 0;return hero.best&&foe(t+1)>hero.best*q.hits?0:1}
 function walk(s,dt,maxX){
-  let go=1,stop=false;const gap=Math.min(46,s.visLen*.65);
+  let go=1,stop=false;const gap=Math.min(46,s.visLen*.65);hero.calm=(hero.calm||0)+dt;if(hero.hold>0)hero.hold-=dt;
+  /* on the ground, with nobody hitting him, he catches his breath: that is what dropping is for */
+  if(hero.y>=GY&&hero.calm>2&&hero.hp<s.mhp&&s.top>0&&!oath("thirst")&&!pact("breath")&&!trial("under"))hero.hp=Math.min(s.mhp,hero.hp+s.mhp*.03*dt);
   if(hero.gnd){
-    /* 1. somebody he wounded is behind him, on his own level: turn round and finish it */
+    const here=under(hero.x,hero.y),t=pathOf(),boss=bossUp&&foes.find(e=>e.boss&&e.hp>0),fight=boss&&boss.x-hero.x<700;
+    /* 1. somebody he wounded is behind him, on his own path: turn round and finish it */
     let back=null;if(hero.hp>s.mhp*.2)for(const e of foes){const d=hero.x-e.x;if(d>8&&d<240&&canHurt(e)&&hurt(e)&&!e.left&&!e.boss&&e.k!=="fx"&&e.k!=="ln"&&!(e.jt>0)&&Math.abs(e.y-hero.y)<16&&(!back||e.x>back.x))back=e}
-    if(back){back.ch=(back.ch||0)+dt;const q=under(hero.x,hero.y);if(back.ch>5||hero.y<GY-2&&q&&hero.x-s.run*dt<q.x+2&&hero.x-back.x>gap)back.left=1;hero.dir=-1;go=hero.x-back.x>gap?-1:0}
+    if(back){back.ch=(back.ch||0)+dt;if(back.ch>5||t&&here&&hero.x-s.run*dt<here.x+2&&hero.x-back.x>gap)back.left=1;hero.dir=-1;go=hero.x-back.x>gap?-1:0}
     else{hero.dir=hero.flip>0?hero.dir:1;
-      /* 2. who is next */
-      let best=null,bs=-1;for(const e of foes){if(!canHurt(e)||e.jt>0||e.x<hero.x-10||e.x>hero.x+300||GY-e.y>s.apx-8&&e.t>0)continue;
-        const dx=e.x-hero.x,sc=(e.boss?1200:0)+(dx<150?(Math.abs(e.y-hero.y)<16?420:280):0)+e.t*170*(s.a.gnd>1.5?-.5:1)+(300-dx)*.25;if(sc>bs){bs=sc;best=e}}
-      /* 3. a wounded foe close by, or any foe right in front, holds him on this level */
-      const held=foes.some(e=>{const d=e.x-hero.x,y=e.jt>0?e.jy1:e.y;return canHurt(e)&&e.k!=="fx"&&Math.abs(y-hero.y)<16&&d>=-10&&d<(hurt(e)?200:120)});
-      if(best&&!held&&hero.flip<=0){const hd=best.x-hero.x;
-        if(best.y<hero.y-16){const q=under(best.x,best.y);if(q&&hd<260)leapTo(q,s,best.x-34)}
-        else if(best.y>hero.y+16&&hero.y<GY&&hd<180)dropTo(best.y,s,best.x-30)}
-      stop=foes.some(e=>canHurt(e)&&e.k!=="fx"&&Math.abs(e.y-hero.y)<36&&e.x>hero.x&&e.x-hero.x<gap)}
+      /* 2. a wounded foe close by, or any foe right in front, holds him on this path */
+      const held=foes.some(e=>{const d=e.x-hero.x,y=e.jt>0?e.jy1:e.y;return canHurt(e)&&e.k!=="fx"&&Math.abs(y-hero.y)<16&&d>=-10&&d<(hurt(e)?200:110)});
+      /* 3. climb when healthy, drop when hurt. Hurt wins over held */
+      const w=fight||hero.flip>0?0:pathWish(s,t);
+      if(w<0){hero.hold=3;dropTo(0,s)}
+      else if(w>0&&!held){const y=TIERS[t+1].y,q=plats.find(p=>p.y===y&&p.x+p.w>hero.x+60&&p.x<hero.x+260);if(q&&leapTo(q,s,hero.x+s.run*.6))hero.hold=.8}
+      else if(t&&here&&here.x+here.w-hero.x<26&&!held){const q=plats.find(p=>p.y===here.y&&p.x>hero.x);if(q&&!hop(q,s))hero.hold=1.2}
+      stop=hero.gnd&&foes.some(e=>canHurt(e)&&e.k!=="fx"&&Math.abs(e.y-hero.y)<36&&e.x>hero.x&&e.x-hero.x<gap)}
   }
   if(hero.gnd){if(go&&!stop)hero.x=Math.max(20,Math.min(maxX,hero.x+s.run*dt*go));hero.vx=s.run*(stop?0:go)}
   else{hero.x=Math.max(20,Math.min(maxX,hero.x+hero.vx*dt));if(hero.vs.length&&hero.vy>=-20){hero.vy=-hero.vs.pop();hero.flip=.3;burst(hero.x,hero.y,"#818cf8",4)}}
-  const py=hero.y,down=()=>{hero.vy=0;hero.gnd=true;hero.goalY=null;hero.land=null;hero.vs=[]};
-  if(!hero.gnd){hero.vy+=G*dt;hero.y+=hero.vy*dt;if(hero.y<40){hero.y=40;if(hero.vy<0)hero.vy=0}
-    if(hero.vy>=0&&hero.drop<=0&&!hero.vs.length)for(const p of plats)if(hero.x+8>=p.x&&hero.x-8<=p.x+p.w&&py<=p.y+6&&hero.y>=p.y){hero.y=p.y;down();break}
-    if(hero.y>=GY){hero.y=GY;down()}
-  }else if(hero.y<GY&&!under(hero.x,hero.y)){hero.gnd=false;hero.vy=0;hero.vs=[]}
+  const py=hero.y,land=()=>{hero.vy=0;hero.gnd=true;hero.goalY=null;hero.vs=[]};
+  if(!hero.gnd){hero.vy+=G*dt;hero.y+=hero.vy*dt;
+    if(hero.vy>=0&&hero.drop<=0&&!hero.vs.length)for(const p of plats)if(hero.x+8>=p.x&&hero.x-8<=p.x+p.w&&py<=p.y+6&&hero.y>=p.y){hero.y=p.y;land();break}
+    if(hero.y>=GY){hero.y=GY;land()}
+  }else if(hero.y<GY&&!under(hero.x,hero.y)){hero.gnd=false;hero.vy=0;hero.vs=[];hero.vx=s.run*.7}
 }
 function addXp(n){S.xp+=n;earnXp+=n;earnedXpTotal+=n;dirty=true}
 function addEss(n){S.ess+=n;earnEss+=n;earnedEssTotal+=n;dirty=true}
@@ -1185,7 +1207,7 @@ function runSeq(tgs,s,pw){
     if(notes.length)song(notes,s)}
 }
 function swing(tgs,s){
-  swingN++;if(age("iron")&&!S.activeTrial)for(const e of foes)e.pl=1;hero.scd=s.cd;hero.sanim=Math.min(.22,s.cd*.75);const f=flow(s)*(has(S.names,"bellb")&&swingN%7===0?2:1),plain=S.form==="bellb"&&swingN%7?1.6:1;
+  const h0=tgs[0].hp;swingN++;if(age("iron")&&!S.activeTrial)for(const e of foes)e.pl=1;hero.scd=s.cd;hero.sanim=Math.min(.22,s.cd*.75);const f=flow(s)*(has(S.names,"bellb")&&swingN%7===0?2:1),plain=S.form==="bellb"&&swingN%7?1.6:1;
   for(let i=0;i<s.br-1;i++)if(cord(i)==="blood"&&hero.hp>s.mhp*.15)hero.hp-=s.mhp*.01;hero.swT=simT;sfx("slash");let bs=s.slash*f*plain;
   for(const t of tgs)dmg(t,bs,"#f8fafc","slash");
   const mx=coreN();for(let q=road("answer")?2:1;q>0;q--)for(let i=0;i<mx;i++)if(S.etch[i]&&S.etch[i]!=="none"&&!trial("solo"))fire(S.etch[i],refMult(S.etch[i])*s.a.all*f,tgs,s);
@@ -1195,13 +1217,14 @@ function swing(tgs,s){
   if(age("pair")&&swingN%3===0){addTxt(hero.x-30,hero.y-50,"AND AGAIN","#fef3c7",.6);runSeq(tgs,s,1.2)}
   if(S.life==="twins"){const m=.45*s.a.clone;for(const t of tgs)if(t.hp>0)dmg(t,bs*m,"#e879f9","clone");runSeq(tgs,s,m)}
   if(s.arts.length&&s.arts.some(x=>!has(S.arts,x)))learnArts(s);
+  {const a=tgs[0],h=h0-Math.max(0,a.hp),b=hero.best;hero.best=a.hp<=0?Math.max(b||0,h):b?b*.7+h*.3:h}
   const kills=sweep(s),surv=tgs.find(e=>e.hp>0&&e.k!=="fx"&&Math.abs(e.x-hero.x)<110&&Math.abs(e.y-hero.y)<80);
   if(kills)for(const id of s.blade)if(has(idsOf(id),"vamp")){heal(s,.04*(1+.15*s.br)*Math.min(4,kills)*refMult("vamp"),true);if(turned("vamp","a"))hero.foc=Math.min(focMax(),hero.foc+3*kills)}
   if(surv&&hero.clr<=0&&hero.hitT<=0&&hero.inv<=0)struck(surv,s);
   if(S.auto&&canAuto())autoBuy();dirty=true;
 }
 const coreN=()=>Math.min(4,Math.min(3,Math.floor((S.seals||0)/2))+(road("answer")?1:0));
-function struck(e,s){hero.hitT=B.hitGap;let tk=Math.max(1,Math.round(e.atk*(s.a.foe||1)*(100/(100+s.arm))-s.blk));e.rc=10;
+function struck(e,s){hero.hitT=B.hitGap;hero.calm=0;let tk=Math.max(1,Math.round(e.atk*(s.a.foe||1)*(100/(100+s.arm))-s.blk));e.rc=10;
   if(tal("iron"))dmg(e,s.atk*2*tal("iron"),"#f87171");
   if(hero.shield>0){const u=Math.min(hero.shield,tk);hero.shield-=u;tk-=u}
   if(cur){cur=Math.max(0,cur-1);stale=true}hero.hp-=tk;hero.chain=Math.max(0,hero.chain-1);if(tk>0){addTxt(hero.x,hero.y-35,`-${fmt(tk)}`,"#ef4444");burst(hero.x+10,hero.y-16,"#ef4444",5);sfx("hurt")}
@@ -1270,7 +1293,7 @@ function onKill(e,s){
   if(e.k==="fx"){const q=Math.ceil((2+activeRealm())*.6*s.a.ess);addEss(q);hero.foc=Math.min(focMax(),hero.foc+25);addTxt(e.x,e.y-40,`FOX: +${fmt(q)} essence`,"#fb923c",1.2);sfx("coin")}
   if(e.boss&&S.clan&&S.rlm>=8&&!S.activeTrial){if(heat>80)feat("e2");if(e.tt<12)feat("s3");if(ghostT>0)feat("h2");if(s.blade.filter(x=>x!=="none"&&SOCK[x].cat===tideOf(S.rlm)).length>2)feat("r2")}
   if(e.boss&&!S.activeTrial)smithBlade=s;if(e.riv&&S.riv<4&&!S.rivQ){S.riv++;S.rivQ=S.riv}
-  if(e.boss){let q=Math.ceil((2+activeRealm())*s.a.ess);const mc=(e.myth||[]).length;q=Math.ceil(q*(1+mc*.5)*(road("ring")?2:1));addEss(q);
+  if(e.boss){let q=Math.ceil((2+activeRealm())*s.a.ess);const mc=(e.myth||[]).length;q=Math.ceil(q*(1+mc*.5)*(1+.2*e.t)*(road("ring")?2:1));addEss(q);
     if(!S.activeTrial&&S.rlm>S.bosses){S.bosses=S.rlm;const ns=BOSS_SOCKS[S.bosses-1];if(ns)gain(ns,`boss ${S.bosses}`);if(S.bosses<=(life().maxBr||7)&&S.bosses<=7)addTxt(e.x,e.y-68,`BRANCH ${S.bosses} GROWS`,"#38bdf8",1.4);touch()}
     addTxt(e.x,e.y-48,`CLEARED: +${fmt(q)} ESSENCE`,"#34d399",1.2);hero.clr=.9;FW.fx.shake(.2)}
 }
@@ -1290,7 +1313,7 @@ function nextSkill(){const l=Object.keys(SKILLS).filter(skillOpen);if(l.length<2
 function skillHits(k,s){const w=Math.sqrt(s.a.reach);
   if(k==="back")return foes.filter(e=>{const d=hero.x-e.x;return e.hp>0&&d>=-70&&d<=200*w&&Math.abs(e.y-hero.y)<110}).sort((a,b)=>Math.abs(a.x-hero.x)-Math.abs(b.x-hero.x));
   if(k==="stomp")return foes.filter(e=>{const dy=e.y-hero.y;return e.hp>0&&Math.abs(e.x-hero.x)<=190*w&&dy>-110&&dy<150}).sort((a,b)=>Math.abs(a.x-hero.x)-Math.abs(b.x-hero.x));
-  return foes.filter(e=>e.hp>0&&e.x>=hero.x-20&&e.x<=hero.x+B.foc.range*w&&(Math.abs(e.y-hero.y)<110||e.y<hero.y&&hero.y-e.y<=s.apx))}
+  return foes.filter(e=>e.hp>0&&e.x>=hero.x-20&&e.x<=hero.x+B.foc.range*w&&(Math.abs(e.y-hero.y)<110||e.y<hero.y&&hero.y-e.y<=PSTEP+20))}
 /* the move by itself. On the road it goes as soon as it hits something worth it. Near a boss it waits: for his guard, for the word it can break, for a heavy blow. It doesn't wait when focus would be back before the guard comes, or when it has been full for long */
 function autoCut(s,after){
   if(hero.foc<dashNeed())return;const n=dashNeed(),k=S.skill,fill=n/(B.foc.sec*s.a.foc),spare=hero.foc>=2*n,b=foes.find(e=>e.boss&&e.hp>0),d=b?b.x-hero.x:1e9,same=foes.filter(e=>e.hp>0&&canHurt(e)&&Math.abs(e.y-hero.y)<100);
@@ -1312,13 +1335,13 @@ function dashCut(manual){
     /* over their heads: he lands behind the last one, on his own level. With nobody behind him he flips up to the next level */
     const b=t.filter(e=>e.x<x0-8&&Math.abs(e.y-y0)<20),q=under(x0,y0),far=b.length?Math.max(...b.map(e=>x0-e.x))+26:0,up=!b.length&&plats.find(p=>p.y<y0-16&&y0-p.y<140&&GY-p.y<=s.apx-8&&p.x+p.w>x0-150&&p.x<x0+30);
     if(up){hero.x=Math.max(up.x+14,Math.min(up.x+up.w-16,x0-40));hero.y=up.y;hero.gnd=true}else hero.x=Math.max(y0<GY-2&&q?q.x+6:20,x0-(far||70));
-    Object.assign(hero,{vy:0,vs:[],goalY:null,land:null,dir:1,flip:.3});if(!hero.gnd&&!up)hero.vx=0;
+    Object.assign(hero,{vy:0,vs:[],goalY:null,dir:1,flip:.3});if(!hero.gnd&&!up)hero.vx=0;
     parts.push({tp:"flip",x1:x0,y1:y0-16,x2:hero.x,y2:hero.y-16,l:.3,ml:.3,c:perf?"#fde047":"#38bdf8"})}
   else if(k==="stomp"){
     hero.inv=1.2;hero.stomp=.3;for(const e of t)if(e.jt>0){e.jt=0;e.y=e.jy1;e.lo=e.x-30;e.hi=e.x+30;e.cd=3}
     if(hero.y<GY-2&&hero.gnd&&hero.hp<s.mhp*.45){const z=plats.filter(p=>p.y>hero.y+16&&hero.x>p.x+8&&hero.x<p.x+p.w-8).sort((m,n)=>m.y-n.y)[0];hero.y=z?z.y:GY}
     parts.push({tp:"ring",x1:hero.x,y1:hero.y-2,r:190*wide,l:.32,ml:.32,c:perf?"#fde047":"#38bdf8"});FW.fx.shake(.1)}
-  else{const boss=foes.find(e=>e.boss&&e.hp>0);hero.x=Math.min(hero.x+120,len()*PPM,boss?Math.max(hero.x,boss.x-50):1e9);
+  else{const boss=foes.find(e=>e.boss&&e.hp>0);const q=under(x0,y0);hero.x=Math.min(hero.x+120,len()*PPM,y0<GY-2&&q?Math.max(x0,q.x+q.w-8):1e9,boss?Math.max(hero.x,boss.x-50):1e9);
     parts.push({tp:"dash",x1:x0,y1:hero.y-16,x2:hero.x+120,l:.25,ml:.25,c:perf?"#fde047":"#38bdf8"})}
   dashing=true;shots=[];const f=flow(s);for(const e of t){dmg(e,s.slash*(s.stance==="flu"?5:1)*kd*1.3*pw*f,perf?"#fde047":"#e0f2fe","dash");if(perf&&e.boss&&wn("heart"))e.hp-=e.mhp*.03*wn("heart")}
   if(s.br)runSeq(t.length?t:foes.slice(0,1),s,kd*pw*(s.stance==="iai"?.5:1));if(isClan("storm"))for(const e of near(560)){status(e,"static");dmg(e,s.atk*s.a.con*s.a.all*kd*pw*.7*f,"#60a5fa","dash");bolt(e,"#60a5fa")}if(isClan("ember")&&heat>10){if(heat>=95)feat("e1");const bb=foes.find(e=>e.boss&&e.hp>0);for(const e of near(420))dmg(e,s.atk*s.a.all*s.a.pri*kd*heat*.03*f,"#ff7849","dash");burst(hero.x+60,hero.y-20,"#ff7849",26);addTxt(hero.x+40,hero.y-76,"VENT "+Math.round(heat),"#ff7849",1);if(bb&&bb.hp<=0)feat("e3");heat=0}
@@ -1349,8 +1372,9 @@ function autos(){
   if(S.wheel&&S.seals&&!S.activeTrial&&S.realmT>S.wheel*60&&karmaGain()>0)reincarnate(S.pick||S.lives.find(k=>!has(S.marks,k))||S.lives[0]);
 }
 const AW={atk:.7,hp:1,arm:1.1,jmp:1.1,spd:1.05,xp:.9};
-function autoBuy(){for(let g=0;g<25;g++){let bk=null,bs=Infinity;for(const u of UPGS){if(banned(u.k))continue;const c=cost(u.k);if(S.xp>=c&&c*AW[u.k]<bs){bs=c*AW[u.k];bk=u.k}}if(!bk)break;S.xp-=cost(bk);S.lv[bk]++;stale=true;if(bk==="atk")checkMilestones()}}
-function buy(k){let n=0,m=S.mult===0?500:S.mult;if(banned(k))return;while(n<m&&S.xp>=cost(k)){S.xp-=cost(k);S.lv[k]++;n++}if(!n)return;if(k==="atk")checkMilestones();touch();const s=stats();if(k==="hp")hero.hp=Math.min(s.mhp,hero.hp+s.mhp*.1);sfx("buy");save()}
+function autoBuy(){const was=S.lv.jmp;for(let g=0;g<25;g++){let bk=null,bs=Infinity;for(const u of UPGS){if(banned(u.k))continue;const c=cost(u.k);if(S.xp>=c&&c*AW[u.k]<bs){bs=c*AW[u.k];bk=u.k}}if(!bk)break;S.xp-=cost(bk);S.lv[bk]++;stale=true;if(bk==="atk")checkMilestones()}if(S.lv.jmp>was)opened(was)}
+function opened(was){for(let t=1;t<=TOPP;t++)if(S.lv.jmp>=TIERS[t].at&&was<TIERS[t].at){if(S.best<9)FW.toast(`${TIERS[t].n} is open. Foes up there give ${TIERS[t].xp} times the XP`,3500);addTxt(hero.x,hero.y-70,`${TIERS[t].n.toUpperCase()} OPENS`,TIERS[t].ec,1.4);sfx("unlock")}}
+function buy(k){const was=S.lv.jmp;let n=0,m=S.mult===0?500:S.mult;if(banned(k))return;while(n<m&&S.xp>=cost(k)){S.xp-=cost(k);S.lv[k]++;n++}if(!n)return;if(k==="atk")checkMilestones();touch();if(k==="jmp")opened(was);const s=stats();if(k==="hp")hero.hp=Math.min(s.mhp,hero.hp+s.mhp*.1);sfx("buy");save()}
 /* ---- the blade's memory: what the player last put where, kept through lives, reforges and heirs. Only a choice by hand changes it ---- */
 const memNow=()=>({br:Array.from({length:8},(_,i)=>(S.road?S.road.br:S.br)[i]||"none"),cords:Array.from({length:7},(_,i)=>S.cords[i]||S.plan[i]||null),etch:Array.from({length:4},(_,i)=>S.etch[i]||"none"),on:1});
 const owned=x=>x&&x!=="none"&&SOCK[x]&&has(S.unl,x),lostN=x=>SOCK[x]?SOCK[x].n:"a graft that is gone";
@@ -1374,7 +1398,7 @@ function pickRoad(k){const r=ROADS.find(q=>q.a.k===k||q.b.k===k);if(!r||S.best<=
 function checkSteps(){if(S.steps.length>=STEPS.length)return;for(const t of STEPS)if(!has(S.steps,t.k)&&t.ok()){S.steps.push(t.k);if(S.heirs||S.reincs>2||S.seals)continue;if(t.ess)addEss(t.ess);S.surge=Math.min(B.surge.cap,S.surge+60);FW.toast(`${t.n}: done.${t.ess?` ${t.ess} essence and`:""} A minute of surge`);sfx("coin");dirty=true}}
 /* ---- after the Smith ---- */
 function setOath(k){if(!S.won||!OATHS[k])return;S.oathN=has(S.oathN,k)?S.oathN.filter(x=>x!==k):S.oathN.concat(k);dirty=true;save()}
-function passOn(){if(!S.won)return false;const inh=INHERIT[S.inh]?S.inh:"marks";const o=S,f=freshState();for(const k of ["arts","hints","feats","relics","stars","banners","names","cuts","kills","legend","sound","vol","free","autoRef","fam","helped","steps","playT","mult"])f[k]=o[k];for(const k of ["mb","presets","bossPre","skill","rsort","last"])f[k]=o[k];if(o.road)f.mb.br=f.mb.br.map((x,i)=>o.road.br[i]||x);f.v6=1;f.began=1;f.cwait=o.cwait;f.gwait=o.gwait;f.won=false;const F=has(o.fins,o.fin)?o.fin:"hammer";f.ends=has(o.ends,F)?o.ends:o.ends.concat(F);f.age=f.ends.length>2&&AGES[o.agePick]?o.agePick:ENDINGS[F].age;f.doorS=o.doorS;f.mem=o.mem;f.grove=o.grove.concat(treeOf(stats())).slice(-24);f.seen=o.seen;if(f.age==="roots")f.open7=1;if(f.age==="twoclans")f.unl=[...new Set(f.unl.concat("lily","hook","phoenix","nail"))];f.heirs=o.heirs+1;f.heirloom=o.heirloom.concat(o.clan&&!has(o.heirloom,CLANS[o.clan].sock)?[CLANS[o.clan].sock]:[]);f.unl=f.unl.concat(f.heirloom);if(inh==="marks")f.marks=o.marks;else if(inh==="steel")f.seals=Math.floor(o.seals/3);else{f.unl=[...new Set(f.unl.concat(o.unl.filter(k=>!k.startsWith("graft_"))))];for(const k in o.ref)if(!k.startsWith("graft_"))f.ref[k]=Math.floor(o.ref[k]/2)}f.best=1;
+function passOn(){if(!S.won)return false;const inh=INHERIT[S.inh]?S.inh:"marks";const o=S,f=freshState();for(const k of ["arts","hints","feats","relics","stars","banners","names","cuts","kills","legend","sound","vol","free","autoRef","fam","helped","steps","playT","mult"])f[k]=o[k];for(const k of ["brave","mb","presets","bossPre","skill","rsort","last"])f[k]=o[k];if(o.road)f.mb.br=f.mb.br.map((x,i)=>o.road.br[i]||x);f.v6=1;f.began=1;f.cwait=o.cwait;f.gwait=o.gwait;f.won=false;const F=has(o.fins,o.fin)?o.fin:"hammer";f.ends=has(o.ends,F)?o.ends:o.ends.concat(F);f.age=f.ends.length>2&&AGES[o.agePick]?o.agePick:ENDINGS[F].age;f.doorS=o.doorS;f.mem=o.mem;f.grove=o.grove.concat(treeOf(stats())).slice(-24);f.seen=o.seen;if(f.age==="roots")f.open7=1;if(f.age==="twoclans")f.unl=[...new Set(f.unl.concat("lily","hook","phoenix","nail"))];f.heirs=o.heirs+1;f.heirloom=o.heirloom.concat(o.clan&&!has(o.heirloom,CLANS[o.clan].sock)?[CLANS[o.clan].sock]:[]);f.unl=f.unl.concat(f.heirloom);if(inh==="marks")f.marks=o.marks;else if(inh==="steel")f.seals=Math.floor(o.seals/3);else{f.unl=[...new Set(f.unl.concat(o.unl.filter(k=>!k.startsWith("graft_"))))];for(const k in o.ref)if(!k.startsWith("graft_"))f.ref[k]=Math.floor(o.ref[k]/2)}f.best=1;
   S=f;registerGrafts();freshLife();FW.toast(`${AGES[S.age].n}. Your heir takes up the blade. Attack and XP ${100*S.heirs}% higher, and ${f.heirloom.map(x=>SOCK[x].n).join(", ")} comes along`,9000);sfx("reforge");touch();save();return true}
 function turnIt(id,x){if(!TURN[id]||!has(["a","b"],x)||S.turn[id]===x)return;if(S.turn[id]){if(S.ess<40)return;S.ess-=40}else if((S.ref[id]||0)<TURNAT)return;S.turn[id]=x;touch();sfx("art");save()}
 function setStance(k){S.stance=k;touch();save()}
@@ -1442,8 +1466,10 @@ const SCALE=[293.7,349.2,392,440,523.3,587.3,698.5,784],WAVE={primer:"triangle",
 function song(slots,s){if(!canPlay()||AC.currentTime<songT)return;const n=slots.slice(0,9);songT=AC.currentTime+Math.max(.8,n.length*.06+.45);n.forEach((i,j)=>{const c=SOCK[s.blade[i]].cat;note(SCALE[i],SCALE[i]*(c==="detonator"?.5:1.002),.16,WAVE[c]||"sine",WV[c]||.02,j*.06)})}
 
 /* ===================== DRAWING ===================== */
-let cx=null,TK=1;
+let cx=null,TK=1,CY=0,CYt=0;
 /* where the picture begins: the hero stands a quarter in, or further on very wide windows, so that new foes never pop up in sight */
+/* how far the picture has moved up: only for paths above the top of the window */
+function camUp(){const want=Math.min(0,hero.y-150-Y0),d=Math.min(.2,Math.max(0,simT-CYt));CYt=simT;CY+=(want-CY)*Math.min(1,d*4.5);if(Math.abs(want-CY)<.5)CY=want;return CY}
 const camX=()=>hero.x-Math.max(Math.min(180,W*.27),W-880);
 const T=(n,b)=>`${b?"bold ":""}${Math.round(n*TK)}px system-ui,sans-serif`;
 /* text that stays inside: shrinks a little, then wraps. x is the middle. Returns the height used */
@@ -1451,7 +1477,7 @@ function fit(t,x,y,max,n,b=1){const w=z=>{cx.font=T(z,b);return cx.measureText(t
   const h=Math.round(z*TK*1.25);L.forEach((q,i)=>{const hw=Math.min(W/2-6,cx.measureText(q).width/2);cx.fillText(q,Math.max(hw+6,Math.min(W-hw-6,x)),y+i*h)});return L.length*h}
 const hash=n=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)};
 function sky(k,cam){
-  const z=GATES[k]||GATES.road,g=cx.createLinearGradient(0,Y0,0,GY);g.addColorStop(0,z.sky[0]);g.addColorStop(1,z.sky[1]);cx.fillStyle=g;cx.fillRect(0,Y0,W,H-Y0);
+  const z=GATES[k]||GATES.road,g=cx.createLinearGradient(0,Y0,0,GY);g.addColorStop(0,z.sky[0]);g.addColorStop(1,z.sky[1]);cx.fillStyle=g;cx.fillRect(0,Y0,W,H-Y0);cx.save();cx.translate(0,-CY*.55);
   const red=ST&&ST.arts.includes("moon");cx.fillStyle=red?"#b91c1c":k==="ember"?"#7c2d12":"#cbd5e1";cx.globalAlpha=red?.55:.16;cx.beginPath();cx.arc(W*.76,96,46,0,6.3);cx.fill();
   cx.globalAlpha=.35;cx.fillStyle=z.sky[0];
   for(let i=Math.floor(cam*.15/160)-1;i<Math.floor((cam*.15+W)/160)+2;i++){const x=i*160-cam*.15,h=70+hash(i)*110;cx.beginPath();cx.moveTo(x-60,GY);cx.lineTo(x+60,GY-h);cx.lineTo(x+200,GY);cx.fill()}
@@ -1467,7 +1493,7 @@ function sky(k,cam){
     else if(k==="under"){cx.lineWidth=3+r*4;cx.beginPath();cx.moveTo(x,Y0);cx.bezierCurveTo(x+30*(r-.5),70,x-50*r,120,x+20,170+r*170);cx.moveTo(x-6,60);cx.quadraticCurveTo(x+40,90,x+34,150+r*60);cx.stroke()}
     else if(k==="mirror"){cx.lineWidth=2;cx.strokeRect(x,GY-150-r*60,46,120+r*50)}
     else{cx.lineWidth=5;if(r>.5){cx.beginPath();cx.moveTo(x,GY);cx.lineTo(x,GY-80);cx.moveTo(x+50,GY);cx.lineTo(x+50,GY-80);cx.moveTo(x-12,GY-82);cx.lineTo(x+62,GY-82);cx.stroke()}else{cx.beginPath();cx.arc(x,GY-34,24+r*20,0,6.3);cx.fill()}}}
-  cx.globalAlpha=1}
+  cx.globalAlpha=1;cx.restore()}
 function drawGrove(cam){S.grove.slice(-10).forEach((t,i)=>{const x=250+i*150-cam;if(x<-90||x>W+90)return;const h=120+t.f*12;cx.strokeStyle="#5b3a1e";cx.lineWidth=9;cx.beginPath();cx.moveTo(x,GY);cx.quadraticCurveTo(x+8,GY-h*.5,x,GY-h);cx.stroke();
     (t.w.length?t.w:["none"]).forEach((k,j)=>{const y=GY-h*(.25+j*.1),sd=j%2?1:-1,l=54-j*4;cx.strokeStyle=(TREE[k]||TREE.none).c;cx.lineWidth=4;cx.beginPath();cx.moveTo(x+4,y);cx.quadraticCurveTo(x+sd*l*.3,y-6,x+sd*l,y-26);cx.stroke();cx.globalAlpha=.35;cx.fillStyle=(TREE[k]||TREE.none).c;cx.beginPath();cx.arc(x+sd*l,y-28,11+Math.sin(simT+j)*1.5,0,6.3);cx.fill();cx.globalAlpha=1})})}
 /* a door in the rock: seven notches, the open ones lit */
@@ -1528,12 +1554,15 @@ function drawHero(cam,s){
 const bossBox=s=>{const w=Math.min(520,W*(phone()?.94:.4));return[(W-w)/2,Y0+(phone()?40:8)/s,w]};
 function render(g){
   cx=g;const v=FW.view(g.canvas);W=v.w;Y0=v.y0;TK=Math.max(.85,Math.min(1.9,1/v.s));cx.save();
-  const s=stats(),cam=camX();sky(trial("under")?"under":S.activeTrial?"road":S.gate,cam);drawDoor(cam);if(S.rlm===1&&!S.activeTrial&&S.grove.length)drawGrove(cam);
-  for(let t=1;t<=3;t++){const ti=TIERS[t],r=ti.dy<=s.apx-8;cx.strokeStyle=r?"rgba(186,230,253,.16)":"rgba(148,163,184,.07)";cx.lineWidth=1;cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(0,ti.y);cx.lineTo(W,ti.y);cx.stroke();cx.setLineDash([]);if(r){cx.fillStyle=ti.ec;cx.font=T(11,1);cx.fillText(`${ti.n} ${ti.xp}x`,8,ti.y-5)}}
-  cx.fillStyle="#0b0f18";cx.fillRect(0,GY,W,H-GY);cx.fillStyle=GATES[S.gate]?GATES[S.gate].c:"#334155";cx.globalAlpha=.5;cx.fillRect(0,GY,W,2);cx.globalAlpha=1;
-  const L=len();cx.fillStyle="#1e293b";cx.fillRect(12,H-16,W-24,7);cx.fillStyle="#38bdf8";cx.fillRect(12,H-16,(W-24)*Math.min(1,Math.max(0,hero.x)/PPM/L),7);
-  cx.fillStyle="#cbd5e1";cx.font=T(12,1);cx.fillText(`${S.activeTrial?curT().n:GATES[S.gate].n}  ${Math.max(0,Math.min(L,Math.floor(hero.x/PPM)))} / ${L} m`,12,H-23);
-  for(const p of plats){const sx=p.x-cam;if(sx+p.w<0||sx>W)continue;const ti=TIERS[p.t],r=ti.dy<=s.apx-8;cx.fillStyle=r?ti.pc:"#1e293b";cx.fillRect(sx,p.y,p.w,7);cx.fillStyle=r?ti.ec:"#475569";cx.fillRect(sx-4,p.y-2,p.w+8,3);cx.fillRect(sx+8,p.y+7,3,8);cx.fillRect(sx+p.w-11,p.y+7,3,8)}
+  const s=stats(),cam=camX(),cy=camUp(),top=Y0+cy;sky(trial("under")?"under":S.activeTrial?"road":S.gate,cam);cx.save();cx.translate(0,-cy);
+  cx.fillStyle="#0b0f18";cx.fillRect(0,GY,W,H-GY+400);cx.fillStyle=GATES[S.gate]?GATES[S.gate].c:"#334155";cx.globalAlpha=.5;cx.fillRect(0,GY,W,2);cx.globalAlpha=1;
+  drawDoor(cam);if(S.rlm===1&&!S.activeTrial&&S.grove.length)drawGrove(cam);
+  /* the long roads. Open ones are solid, the next one up is a dashed outline with the level that opens it */
+  for(const p of plats){const sx=p.x-cam,ex=sx+p.w;if(ex<-10||sx>W+10)continue;const ti=TIERS[p.t],a=Math.max(-10,sx),w=Math.min(W+10,ex)-a;
+    if(p.t<=s.top){cx.fillStyle=ti.pc;cx.fillRect(a,p.y,w,8);cx.fillStyle=ti.ec;cx.fillRect(a-(a===sx?4:0),p.y-2,w+(a===sx?4:0)+(ex<W+10?4:0),3);
+      cx.fillStyle=ti.pc;for(let q=sx+16;q<ex-10;q+=96)if(q>-8&&q<W+8){cx.fillRect(q,p.y+8,4,13);cx.fillRect(q-7,p.y+8,18,3)}cx.fillStyle=ti.ec;for(const q of [sx,ex-3])if(q>-5&&q<W+5)cx.fillRect(q,p.y-9,3,8)}
+    else{cx.strokeStyle="#64748b";cx.lineWidth=1.5;cx.setLineDash([9,7]);cx.strokeRect(a,p.y,w,7);cx.setLineDash([])}}
+  cx.font=T(11,1);for(let t=1;t<=Math.min(TOPP,s.top+1);t++){const ti=TIERS[t];if(ti.y<top+30||ti.y+30>H+cy-46||life().nojump)continue;cx.fillStyle=t<=s.top?ti.ec:"#94a3b8";const x=t<=s.top?`${ti.n}  XP x${ti.xp}`:`${ti.n}: Leap ${ti.at}`;cx.strokeStyle="#020617";cx.lineWidth=3;cx.strokeText(x,8,ti.y+24);cx.fillText(x,8,ti.y+24)}
   for(const o of orbs){cx.fillStyle=o.c;cx.globalAlpha=.35;cx.beginPath();cx.arc(o.x-cam,o.y,6,0,6.3);cx.fill();cx.globalAlpha=1;cx.beginPath();cx.arc(o.x-cam,o.y,3,0,6.3);cx.fill()}
   for(const e of foes)drawFoe(e,cam,s);cx.strokeStyle="#fbcfe8";cx.lineWidth=2.5;for(const a of shots){cx.beginPath();cx.moveTo(a.x-cam,a.y);cx.lineTo(a.x-cam-a.vx*.07,a.y-a.vy*.07);cx.stroke()}drawHero(cam,s);
   for(const p of parts){cx.globalAlpha=Math.max(0,p.l/p.ml);if(p.tp==="dot"){cx.fillStyle=p.c;cx.fillRect(p.x-cam-2,p.y-2,4,4)}
@@ -1543,8 +1572,12 @@ function render(g){
     else if(p.tp==="ring"){const q=1-p.l/p.ml;cx.strokeStyle=p.c;cx.lineWidth=6*(1-q)+1;cx.beginPath();cx.ellipse(p.x1-cam,p.y1,p.r*q+8,(p.r*q+8)*.16,0,0,6.3);cx.stroke()}
     else{cx.fillStyle=p.c;cx.beginPath();cx.moveTo(p.x1-cam,p.y1);cx.lineTo(p.x2-cam,p.y1-7);cx.lineTo(p.x2-cam+20,p.y1);cx.lineTo(p.x2-cam,p.y1+7);cx.fill()}}
   cx.globalAlpha=1;cx.textAlign="center";
-  for(const f of txts){if(!f.big&&(f.x-cam<-10||f.x-cam>W+10))continue;cx.globalAlpha=Math.min(1,f.l*1.8);cx.font=T(f.big?16:12,1);cx.lineWidth=3;cx.strokeStyle="#020617";const hw=Math.min(W/2-6,cx.measureText(f.t).width/2),tx=Math.max(hw+6,Math.min(W-hw-6,f.x-cam)),ty=Math.max(Y0+18*TK,f.y);cx.strokeText(f.t,tx,ty);cx.fillStyle=f.c;cx.fillText(f.t,tx,ty)}
-  cx.globalAlpha=1;const b=foes.find(e=>e.boss&&e.x-cam<W+40);
+  for(const f of txts){if(!f.big&&(f.x-cam<-10||f.x-cam>W+10))continue;cx.globalAlpha=Math.min(1,f.l*1.8);cx.font=T(f.big?16:12,1);cx.lineWidth=3;cx.strokeStyle="#020617";const hw=Math.min(W/2-6,cx.measureText(f.t).width/2),tx=Math.max(hw+6,Math.min(W-hw-6,f.x-cam)),ty=Math.max(top+18*TK,f.y);cx.strokeText(f.t,tx,ty);cx.fillStyle=f.c;cx.fillText(f.t,tx,ty)}
+  cx.globalAlpha=1;cx.textAlign="left";cx.restore();
+  /* the strip at the bottom: how far along he is */
+  const L=len();cx.fillStyle="#0b0f18";cx.globalAlpha=cy<-1?.82:0;cx.fillRect(0,GY+4,W,H-GY);cx.globalAlpha=1;cx.fillStyle="#1e293b";cx.fillRect(12,H-16,W-24,7);cx.fillStyle="#38bdf8";cx.fillRect(12,H-16,(W-24)*Math.min(1,Math.max(0,hero.x)/PPM/L),7);
+  cx.fillStyle="#cbd5e1";cx.font=T(12,1);cx.fillText(`${S.activeTrial?curT().n:GATES[S.gate].n}  ${Math.max(0,Math.min(L,Math.floor(hero.x/PPM)))} / ${L} m`,12,H-23);cx.textAlign="center";
+  const b=foes.find(e=>e.boss&&e.x-cam<W+40);
   if(b){const f=Math.max(0,b.hp/b.mhp),t=b.wind>0?"Heavy blow coming: dash!":b.guard>0?"Guarding: dash to break it":b.broke>0?"Guard broken: double damage":b.name+(b.tac.length||b.myth.length?": "+b.tac.map(k=>TACT[k].n).concat(b.myth.map(k=>MYTHICS.find(m=>m.k===k).n)).join(", "):"");
     const [bx,by,bw]=bossBox(v.s);cx.fillStyle="#020617cc";cx.fillRect(bx,by,bw,12);cx.fillStyle=b.broke>0?"#fde047":b.guard>0?"#94a3b8":FW.css("--warn");cx.fillRect(bx+4,by+3,(bw-8)*f,6);
     cx.font=T(13,1);const wide=cx.measureText(t).width>bw-20,bh=Math.round(13*TK*1.25)*(wide?2:1)+6;cx.fillStyle="#020617cc";cx.fillRect(bx,by+12,bw,bh);cx.fillStyle="#f8fafc";const th=fit(t,W/2,by+12+13*TK,bw-20,13);
@@ -1566,7 +1599,7 @@ const famTag=t=>`<span class="fam" style="--c:${FAM[TAL[t].f].c}">${FAM[TAL[t].f
 
 /* one entry for every button on the page */
 const ACT={
-  buy:k=>buy(k),mult:v=>{S.mult=+v},auto:()=>togAuto(),spd:v=>setSpd(+v),pause:()=>togPause(),setoff:()=>setOff(),ask:k=>askNow(k),vf:k=>{VO[k]=!vOpen(k)},by:()=>{enc=null},fill:v=>{const [i,k]=v.split(":");eq(+i,k)},cwait:()=>{S.cwait=!S.cwait;save()},gwait:()=>{S.gwait=!S.gwait;save()},tab:k=>togTab(k),dash:()=>roadTap(0),skill:k=>k?setSkill(k):nextSkill(),back:i=>putBack(+i),rsort:()=>{S.rsort=S.rsort?0:1;handT=99;sorted="";if(S.rsort)riverSort();save()},mem:()=>{S.mb.on=S.mb.on?0:1;remind();save()},steelm:()=>{for(const k of S.last.steel)pickSteel(k)},
+  buy:k=>buy(k),mult:v=>{S.mult=+v},auto:()=>togAuto(),spd:v=>setSpd(+v),pause:()=>togPause(),setoff:()=>setOff(),ask:k=>askNow(k),vf:k=>{VO[k]=!vOpen(k)},by:()=>{enc=null},fill:v=>{const [i,k]=v.split(":");eq(+i,k)},cwait:()=>{S.cwait=!S.cwait;save()},gwait:()=>{S.gwait=!S.gwait;save()},tab:k=>togTab(k),dash:()=>roadTap(0),skill:k=>k?setSkill(k):nextSkill(),brave:i=>{S.brave=+i;save()},pmax:i=>{S.pmax=+i;save()},back:i=>putBack(+i),rsort:()=>{S.rsort=S.rsort?0:1;handT=99;sorted="";if(S.rsort)riverSort();save()},mem:()=>{S.mb.on=S.mb.on?0:1;remind();save()},steelm:()=>{for(const k of S.last.steel)pickSteel(k)},
   gi:i=>{S.gi=+i;S.gpick=S.rlm;S.helped.gate=1;save()},meet:o=>meet(o),toll:k=>arm("toll"+k,()=>{payToll(k);nextQ()}),jo:i=>{jo=jo===+i?-1:+i},tie:v=>arm("tie"+v,()=>{const [i,k]=v.split(":");if(tie(+i,k))jo=-1}),retie:()=>retie(),swap:i=>swapBr(+i),fold:k=>{FO.has(k)?FO.delete(k):FO.add(k)},turn:v=>{const [i,x]=v.split(":");arm("turn"+v,()=>turnIt(i,x))},cut:i=>arm("cut"+i,()=>cutCord(+i)),school:k=>arm("school"+k,()=>pickSchool(k)),rival:v=>arm("rival"+v,()=>rivalEnd(v)),law:k=>arm("law"+k,()=>{takeLaw(k);nextQ()}),fin:k=>{S.fin=k;save()},agep:k=>{S.agePick=k;save()},gift:v=>arm("gift"+v,()=>takeGift(v)),dive:()=>dive(),root:v=>{const [i,x]=v.split(":");growRoot(+i,x)},inh:k=>{S.inh=k;save()},clan:k=>arm("clan"+k,()=>pickClan(k)),road:k=>arm("road"+k,()=>pickRoad(k)),oath:k=>setOath(k),pass:()=>FW.dialog.confirm("Your heir starts from the first realm with a new clan. Realm, karma, seals, marks, spirit and refinements stay behind. Secret arts, blade names, stars, feats, the clan socket and your chosen inheritance go along.","Pass the blade on","Keep playing").then(ok=>{if(ok){passOn();updUI(true)}}),reroll:()=>reroll(),tip:i=>{tip=tip===+i?-1:+i;jo=-1},ref:i=>refine(+i),stance:k=>setStance(k),
   saveTo:()=>{saveTo=!saveTo},preset:i=>{if(saveTo){savePreset(+i);saveTo=false;FW.toast(`Loadout ${+i+1} saved`)}else loadPreset(+i)},
   boss:i=>{S.bossPre=+i;if(S.bossPre<0)roadBlade();save()},life:k=>{S.pick=k;save()},reinc:()=>arm("reinc",()=>{reincarnate(S.pick||"wander")}),sp:k=>buySp(k),way:k=>arm("way"+k,()=>pickWay(k)),wn:k=>buyWay(k),
@@ -1665,17 +1698,18 @@ const UI={
   tal(){const k=Object.keys(S.tal).filter(x=>S.tal[x]);if(!k.length)return "";return `<div class="panel"><div class="pt">Talismans ${k.length}</div><div class="chips2">${k.map(x=>`<span class="tchip" tabindex="0" data-k="t${x}" style="--c:${FAM[TAL[x].f].c}"${tt(`${FAM[TAL[x].f].n} talisman, level ${S.tal[x]}: ${TAL[x].d}`)}>${TAL[x].n}${S.tal[x]>1?" "+S.tal[x]:""}</span>`).join("")}</div>${Object.keys(FAM).filter(fset).map(f=>`<div class="d"><b style="color:${FAM[f].c}">${FAM[f].n} set:</b> ${FAM[f].set}</div>`).join("")}</div>`},
   up(){const lite=young()&&S.best<2,few=lite&&S.lv.atk<3&&!S.bosses,nx=MS_SOCKS.find(m=>!has(S.unl,m.id)),m=S.mult,mi=[1,10,0].indexOf(m);
     return `<div class="ug${few?" few":""}">${UPGS.filter((u,i)=>!few||i<2).map(u=>{const mx=S.lv[u.k]>=u.cap,bn=banned(u.k);let n=1,c=cost(u.k);if(m!==1&&!mx){let t=0,q=0;const lim=m||500;while(q<lim){const z=cost(u.k,q);if(!isFinite(z)||(m===0&&t+z>S.xp))break;t+=z;q++}if(q){n=q;c=t}}
-      return `<button type="button" data-a="buy|${u.k}"${tt(`${u.n}, level ${S.lv[u.k]}. ${UPT[u.k]}${u.k==="atk"&&nx&&(S.bosses||S.best>1)?` The next new socket comes at level ${nx.lv}.`:""}${bn?" This life can't buy it.":mx?" It is at its maximum.":` The next level costs ${fmt(cost(u.k))} XP.`}`)} class="ub"${mx||bn||S.xp<(m===0?cost(u.k):cost(u.k))?" disabled":""}><b>${UPN[u.k]} ${S.lv[u.k]}</b><i>${bn?"Closed":mx?"Max":(n>1?`+${n}: `:"")+fmt(c)}</i></button>`}).join("")}</div>${lite?"":`<div class="ma">${btn("mult|"+[10,0,1][mi],["x1","x10","Max"][mi],{l:"Levels per press: "+["1","10","as many as you can"][mi],t:"How many levels one press buys. Press to change"})}${btn("auto","Auto",{c:S.auto&&canAuto()?"active":"",off:!canAuto(),p:S.auto,t:canAuto()?"Spends XP on upgrades by itself, the cheapest first":`Opens at Realm ${B.autoBuyRealm}: upgrades are then bought by themselves`})}</div>`}`},
+      return `<button type="button" data-a="buy|${u.k}"${tt(`${u.n}, level ${S.lv[u.k]}. ${UPT[u.k]}${u.k==="jmp"&&stats().top<TOPP&&TIERS.some(q=>q.at>S.lv.jmp)?` ${TIERS.find(q=>q.at>S.lv.jmp).n} opens at level ${TIERS.find(q=>q.at>S.lv.jmp).at}.`:""}${u.k==="atk"&&nx&&(S.bosses||S.best>1)?` The next new socket comes at level ${nx.lv}.`:""}${bn?" This life can't buy it.":mx?" It is at its maximum.":` The next level costs ${fmt(cost(u.k))} XP.`}`)} class="ub"${mx||bn||S.xp<(m===0?cost(u.k):cost(u.k))?" disabled":""}><b>${UPN[u.k]} ${S.lv[u.k]}</b><i>${bn?"Closed":mx?"Max":(n>1?`+${n}: `:"")+fmt(c)}</i></button>`}).join("")}</div>${lite?"":`<div class="ma">${btn("mult|"+[10,0,1][mi],["x1","x10","Max"][mi],{l:"Levels per press: "+["1","10","as many as you can"][mi],t:"How many levels one press buys. Press to change"})}${btn("auto","Auto",{c:S.auto&&canAuto()?"active":"",off:!canAuto(),p:S.auto,t:canAuto()?"Spends XP on upgrades by itself, the cheapest first":`Opens at Realm ${B.autoBuyRealm}: upgrades are then bought by themselves`})}</div>`}`},
   tabs(){const sp=S.best>=4||S.reincs||S.seals||S.krm,fg=S.best>=12||S.seals||Object.values(S.ref).some(r=>r>=5),t=(k,on,d)=>{const e=$i("t-"+k);if(e.hidden===!!on)e.hidden=!on;const c=DR.cur===k;if((e.getAttribute("aria-selected")==="true")!==c||!e.hasAttribute("aria-selected")){e.setAttribute("aria-selected",c);e.classList.toggle("active",c)}if(e.lastChild.hidden===!!d)e.lastChild.hidden=!d};
     t("rd",1,pendAll().length||enc);t("br",1,(knotMax()>knotUsed()&&grown()-1>knotUsed())||S.br.slice(0,grown()).some((x,i)=>x==="none"&&!S.hold[i])&&!life().noBr);t("sp",sp,SPIRIT.some(u=>S.krm>=spCost(u.k))||(S.reincs&&!S.way));t("tr",S.best>=3||S.doneTrials.length,TRIALS.some(q=>!done(q.id)&&S.rlm>=q.rlm+2));t("fg",fg,reforgeGain()>0&&!S.reforges||STEEL.some(p=>S.seals>=p.at&&!steel(p.a.k)&&!steel(p.b.k)));t("un",S.open7,S.roots.some((x,i)=>!x&&i<Math.min(7,S.deep))||canDive());t("sc",1,false)},
   br(){const s=stats(),g=grown(),cor=activeCorrupts(),my=mythicMods();const opts=i=>{const o=[["none","Empty"]];for(const c of ["primer","conductor","detonator","finisher"])for(const k in SOCK){const q=SOCK[k];if(q.cat!==c)continue;const u=has(S.unl,k);if(u)o.push([k,`${q.n}${S.ref[k]?" +"+S.ref[k]:""} (${CATN[c]})`]);else o.push([k,`Locked: ${q.src}`,true])}return o};
-    const sm=s.brk.indexOf(1),kn=knotMax()-knotUsed(),keep=i=>{const x=S.mb.br[i],y=S.br[i]||"none";if(S.road||!x||x==="none"||x===y)return "";return `<div class="jt">${owned(x)?btn("back|"+i,"Put back "+SOCK[x].n,{t:"This branch held it when you last set it by hand"}):`Kept for ${lostN(x)}: ${SOCK[x]?"it goes back in here once you have it again":"make it again in the Forge"}`}</div>`};
-    return (skillN()>1?`<div class="panel"><b>Your move</b><div class="r">${Object.keys(SKILLS).filter(skillOpen).map(k=>btn("skill|"+k,SKILLS[k].n,{c:S.skill===k?"active":"",p:S.skill===k,t:SKILLS[k].d})).join("")}</div><div class="d">${SKILLS[S.skill].d} Changing empties your focus.</div></div>`:"")+(cor.length||my.length?`<div class="warnb"><b>${cor.map(c=>c.n).concat(my.length?[`Mythic boss, ${my.map(m=>m.n.toLowerCase()).join(" and ")}`]:[]).join(". ")}</b></div>`:"")+(S.age?`<div class="d"><b>${AGES[S.age].n}:</b> ${AGES[S.age].w}</div>`:"")+
+    const q0=BRAVE[S.brave]||BRAVE[1],sm=s.brk.indexOf(1),kn=knotMax()-knotUsed(),keep=i=>{const x=S.mb.br[i],y=S.br[i]||"none";if(S.road||!x||x==="none"||x===y)return "";return `<div class="jt">${owned(x)?btn("back|"+i,"Put back "+SOCK[x].n,{t:"This branch held it when you last set it by hand"}):`Kept for ${lostN(x)}: ${SOCK[x]?"it goes back in here once you have it again":"make it again in the Forge"}`}</div>`};
+    return (cor.length||my.length?`<div class="warnb"><b>${cor.map(c=>c.n).concat(my.length?[`Mythic boss, ${my.map(m=>m.n.toLowerCase()).join(" and ")}`]:[]).join(". ")}</b></div>`:"")+(S.age?`<div class="d"><b>${AGES[S.age].n}:</b> ${AGES[S.age].w}</div>`:"")+
     (s.br>1?`<div class="flow${sm>=0?" br":""}"><b>Order strength ${fmt(Math.round(s.bp.reduce((a,x,i)=>a+x*s.fl[i],0)*10)/10)}. Flow ${s.run3} in a row.</b> ${life().shuffle?"The order changes every swing in this life.":sm>=0?`It breaks at branch ${sm+1}: ${SOCK[s.blade[sm]].n} is no step forward.`:"Nothing breaks it."} ${age("plenty")?"Flow sleeps in this age.":gateOf().turn?"On this road: finisher, detonator, conductor, primer.":S.best<9?"Primer, conductor, detonator, finisher, then round again.":""}</div>`:"")+
     Array.from({length:S.eight?8:7},(_,i)=>{if(i>=slots())return i===g&&i<(life().maxBr||7)?`<div class="bs lock"><b class="n">${i+1}</b><span class="d">Beat the Realm ${i+1} boss to grow this branch</span></div>`:"";
       const id=S.br[i],k=SOCK[id]||SOCK.none,c=refCost(id),off=i>=s.br;return `<div class="bs${tip===i?" on":""}${s.brk[i]?" stum":""}" style="--c:${k.col}">${btn("tip|"+i,i+1,{c:"n",l:`Branch ${i+1} details`,t:`Branch ${i+1} fires ${i?"after branch "+i:"first, right after your slash"}. Press for details, moving and cords`})}${sel("br|"+i,opts(i),id,`Socket for branch ${i+1}`,0,`${k.n}, ${CATN[k.cat].toLowerCase()}. ${k.d} ${KINDT[k.cat]}`)}<span class="pw" tabindex="0" data-k="pw${i}"${tt(off?"This branch doesn't fire right now":"How hard this branch hits compared with your attack, flow included")}>${off?"off":"x"+(s.bp[i]*s.fl[i]>=10?fmt(s.bp[i]*s.fl[i]):(s.bp[i]*s.fl[i]).toFixed(1))}</span>${btn("ref|"+i,id==="none"?"Refine":`+1: ${fmt(c)}`,{c:"rf",off:id==="none"||S.ess<c,l:`Refine for ${c} essence`,t:id==="none"?"Put a socket in this branch first":`Refines ${k.n} for ${fmt(c)} essence: 25% stronger each time. You have ${fmt(S.ess)}`})}</div>${keep(i)}${tip===i?tipIn(i):""}${joint(i,g)}`}).join("")+(isClan("river")?`<div class="r">${btn("rsort",`The River sorts my branches: ${S.rsort?"on":"off"}`,{c:S.rsort?"active":"",p:!!S.rsort,t:"On: after a minute without a move of yours, it puts them in the strongest order. It never sorts while a stone door is waiting, and it goes off when you set the order yourself"})}</div>`:"")+(S.reincs||S.seals||S.heirs?`<div class="r">${btn("mem",`Remember my blade: ${S.mb.on?"on":"off"}`,{c:S.mb.on?"active":"",p:!!S.mb.on,t:"On: sockets, cords and core steel go back where you last put them, as soon as they can"})}</div>`:"")+
     (quarrel(s.blade)?`<div class="d"><b class="bad">The clans quarrel:</b> ${quarrel(s.blade)+1} clans' sockets share this blade, so every branch hits ${Math.round(100-100*Math.pow(B.quarrel,quarrel(s.blade)))}% softer.</div>`:"")+
     (kn>0&&g>1?`<div class="d"><b>${kn} cord${kn>1?"s":""} to tie.</b> Tap a branch number, then tie it to the next.</div>`:"")+
+    (skillN()>1?`<div class="panel"><b>Your move</b><div class="r">${Object.keys(SKILLS).filter(skillOpen).map(k=>btn("skill|"+k,SKILLS[k].n,{c:S.skill===k?"active":"",p:S.skill===k,t:SKILLS[k].d})).join("")}</div><div class="d">${SKILLS[S.skill].d} Changing empties your focus.</div></div>`:"")+(s.top>0&&S.best>1?`<div class="panel"><b>Paths</b><div class="r">${BRAVE.map((q,i)=>btn("brave|"+i,q.n,{c:S.brave===i?"active":"",p:S.brave===i})).join("")}</div><div class="d">He climbs above ${Math.round(q0.up*100)}% health if he can kill what is up there in about ${Math.floor(q0.hits)} swings, and drops below ${Math.round(q0.down*(1-.12*tough())*100)}%. On the ground he catches his breath.</div>${s.top>1?`<div class="r"><span class="d">Highest path</span>${[-1].concat(TIERS.slice(0,s.top).map(q=>q.id)).map(i=>btn("pmax|"+i,i<0?"Any":TIERS[i].n,{c:S.pmax===i?"active":"",p:S.pmax===i})).join("")}</div>`:""}</div>`:"")+
     fold("lo","Loadouts"+(S.sp.stnc?" and stance: "+STANCES.find(x=>x.k===S.stance).n:""),(S.sp.stnc?`<div class="r">Stance ${STANCES.filter(x=>S.sp.stnc>=x.req).map(x=>btn("stance|"+x.k,x.n,{c:S.stance===x.k?"active":"",p:S.stance===x.k})).join("")}</div><div class="d">${STANCES.find(x=>x.k===S.stance).d}</div>`:"")+(g>2?`<div class="r">Loadouts ${[0,1,2,3].map(i=>btn("preset|"+i,S.presets[i]?i+1+" "+S.presets[i].br.slice(0,slots()).map(x=>KG[KD(x)]).join(""):i+1+" (empty)",{off:!saveTo&&!S.presets[i],c:!saveTo&&sameAs(S.presets[i])?"active":"",t:presetTip(i),l:"Loadout "+(i+1)})).join("")}${btn("saveTo",saveTo?"Pick a slot":"Save",{c:saveTo?"active":"",p:saveTo})}</div>${S.presets.some(x=>x)&&S.best>=4?`<div class="r">Draw for bosses ${[-1,0,1,2,3].filter(i=>i<0||S.presets[i]).map(i=>btn("boss|"+i,i<0?"None":i+1,{c:S.bossPre===i?"active":"",p:S.bossPre===i,t:i<0?"Your road blade fights the bosses too":presetTip(i)})).join("")}${S.road?"<b>Boss blade drawn</b>":""}</div>`:""}`:""))+
     fold("ab",`About this blade${s.arts.length?`: ${s.arts.length} secret art${s.arts.length>1?"s":""} awake`:""}`,(S.age?`<div class="d"><b>${AGES[S.age].n}:</b> ${AGES[S.age].d}</div>`:"")+(s.arts.length?`<div class="artb">${s.arts.map(a=>{const x=ARTS.find(q=>q.id===a);return `<b>${x.n}:</b> ${x.d}`}).join("<br>")}</div>`:"")+(S.form!=="seven"||S.seals?`<div class="d">${FORMS[S.form].n}: ${FORMS[S.form].d}</div>`:"")+(cor.length||my.length?`<div class="warnb">${cor.map(c=>`<b>${c.n}:</b> ${c.d}.`).join(" ")}${my.length?` <b>Mythic boss:</b> ${my.map(m=>`${m.n.toLowerCase()} (${m.d})`).join(", ")}.`:""}</div>`:"")+(g>1&&knotMax()?`<div class="d">${kn>0?`<b>${kn} cord${kn>1?"s":""} to tie.</b> `:""}${KNOTS.some(r=>S.rlm<=r)&&!pact("knot")?`Another after Realm ${KNOTS.find(r=>S.rlm<=r)}.`:""}${Object.keys(CORDS).some(k=>!CORDS[k].door&&!cordOpen(k))?` ${CORDS[Object.keys(CORDS).find(k=>!cordOpen(k))].n} opens at Realm ${CORDS[Object.keys(CORDS).find(k=>!cordOpen(k))].at}.`:""}</div>`:"")+(g>1?'<div class="d">Each step forward (primer, conductor, detonator, finisher, round again) strengthens everything after it. A repeat or a step back breaks the flow. Mirror Lotus, Twin Shadow and Celestial Crown carry it on. Pairs 1 and 2, 3 and 4, 5 and 6 gain from a conductor beside a primer or finisher, or a detonator beside a primer. Refining adds 25% each.</div>':""))},
   tip(){return grown()?"":'<div class="d">Your first boss grows branch 1. Each branch holds one socket, and they fire in order after your slash.</div>'},
@@ -1718,6 +1752,7 @@ const WORDS=[
   ["Realm","One stretch of road with a boss at its end."],
   ["XP","Foes drop it. It pays for the upgrades under the road."],
   ["Focus","Fills by itself. A full bar pays for one move, such as the dash cut."],
+  ["Path","A road above the road. Leap Mastery opens higher ones, and foes up there are worth more.",()=>S.best>1||S.lv.jmp>3,"paths"],
   ["Clean Cut","Killing an unhurt foe with the slash alone. It gives focus.",()=>S.cuts>0,"Clean Cuts"],
   ["Branch","Grows on the blade when you beat a boss. It fires by itself after every slash.",()=>S.bosses>0||S.best>1,"branches"],
   ["Socket","What you put in a branch. It decides what the branch does.",()=>S.bosses>0||S.best>1,"sockets"],
@@ -1774,7 +1809,7 @@ const HOWTO=[
   ["Choices","They wait at the top of the road and in the Road tab. After a boss the road stops for the most important ones, at most every two minutes. "+(TOUCH?"Pause stops it at any time. Hold a finger on anything to read what it is. The speaker at the top switches the sound off.":"P pauses it at any time. Hover over anything, or hold a finger on it, to read what it is. M switches the sound off.")+""],
 ];
 const KINDT={none:"",primer:"Primers mark a foe.",conductor:"Conductors spread marks to other foes.",detonator:"Detonators set the marks off.",finisher:"Finishers hit marked or weak foes hardest."};
-const UPT={atk:"Each level gives 15% more attack and a longer blade. Some levels bring something new for the blade.",hp:"Each level gives more health. Buying it also heals you a little.",arm:"Each level softens every hit you take and blocks a little of it outright.",jmp:"Higher leaps. Foes on the platforms are worth 2.8, 7 and 18 times the XP, but they are tougher. Levels 8, 16 and 26 each bring one more jump in the air.",spd:"Each level gives 3% faster swings and a faster run.",xp:"Each level gives 8% more XP from every foe."};
+const UPT={atk:"Each level gives 15% more attack and a longer blade. Some levels bring something new for the blade.",hp:"Each level gives more health. Buying it also heals you a little.",arm:"Each level softens every hit you take and blocks a little of it outright.",jmp:"Higher leaps. Some levels open a higher path, where foes are tougher and worth much more XP.",spd:"Each level gives 3% faster swings and a faster run.",xp:"Each level gives 8% more XP from every foe."};
 const TABT={rd:"What comes next, what waits for you and the boss ahead",br:"What your blade does beyond the slash",sp:"New lives, and what karma buys",tr:"Short tests with a special rule. Each gives a reward once",fg:"Reforging the blade, blade forms, steel and grafts",un:"The road below the road, and its roots",sc:"Riddles, what you have found so far, and options"};
 const AHEAD={Clan:"In Realm 3 you choose a clan for the whole playthrough",Cord:"You get a cord: it ties one branch to the next and changes what they do",Door:"A stone door reads the order of your branches. The right order opens it",Rebirth:"From here you can start a new life and get karma for it",Crossroads:"One of two choices for the whole playthrough",Toll:"A tollkeeper offers strong gifts for a real price. You can say no","The Other Bearer":"A rival who is ready for the kind of branch you use most",Mark:"Reach this realm and the mark of this life is yours for good",Reforge:"From here you can reforge the blade for seals",Law:"One of two rules about order, until this life ends","The Smith":"The one who made the blade","The Blade Itself":"The last test after the Smith","A teacher":"Beat one for three times the attack in this playthrough"};
 /* hints: one sentence each, once, about one a minute, and the road goes on */
@@ -1794,18 +1829,18 @@ const HINTS=[
 ];
 const STAT={scorched:"Scorched: takes 25% more damage",static:"Static: Lotus and Astral can set it off",rupture:"Rupture: finishers hit it 35% harder"};
 function foeTip(e){const o=[];if(e.boss){o.push(`${e.name}, the boss of this road`);for(const k of e.tac)o.push(`${TACT[k].n}: ${TACT[k].d}`);for(const k of e.myth){const m=MYTHICS.find(q=>q.k===k);o.push(`${m.n}: ${m.d}`)}if(e.guard>0)o.push("Guarding: a dash cut breaks it")}
-  else if(e.k==="ln")o.push("Lantern: heals the boss until you cut it down");else if(foeInfo(e.k))o.push(`${foeInfo(e.k).n}: ${foeInfo(e.k).d}`);else o.push(e.t?`A foe up on the ${TIERS[e.t].n}, worth ${TIERS[e.t].xp} times the XP`:"An ordinary foe");
+  else if(e.k==="ln")o.push("Lantern: heals the boss until you cut it down");else if(foeInfo(e.k))o.push(`${foeInfo(e.k).n}: ${foeInfo(e.k).d}`);else o.push(e.t?`A foe up on ${TIERS[e.t].n}, worth ${TIERS[e.t].xp} times the XP`:"An ordinary foe");
   o.push(`Health ${fmt(Math.max(0,Math.ceil(e.hp)))} of ${fmt(e.mhp)}`);for(const k in e.st)if(STAT[k])o.push(STAT[k]);return o.join("\n")}
 /* what is under the pointer on the road, in canvas units */
 function roadTip(x,y){const cam=camX(),s=stats(),bs=foes.find(e=>e.boss&&e.x-cam<W+40);
   {const [bx,by,bw]=bossBox(1/TK);if(bs&&x>bx&&x<bx+bw&&y>by&&y<by+46)return foeTip(bs)}
+  if(y>H-46)return `How far along this road you are. The boss waits at ${len()} m`;y+=CY;
   const e=foes.filter(q=>q.hp>0&&Math.abs(q.x-cam-x)<q.w*.7+6&&y>q.y-q.h-16&&y<q.y+8).sort((p,q)=>Math.abs(p.x-cam-x)-Math.abs(q.x-cam-x))[0];if(e)return foeTip(e);
-  if(Math.abs(hero.x-cam-x)<24&&y>hero.y-48&&y<hero.y+8)return `You. Runs, jumps and slashes by itself.\nHealth ${fmt(Math.max(0,Math.ceil(hero.hp)))} of ${fmt(s.mhp)}, attack ${fmt(s.atk)}, ${(1/s.cd).toFixed(1)} swings a second${hero.foc>=dashNeed()?"\nFocus is full. Dash when the thin ring meets the other one":""}`;
+  if(Math.abs(hero.x-cam-x)<24&&y>hero.y-48&&y<hero.y+8)return `You. Runs, climbs and slashes by itself.\nHealth ${fmt(Math.max(0,Math.ceil(hero.hp)))} of ${fmt(s.mhp)}, attack ${fmt(s.atk)}, ${(1/s.cd).toFixed(1)} swings a second${hero.foc>=dashNeed()?"\nFocus is full. Dash when the thin ring meets the other one":""}`;
   const d=S.activeTrial?null:DOORS.find(q=>q.at===S.rlm)||(S.rlm===TWIN.at&&Object.keys(S.mem).length?TWIN:null);if(d&&Math.abs(len()*PPM*.4-cam-x)<62&&y>GY-162&&y<GY)return `${d.n}: ${(d===TWIN?S.woven:has(S.doors,d.k))?"it stands open":`"${d.h}"\nIt opens to the right order of branches as you pass`}`;
   if(shots.some(a=>Math.hypot(a.x-cam-x,a.y-y)<14))return "An arrow. Conductors and dash cuts knock it down";
   if(orbs.some(o=>Math.hypot(o.x-cam-x,o.y-y)<10))return "XP. It flies to you when you come near";
-  if(y>H-46)return `How far along this road you are. The boss waits at ${len()} m`;
-  for(let t=1;t<=3;t++){const q=TIERS[t];if(y>q.y-18&&y<q.y+10&&(x<150||plats.some(p=>x>p.x-cam-4&&x<p.x-cam+p.w+4&&p.t===t)))return `${q.n}: foes up here give ${q.xp} times the XP and are tougher. ${q.dy<=s.apx-8?"You can leap this high":"You can't leap this high yet. Leap Mastery gets you there"}`}
+  for(let t=1;t<=TOPP;t++){const q=TIERS[t];if(y>q.y-18&&y<q.y+10&&(x<150||plats.some(p=>x>p.x-cam-4&&x<p.x-cam+p.w+4&&p.t===t)))return `${q.n}: foes up here give ${q.xp} times the XP and are tougher. ${t<=s.top?"He climbs up when he is healthy and drops when he is hurt":`Leap Mastery ${q.at} opens it`}`}
   return ""}
 /* ---- XX1 strings: B = a build, S = a full save from before the framework ---- */
 function fnv1a(x){let h=0x811c9dc5;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
