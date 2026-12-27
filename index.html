@@ -17,9 +17,13 @@ body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.45 system-ui,-app
 header,main{max-width:1180px;margin:0 auto;padding:0 24px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:28px;padding-bottom:20px}
 h1{margin:0 auto 0 0;font-size:1.6rem;line-height:1.2;font-weight:700}
-.set{display:flex;gap:8px}
-.set button,.set select{min-height:40px;padding:0 12px;font:inherit;font-size:.9rem;color:var(--fg);background:var(--card);border:1px solid var(--border-strong);border-radius:8px;cursor:pointer}
-.set button:hover,.set select:hover{background:var(--hover)}
+.all{display:block;margin-top:2px;font-size:.9rem;font-weight:400;color:var(--muted)}
+.all:empty{display:none}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+.set button,.set select,.set label,dialog button{min-height:40px;padding:0 12px;font:inherit;font-size:.9rem;color:var(--fg);background:var(--card);border:1px solid var(--border-strong);border-radius:8px;cursor:pointer}
+.set label{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.set label input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.set button:hover,.set select:hover,.set label:hover,dialog button:hover{background:var(--hover)}
 main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:48px}
 article{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 article:hover{border-color:var(--border-strong);background:var(--hover)}
@@ -29,17 +33,40 @@ article:hover{border-color:var(--border-strong);background:var(--hover)}
 h2{margin:0;font-size:1.15rem;line-height:1.3}
 p{margin:0;color:var(--muted);font-size:.95rem;grid-column:1}
 .go{grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;padding:0;list-style:none;font-size:.82rem;color:var(--muted)}
+.tags li{padding:2px 9px;border:1px solid var(--border-strong);border-radius:99px}
+.tags .time{margin-left:auto;padding:0;border:0;color:var(--fg);font-variant-numeric:tabular-nums}
 .go::after{content:"";position:absolute;inset:0} /* the whole card opens the game */
 .go.on{background:transparent;border-color:var(--good);color:var(--fg)}
 article:focus-within{border-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-@media (max-width:760px){header,main{padding-left:14px;padding-right:14px}header{padding-top:18px;padding-bottom:14px}h1{font-size:1.35rem;width:100%}main{grid-template-columns:minmax(0,1fr);gap:16px}.txt{padding:12px 14px 14px}}
+[hidden]{display:none!important}
+#say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;width:max-content;max-width:min(560px,calc(100vw - 28px));padding:12px 16px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;box-shadow:0 8px 30px #000a}
+#say:empty{display:none}
+dialog{width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:18px;color:var(--fg);background:var(--panel);border:1px solid var(--border-strong);border-radius:12px;overflow:auto}
+dialog::backdrop{background:#000b}
+dialog h2{margin-bottom:4px}
+dialog label{display:grid;grid-template-columns:24px 1fr;gap:0 10px;padding:10px 0;border-top:1px solid var(--border);cursor:pointer}
+dialog label:first-of-type{margin-top:12px}
+dialog p{margin-top:10px}
+dialog h2+p{margin-top:0}
+dialog input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+dialog label span{grid-column:2;font-size:.9rem;color:var(--muted)}
+dialog label .old{color:var(--fg)}
+dialog .end{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:12px -18px -18px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--border)}
+dialog .yes{color:var(--on-accent);background:var(--accent);border-color:var(--accent);font-weight:700}
+dialog .yes:hover{background:var(--accent)}
+dialog .yes:disabled{opacity:.45;cursor:default}
+@media (max-width:760px){.set{width:100%}.set>*{flex:1 1 auto;min-width:0}.set button,.set select,.set label{padding:0 9px;font-size:.85rem}header,main{padding-left:14px;padding-right:14px}header{padding-top:18px;padding-bottom:14px}h1{font-size:1.35rem;width:100%}main{grid-template-columns:minmax(0,1fr);gap:16px}.txt{padding:12px 14px 14px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>KiloTick Interactive</h1>
+  <h1>KiloTick Interactive<small class="all" id="all"></small></h1>
   <div class="set">
+    <button id="out" type="button" hidden>Export all</button>
+    <button id="in" type="button">Load saves</button>
+    <label title="You can still turn sound on inside a game"><input id="mute" type="checkbox">Start muted</label>
     <button id="move" type="button">Stop pictures</button>
     <select id="cb" aria-label="Colors">
       <option value="none">Standard colors</option><option value="deutan">Deuteranopia</option><option value="protan">Protanopia</option><option value="tritan">Tritanopia</option><option value="mono">Grayscale</option>
@@ -47,29 +74,34 @@ article:focus-within{border-color:var(--accent)}
   </div>
 </header>
 <main id="games"></main>
+<div id="say" role="status"></div>
+<dialog id="ask" aria-labelledby="askT"></dialog>
 <noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
 <script>
 /* Add a game: one line here, plus pictures/<folder>.mp4 and pictures/<folder>.jpg.
+   tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, and Early look for a game that isn't finished. Check them when a game changes.
    dir = its folder on the site, id = the id in its GAME (its saves are stored under that name) */
 const GAMES=[
- {dir:'Apex-Evo',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
- {dir:'Bastion-Breach',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
- {dir:'Dungeon-Lair',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
- {dir:'Seven-Branched-Blade',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
- {dir:'Path-Carver',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.'},
- {dir:'Chimera-Spire',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
- {dir:'Einherjars-Seal',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
- {dir:'Aether-Sovereign',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
- {dir:'Deception-Grid',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
- {dir:'Altered-Spirit',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
- {dir:'Cube-Rift',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
+ {dir:'Apex-Evo',tags:'Action,Many taps,Auto later',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
+ {dir:'Bastion-Breach',tags:'Defense,Some taps,Auto later',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Dungeon-Lair',tags:'Defense,Some taps,Auto later',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
+ {dir:'Seven-Branched-Blade',tags:'Idle,Few taps,Plays itself',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
+ {dir:'Path-Carver',tags:'Defense,Some taps,Auto later',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
+  // it has no How to play, so it leaves no mark when Play is pressed
+  on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
+ {dir:'Chimera-Spire',tags:'Idle,Few taps,Auto later',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Einherjars-Seal',tags:'Action,Many taps,Auto later',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
+ {dir:'Aether-Sovereign',tags:'Action,Many taps',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
+ {dir:'Deception-Grid',tags:'Defense,Many taps',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Altered-Spirit',tags:'Action,Many taps,Auto later',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+ {dir:'Cube-Rift',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
- {dir:'Seven-Runes',id:'sevenrunes2',name:'Seven Runes',line:'Early look: seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
+ {dir:'Seven-Runes',tags:'RPG,Many taps,Early look',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
 ];
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-// a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read, never written
+// a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read here; only Load saves writes them
 const started=g=>g.on?g.on():!!get(g.id+':howto')&&[1,2,3,4,5,6].some(n=>get(g.id+':slot'+n));
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),moveB=document.getElementById('move'),cbS=document.getElementById('cb');
@@ -78,7 +110,8 @@ let stopped=get('library:stop'),seen=new Set();if(stopped===null)stopped=calm.ma
 for(const g of GAMES){
   const a=el('article'),pic=el('div','pic'),img=el('img'),txt=el('div','txt'),go=g.go=el('a','go');
   img.loading='lazy';img.decoding='async';img.alt='';img.src='pictures/'+g.dir+'.jpg';pic.append(img);
-  go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));a.append(pic,txt);pic.g=g;g.pic=pic;
+  go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));
+  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);a.append(pic,txt);pic.g=g;g.pic=pic;
   document.getElementById('games').append(a);
 }
 // a moving picture is only fetched when its card is in view, and only plays there
@@ -90,7 +123,9 @@ function run(g,on){
 const eye=new IntersectionObserver(l=>l.forEach(e=>{const g=e.target.g;e.isIntersecting?seen.add(g):seen.delete(g);run(g,e.isIntersecting)}),{threshold:.25});
 GAMES.forEach(g=>eye.observe(g.pic));
 function show(){
-  for(const g of GAMES){const on=started(g);g.go.textContent=on?'Continue':'Play';g.go.classList.toggle('on',on);g.go.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name)}
+  let sum=0,n=0;
+  for(const g of GAMES){const on=started(g),t=on?slots(g).reduce((a,s)=>a+s.sec,0):0;g.time.textContent=t>=60?hm(t)+' played':'';g.time.hidden=t<60;if(t>=60){sum+=t;n++}g.go.textContent=on?'Continue':'Play';g.go.classList.toggle('on',on);g.go.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name)}
+  document.getElementById('all').textContent=n>1?`${hm(sum)} played in ${n} games`:'';document.getElementById('out').hidden=!GAMES.some(started);
   moveB.textContent=stopped==='1'?'Move pictures':'Stop pictures';for(const g of GAMES)run(g,seen.has(g));
 }
 moveB.onclick=()=>{stopped=stopped==='1'?'0':'1';put('library:stop',stopped);show()};
@@ -98,7 +133,95 @@ moveB.onclick=()=>{stopped=stopped==='1'?'0':'1';put('library:stop',stopped);sho
 let cb=get('library:cb');if(!cb)for(const g of GAMES){try{const p=JSON.parse(get(g.id+':prefs')||'{}');if(p.cb&&p.cb!=='none'){cb=p.cb;break}}catch(e){}}
 cbS.value=cb||'none';if(!cbS.value)cbS.value='none';document.documentElement.dataset.cb=cbS.value;
 cbS.onchange=()=>{document.documentElement.dataset.cb=cbS.value;put('library:cb',cbS.value)};
-addEventListener('pageshow',show);addEventListener('storage',show);show();
+/* ---------- saves: time played, Export all, Load saves ----------
+   What a game stores: <id>:slotN (JSON with game, t, tele.time, state) and small settings beside it; Cube Rift: cubeRiftSaveN (stats.tAct, last) and cubeRift... settings.
+   Time played = seconds with a press in the last minute and the page in view (tele.time.active, stats.tAct). Time left running and time away are not in it.
+   A file holds every slot and setting, but not the games' own backups, old-version copies, error lists or tab marks. */
+const CUBE='cubeRift',cube=g=>g.id===CUBE,DAY={month:'short',day:'numeric'};
+const slotKey=(g,n)=>cube(g)?'cubeRiftSave'+n:g.id+':slot'+n,backKey=(g,n)=>slotKey(g,n)+(cube(g)?'_preImportBackup':':backup'),ownKey=(g,n)=>slotKey(g,n)+(cube(g)?'_owner':':owner');
+const slotOf=(g,k)=>{for(let n=1;n<=6;n++)if(k===slotKey(g,n))return n;return 0};
+const mine=(g,k)=>cube(g)?k.startsWith(CUBE)&&!/_(owner|v\d+backup|corruptBackup|preImportBackup2?)$/.test(k):k.startsWith(g.id+':')&&!/:(owner|backup|v\d+|errors)$/.test(k);
+const PAGE={id:'library',name:'This page',page:1},pageKey=k=>/^library:(stop|cb|mute)$/.test(k);
+const keysOf=g=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(g.page?pageKey(k):mine(g,k))l.push(k)}}catch(e){}return l.sort()};
+const num=v=>typeof v==='number'&&v>0&&v<1e13?v:0;
+// one save: {sec: time played, open: time running, t: when saved}, or null if it isn't a save of this game
+const read=(g,raw)=>{try{const o=JSON.parse(raw);if(!o||typeof o!=='object')return null;
+  if(cube(g))return Array.isArray(o.lv)?{sec:num(o.stats?.tAct),open:num(o.stats?.play),t:num(o.last)}:null;
+  return o.game===g.id&&o.state&&typeof o.state==='object'?{sec:num(o.tele?.time?.active),open:num(o.tele?.time?.play),t:num(o.t)||num(o.last)}:null}catch(e){return null}};
+const slots=g=>[1,2,3,4,5,6].map(n=>{const raw=get(slotKey(g,n)),s=raw&&read(g,raw);return s&&{n,raw,...s}}).filter(Boolean);
+const hm=s=>{const m=Math.floor(s/60),h=Math.floor(m/60);return h>=100?h.toLocaleString()+'h':h?`${h}h ${m%60}m`:m+'m'};
+const about=s=>(s.sec>=60?hm(s.sec)+' played':s.open>=60?hm(s.open)+' left running':'under 1m played')+(s.t?', '+new Date(s.t).toLocaleString([],{...DAY,hour:'numeric',minute:'2-digit'}):'');
+const mark=x=>{let h=2166136261;for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;return h.toString(36)};
+const sayE=document.getElementById('say'),askE=document.getElementById('ask');let sayT;
+const say=t=>{clearTimeout(sayT);sayE.textContent=t;sayT=setTimeout(()=>sayE.textContent='',12000)};
+const many=(n,w)=>n+' '+w+(n===1?'':'s');
+
+function makeFile(){const games={};for(const g of [...GAMES,PAGE]){const o={};for(const k of keysOf(g)){const v=get(k);if(v!==null)o[k]=v}if(Object.keys(o).length)games[g.id]=o}
+  return JSON.stringify({kind:'kilotick-saves',v:1,made:Date.now(),mark:mark(JSON.stringify(games)),games})}
+document.getElementById('out').onclick=()=>{const n=GAMES.filter(g=>slots(g).length).length,d=new Date(),p=x=>String(x).padStart(2,'0'),name=`kilotick-saves-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
+  const a=el('a');a.href=URL.createObjectURL(new Blob([makeFile()],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  say(`${many(n,'game')} exported to ${name}. Load saves brings them back, here or on another device.`)};
+
+// reads a file without touching storage. Gives {made, list:[{g, put:{key:value}, slots}], bad:[names], other} or throws words for the player
+function openFile(text){let f;
+  if(/^\s*["'`]?[A-Z0-9]{2,10}:[a-z0-9]+:/.test(text))throw Error('That is a save of one game. Load it in that game, under its saves.');
+  try{f=JSON.parse(text)}catch(e){throw Error('That file is damaged or not complete.')}
+  if(!f||f.kind!=='kilotick-saves'||!f.games||typeof f.games!=='object')throw Error('That is not a file from Export all.');
+  if(f.v!==1)throw Error('That file is from a newer version of this page. Reload the page and try again.');
+  if(mark(JSON.stringify(f.games))!==f.mark)throw Error('That file is damaged or was changed.');
+  const list=[],bad=[];let other=0;
+  for(const id of Object.keys(f.games)){const g=[...GAMES,PAGE].find(x=>x.id===id),o=f.games[id];if(!g){other++;continue}
+    const e=Object.entries(o||{}),ok=e.length&&e.every(([k,v])=>typeof v==='string'&&(g.page?pageKey(k):mine(g,k))&&(!slotOf(g,k)||read(g,v)));
+    if(!ok){bad.push(g.name);continue}
+    list.push({g,put:Object.fromEntries(e),slots:g.page?[]:e.filter(([k])=>slotOf(g,k)).map(([k,v])=>({n:slotOf(g,k),raw:v,...read(g,v)}))})}
+  if(!list.length)throw Error('There are no saves in that file that can be read.');
+  list.sort((a,b)=>[...GAMES,PAGE].indexOf(a.g)-[...GAMES,PAGE].indexOf(b.g));
+  return {made:num(f.made),list,bad,other}}
+
+// writes all or nothing. put: Map key -> value
+function writeAll(put){const L=localStorage,old=new Map([...put.keys()].map(k=>[k,L.getItem(k)])),grow=k=>put.get(k).length-(old.get(k)===null?-k.length:old.get(k).length);
+  const more=[...put.keys()].reduce((a,k)=>a+grow(k),0);
+  try{if(more>0)L.setItem('library:room','x'.repeat(more+1000))}catch(e){throw Error('There is not enough room in this browser for these saves. Nothing was changed.')}finally{L.removeItem('library:room')}
+  try{for(const k of [...put.keys()].sort((a,b)=>grow(a)-grow(b)))L.setItem(k,put.get(k)); // smaller ones first, so it never needs more room than at the end
+    for(const [k,v] of put)if(L.getItem(k)!==v)throw Error('not kept')}
+  catch(e){for(let i=0;i<3;i++)try{for(const k of old.keys())L.removeItem(k);for(const [k,v] of old)if(v!==null)L.setItem(k,v);if([...old].every(([k,v])=>L.getItem(k)===v))break}catch(x){}
+    if(![...old].every(([k,v])=>L.getItem(k)===v))throw Error('The browser stopped halfway. Press Export all now and keep that file.');
+    throw Error('The browser did not take these saves. Nothing was changed.')}}
+function load(items){const put=new Map();
+  for(const {g,put:o,slots:l} of items){for(const [k,v] of Object.entries(o))if(get(k)!==v)put.set(k,v);
+    for(const s of l){const now=get(slotKey(g,s.n));if(now===s.raw)continue;
+      if(now){const h=read(g,now);if(!h||h.open>=60||!get(backKey(g,s.n)))put.set(backKey(g,s.n),now)} // the replaced save becomes the game's own backup, unless it is an empty start that would push out a real one
+      put.set(ownKey(g,s.n),'library'+Date.now())}} // the games' own guard: a tab that still has this slot open stops saving over it, and says so
+  if(put.size)writeAll(put)}
+
+function ask(f){const T=(t,c,s)=>el(t,c,s);askE.textContent='';
+  const h=T('h2','','Load saves'+(f.made?' from '+new Date(f.made).toLocaleString([],{...DAY,hour:'numeric',minute:'2-digit'}):''));h.id='askT';
+  askE.append(h,T('p','','Only ticked games change, settings included.'));const rows=[],twins=[];
+  for(const it of f.list){const {g}=it,cap=t=>t[0].toUpperCase()+t.slice(1),lab=T('label'),box=T('input');box.type='checkbox';lab.append(box,T('b','',g.name));
+    const same=Object.entries(it.put).every(([k,v])=>get(k)===v);let newer=false;it.hit=0;
+    if(g.page)lab.append(T('span','','Colors, moving pictures and muted start'));
+    for(const s of it.slots){const raw=get(slotKey(g,s.n)),now=raw&&raw!==s.raw&&(read(g,raw)||{sec:0,open:0,t:0,odd:1}),one=it.slots.length>1||s.n>1||now?`Slot ${s.n}: `:'';lab.append(T('span','',cap(one+about(s))));
+      if(now){it.hit++;const nw=now.t>s.t&&now.open>=60;newer=newer||nw;lab.append(T('span','old',`Replaces yours: ${now.odd?'a save that can’t be read':about(now)}${nw?' (newer)':''}`))}}
+    if(same){twins.push(g.name);continue}
+    box.checked=g.page?!keysOf(g).length:!newer;rows.push([box,it]);askE.append(lab)}
+  if(twins.length)askE.append(T('p','','Same as here: '+twins.join(', ')+'.'));
+  if(f.bad.length)askE.append(T('p','','Can’t be read, left out: '+f.bad.join(', ')+'.'));
+  if(f.other)askE.append(T('p','',many(f.other,'game')+' in the file '+(f.other===1?'is':'are')+' not on this page.'));
+  const note=T('p','','A replaced save is kept as that slot’s backup, in place of an older one. You can bring it back in the game’s own save menu.'),end=T('div','end'),no=T('button','','Cancel'),yes=T('button','yes');
+  no.type=yes.type='button';no.onclick=()=>askE.close();end.append(no,yes);askE.append(note,end);
+  const count=()=>{const on=rows.filter(([b])=>b.checked).map(r=>r[1]),n=on.filter(i=>!i.g.page).length,hit=on.reduce((a,i)=>a+i.hit,0);yes.disabled=!on.length;yes.textContent=!rows.length?'Nothing to load':(n||!on.length?`Load ${many(n,'game')}`:'Load')+(hit?`, replace ${many(hit,'save')}`:'');note.hidden=!hit;return on};
+  rows.forEach(([b])=>b.onchange=count);count();
+  yes.onclick=()=>{const on=count(),n=on.filter(i=>!i.g.page).length;askE.close();try{load(on);say(n?many(n,'game')+' loaded.':'Loaded.')}catch(e){say(e.message)}
+    const c=get('library:cb'),m=get('library:stop');quiet.checked=get('library:mute')==='1';if(c)document.documentElement.dataset.cb=cbS.value=c;if(m)stopped=m;show()};
+  askE.showModal()}
+const take=text=>{let f;try{f=openFile(text)}catch(e){say(e.message+' Nothing was changed.');return}ask(f)};
+document.getElementById('in').onclick=()=>{const i=el('input');i.type='file';i.accept='.json,.txt,application/json,text/plain';i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>5e7){say('That file is too big to be a save file. Nothing was changed.');return}f.text().then(take,()=>say('That file could not be read. Nothing was changed.'))};i.click()};
+
+/* Start muted: games built with the framework's hush part read library:mute when they open. They keep their own sound settings, and sound can be turned on inside a game. Cube Rift has no sound.
+   Set MUTE to false to hide the switch until the public games have that part. */
+const MUTE=false,quiet=document.getElementById('mute');quiet.parentNode.hidden=!MUTE;quiet.checked=get('library:mute')==='1';
+quiet.onchange=()=>{if(quiet.checked)put('library:mute','1');else try{localStorage.removeItem('library:mute')}catch(e){}say(quiet.checked?'Every game now starts muted. You can still turn sound on inside a game.':'Games start with their own sound settings again.')};
+let later;addEventListener('pageshow',show);addEventListener('storage',()=>{clearTimeout(later);later=setTimeout(show,300)});show();
 </script>
 </body>
 </html>
