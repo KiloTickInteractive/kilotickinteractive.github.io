@@ -88,7 +88,7 @@ const GAMES=[
  {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
  {dir:'Bastion-Breach',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
  {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
- {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
+ {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself,Controller',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
  {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
   // it has no How to play, so it leaves no mark when Play is pressed
   on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
