@@ -137,7 +137,7 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .srTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.srTabs button{flex:1 1 5em;min-height:42px}.srTabs button.on{border-color:var(--accent);color:var(--accent)}
 .srK{display:grid;gap:6px}.srK>div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card)}.srK span{flex:1 1 11em;min-width:0}.srK small{display:block;color:var(--muted);font-size:calc(13px*var(--fs))}.srK button{min-height:42px}.srK h3{margin:8px 0 0}
 .srNx{border-left:4px solid var(--accent);padding:4px 10px;margin:0 0 9px}
-.srRow{display:flex;flex-wrap:wrap;gap:4px 16px;font-variant-numeric:tabular-nums}
+.srRow,.srK small.srRow{display:flex;flex-wrap:wrap;gap:4px 16px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1203,7 +1203,7 @@ function pack(){if(!S.hero.id||Scene.on||!M||M.busy()||FW.reading())return;const
 /* ---------- choosing one of the seven ---------- */
 const DOTS=(id,k)=>{const l=IDS.map(q=>WHO[q].m[k]),a=Math.min(...l),z=Math.max(...l),n=1+Math.round((WHO[id].m[k]-a)/(z-a)*4);return '●'.repeat(n)+'○'.repeat(5-n)};
 function choosing(P){const r=FW.ui.el('div',P.main,'srB'),line=FW.ui.el('div',r,'srLine','Seven were called. Which one are you?'),p=FW.ui.el('div',r,'srP srWho');C={i:Math.floor(Math.random()*7),t:0,r,p,draw(){const id=IDS[C.i],w=WHO[id],s1=SPELLS[LEARN[w.rune][0]];p.replaceChildren();const E=FW.ui.el;E('h2',p,'',w.name);E('p',p,'',w.line);const s=E('div',p,'srS');for(const [k,n] of [['hp','Health'],['atk','Attack'],['def','Defense'],['mag','Magic'],['spd','Speed']]){const q=E('span',s,'',n),d=E('i',q,'',DOTS(id,k));d.setAttribute('aria-label',(DOTS(id,k).match(/●/g)||[]).length+' of 5')}
-    E('p',p,'muted',`Born to ${w.rune}. Starts with ${s1.n}: ${s1.d.toLowerCase()}`);if(hadOld()&&!S.map.seen.old)E('p',p,'muted','This is a new game. Your old tower climb is still saved in this browser.');const b=E('div',p,'row'),l=FW.ui.btn(b,'◀',()=>turn(-1)),g=FW.ui.btn(b,`Be ${w.name}`,()=>begin(id));l.setAttribute('aria-label','The one before');FW.ui.btn(b,'▶',()=>turn(1)).setAttribute('aria-label','The next one');g.focus({preventScroll:true})}};C.draw()}
+    E('p',p,'muted',`Born to ${w.rune}. Starts with ${s1.n}: ${s1.d[0].toLowerCase()+s1.d.slice(1)}`);if(hadOld()&&!S.map.seen.old)E('p',p,'muted','This is a new game. Your old tower climb is still saved in this browser.');const b=E('div',p,'row'),l=FW.ui.btn(b,'◀',()=>turn(-1)),g=FW.ui.btn(b,`Be ${w.name}`,()=>begin(id));l.setAttribute('aria-label','The one before');FW.ui.btn(b,'▶',()=>turn(1)).setAttribute('aria-label','The next one');g.focus({preventScroll:true})}};C.draw()}
 const turn=d=>{C.i=(C.i+d+7)%7;snd(WHO[IDS[C.i]].rune);C.draw()};
 function begin(id){S.hero.id=id;const land=id==='vey'||id==='selwin'?'kestrin':'vey';M.set('me_'+id);M.set('land_'+land);S.rv[land].bag=['gale'];WORLD.hero.look=WHO[id].look;heal();C.r.remove();C=null;S.map.seen={};M.go('hall','M');FW.saveNow();snd('level')}
 function drawChoice(g,V){const p=C.p.getBoundingClientRect(),c=FW.panes.main.canvas.getBoundingClientRect(),ph=p.height&&c.height?Math.min(V.h*.62,(c.bottom-p.top)/c.height*V.h):V.h*.4,H=V.h-ph;backdrop(g,V,'tower',H*.62);const n=7,gap=Math.min(74,(V.w-20)/n),z=Math.min(1.7,H/120),cx=V.x0+V.w/2,calm=FW.reducedMotion();C.sp=[];
@@ -1211,7 +1211,7 @@ function drawChoice(g,V){const p=C.p.getBoundingClientRect(),c=FW.panes.main.can
   const id=IDS[C.i],[x]=at(C.i),y=V.y0+H*.93,q=z*1.7;C.sp.push([C.i,x]);g.save();g.translate(x,y);oval(g,0,0,26*z,8*z,'#0007');g.strokeStyle=FW.css('--accent');g.lineWidth=2;g.beginPath();g.ellipse(0,0,26*z,8*z,0,0,7);g.stroke();g.scale(q,q);MAPS.person(g,{...WHO[id].look,c:FW.css(WHO[id].look.c)},0,0,'down',calm?0:(C.t*.7)%1,calm);sigil(g,WHO[id].rune,0,-48,6);g.restore()}
 
 const GAME={
-  id:'sevenrunes2',name:'Seven Runes',version:'v0.19',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
+  id:'sevenrunes2',name:'Seven Runes',version:'v0.20',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   defaults:()=>({map:MAPS.fresh(WORLD),hero:{id:'',lv:1,xp:0,hp:0,mp:0,w:'stick',a:'robe',c:'',less:{}},ally:{id:'',hp:0,mp:0},runes:[],rv:Object.fromEntries(IDS.map(k=>[k,{met:0,beat:0,at:0,bag:[]}])),lore:{},chords:{},rest:['inn','M'],pace:1,auto:false,sound:true,n:{fights:0,won:0,duels:0,falls:0,secs:0}}),
