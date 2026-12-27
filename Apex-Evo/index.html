@@ -201,7 +201,7 @@ const N={
   regen:.012, regenWait:3, killHeal:.03,             // share of max health
   lunge:{cd:1.6,time:.3,mul:2.9,safe:.32,ram:.6}, jump:570, gravity:1150, flight:2.2,
   partCost:14, partGrow:1.65,                         // price climbs with each part you own this life
-  growCost:12, growRate:1.32, growPow:1.13, growBio:.02, legSpeed:.03, legCap:.6, tailCd:.06, even:.06,
+  growCost:12, growRate:1.32, growPow:1.13, fadeAt:10, fadeBy:25, growBio:.02, legSpeed:.03, legCap:.6, tailCd:.06, even:.06,
   grow:{jaws:1.2,horns:.9,body:1.2,back:.8,tail:.8,legs:.8},
   part:{ // what each branch does. A spliced slot multiplies both.
     bloom:{dmg:1.05,mend:.05,max:4,t:9}, lure:{range:280,pull:85}, crystal:{hp:1.2,speed:.95,n:8,cd:.8,dmg:1.5}, spring:{sea:1.1,land:1.14,jump:1.32},
@@ -217,7 +217,7 @@ const N={
   chain:{add:.08,max:1,time:4},                      // kills under your own control
   meter:75, meterKeep:.5,                            // hunt points before the apex shows itself
   rank:{hp:1.25,dmg:1.25,bio:1.5},                   // each apex beaten makes that era this much tougher, and richer still
-  era:[{hp:1,dmg:1,bio:1},{hp:11,dmg:4,bio:5},{hp:115,dmg:22,bio:30},{hp:750,dmg:100,bio:180},{hp:400,dmg:60,bio:180},{hp:1,dmg:1,bio:0}],
+  era:[{hp:1,dmg:1,bio:1},{hp:12,dmg:7,bio:5},{hp:100,dmg:42,bio:30},{hp:1000,dmg:480,bio:180},{hp:560,dmg:290,bio:180},{hp:1,dmg:1,bio:0}],
   foe:{ // hp, dmg, biomass, radius, speed, hunt points
     jelly:  {ai:'drift',hp:3,  dmg:0, bio:1.5,r:11,sp:22, pts:1},
     darter: {ai:'flee', hp:9,  dmg:0, bio:4,  r:12,sp:105,pts:3},
@@ -252,16 +252,16 @@ const N={
   evo:{dna:.08,tower:.1,feed:.06,song:1.4,thorn:.5,ringN:12,star:1.1,bolt:2.6,mend:.05,still:.25,gaze:230,quake:165,heads:.6,rise:90,frost:1.5,stare:1.25},
   boss:{shell:.6,crack:.14,front:.42,back:1.7,rake:3.2,shot:4,slow:.5,quick:2.2,wing:1.3,glow:.4,fur:3,turn:.75,guard:.7,packClub:2.4,packStatic:2.6,ice:2.4,iceCut:.6,knows:.7,fresh:1.2,held:.6,sugar:1.6,anc:4,gla:2.2, // hits on a boss (guard)
     stick:2.1,cast:.85,pull:235,swim:.3,sail:2.1,breath:340,roll:300,coil:190,coilT:2.9,mud:.72,reel:.7,tongue:430},
-  stage:{pts:[24,40,55,70],again:40,dna:[.6,1.6,6,22],known:[.8,.35],hp:[1,1.15,1.3,1.45,1.6,1.75],bio:[1.6,2,2.4,2.8,3.2,3.6],dmg:[1,1.12,1.25,1.4,1.55,1.7],amber:14,amberMul:.02,jet:[3.4,1.1],rush:360,weave:330,drift:62,ahead:.68,far:140,leash:320,
+  stage:{pts:[24,40,55,70],again:40,dna:[.6,1.6,6,22],known:[.8,.35],hp:[1,1.15,1.3,1.45,1.6,1.75],bio:[1.6,2,2.4,2.8,3.2,3.6],dmg:[1,1.2,1.45,1.7,1.9,2.1],amber:14,amberMul:.02,jet:[3.4,1.1],rush:360,weave:330,drift:62,ahead:.68,far:140,leash:320,
     wind:{spit:.7,leap:.85,rush:1.05,weave:.85,burst:.75,swoop:.85,roll:.8,coil:.95,stomp:.6,spout:.7,scream:.85,web:.7,tongue:.8,honey:.6,rocks:.6,howl:.6,bolt:.7,puff:.7,icicles:.7,drop:.8,arc:.8}},   // pts: hunt points that open a den, again: once its world is beaten in this life, known: less for each time you cleared the stage, down to
   cold:{drain:3.4,kill:10,vent:24,ventR:75,ventTime:22,hurt:.03,slip:.32},
-  dna:{div:300,pow:.4,apex:[0,4,15,60]}, extinct:3.4,
+  dna:{div:300,pow:.3,apex:[0,3,10,40]}, extinct:3.4,
   up:{ // DNA upgrades: price, price growth, most levels
-    rich:    {cost:1,grow:1.6,max:25,add:.55},
-    dense:   {cost:1,grow:1.6,max:25,add:.35},
-    fury:    {cost:1,grow:1.5,max:30,mul:1.15},
+    rich:    {cost:2,grow:1.7,max:20,add:.55},      // rich, dense, fury and slayer: the first level gives this much, each one after it a little less, the last next to nothing. They run out at different times
+    dense:   {cost:2,grow:1.7,max:15,add:.35},
+    fury:    {cost:2,grow:1.7,max:12,add:.2},
     rend:    {cost:2,grow:1.7,max:10,add:.04,mul:3},
-    slayer:  {cost:2,grow:1.6,max:12,add:.25},
+    slayer:  {cost:3,grow:1.6,max:8,add:.25},
     instinct:{cost:2,grow:1,  max:1},
     template:{cost:2,grow:1,  max:1},
     gland:   {cost:4,grow:1,  max:1},
@@ -312,7 +312,7 @@ const N={
   firstWind:1.5,                                     // your first fight with an apex warns this much longer
 };
 const SLOTS=['jaws','horns','body','back','tail','legs'];
-const SLOT_TXT={jaws:['Jaws','bite +13%'],horns:['Horns','horn hits +13%'],body:['Body','health +13%'],back:['Back','healing +20%'],tail:['Tail','lunge and tail'],legs:['Legs','speed +3%']};
+const SLOT_TXT={jaws:['Jaws','bite'],horns:['Horns','horn hits'],body:['Body','health'],back:['Back','healing +20%'],tail:['Tail','lunge and tail'],legs:['Legs','speed +3%']};
 const PART={ // slot, name, what it does
   needle:['jaws','Needle jaws','Fast, long bites'], crusher:['jaws','Crusher jaws','Slow, cracks shells'], siphon:['jaws','Siphon maw','Bites heal you'],
   lance:['horns','Lance horn','Lunges gore prey'], crown:['horns','Thorn crown','Hurts what bites you'], static:['horns','Static feelers','Lunges arc to 3 foes'],
@@ -392,7 +392,7 @@ const TRIAL={ // name, rule, era whose apex must fall, reward
   frugal:['Frugal','Three parts at most, all life long',2,'The first three parts of every life cost half'],
   dark:['Endless night','Darkness and double hunters in every era',2,'Every life starts with the Mesozoic open'],
 };
-const UPS={rich:['Rich blood','+55% biomass a level'],dense:['Dense cells','+35% bite and health a level'],fury:['Fury','+15% damage a level, on top of all else'],rend:['Rending teeth','4% more hits do triple damage, a level'],slayer:['Giant killer','+25% damage to bosses a level'],instinct:['Hunting instinct','Unlocks auto-hunt and auto-apex, better offline gains'],
+const UPS={rich:['Rich blood','More biomass, a little less each level'],dense:['Dense cells','More bite and health, a little less each level'],fury:['Fury','More damage of every kind, a little less each level'],rend:['Rending teeth','4% more hits do triple damage, a level'],slayer:['Giant killer','More damage to bosses, a little less each level'],instinct:['Hunting instinct','Unlocks auto-hunt and auto-apex, better offline gains'],
   template:['Genetic template','Saves one body and regrows it each life'],gland:['Growth gland','Grows your cheapest slot by itself'],bones:['Old bones','Every slot hatches 3 levels higher'],
   choice:['Open genome','Room for one more mutagen each life'],nature:['Second nature','Can pick eggs and mutagens for you']};
 const KEEP=['instinct','template','gland','nature'];
@@ -532,6 +532,9 @@ function shape(q,e){const bed=e===0||e===3?486:GROUND;q.L=q.D+W;q.e=e;q.bed=bed;
 function lay(){const e=S.era;if(e>3||S.sky)return null;if(R.sec){const q=SECRET[R.sec];return q.G?q:shape(q,e)}const q=stgs(e)[Math.min(S.stg[e],stN(e)-1)];return q.G?q:shape(q,e)}
 const cellOf=x=>Math.max(0,Math.min(LY.G.length-1,Math.round(x/4)));
 const gf=x=>LY?LY.G[cellOf(x)]:GROUND;                  // the ground, as if no pit were there
+/* the highest ground under a whole body, not only under its middle */
+const bedAt=(x,w)=>{const m=gf(x),q=v=>m-v>w*1.7?m:v;return Math.min(m,q(gf(x-w)),q(gf(x+w)))},   // a cliff beside it is a wall, no bed
+  roofAt=(x,w)=>Math.max(roof(x),roof(x-w),roof(x+w));
 const pitAt=x=>!!LY&&LY.pit.some(p=>x>p[0]&&x<p[1]);
 const roof=x=>LY?LY.C[cellOf(x)]:0, floorOr=(x,v)=>LY?gf(x):v, topY=()=>LY&&R.lock==null?LY.T:0;
 /* ===================== SECRETS: hidden rooms and hidden evolutions =====================
@@ -864,11 +867,14 @@ const walkEra=()=>S.era===2||(S.era===1&&!flood())||(S.era===0&&dryEra()), hunte
 const wet=y=>(S.era===0&&!dryEra())||(S.era===1&&flood())||S.era>3||(S.era===3&&y>SEA), F=k=>{const p=FORM[k][1],n=p.filter(has).length;return n===3||(n===2&&rung(3)&&S.own.includes(p.find(x=>!has(x))))}, wk=f=>f.walk??!!N.foe[f.k].walk, dry=()=>!wet(R.y);
 const has=k=>S.worn[PART[k][0]]===k||S.spl[PART[k][0]]===k, worn=s=>[S.worn[s],S.spl[s]].filter(Boolean);
 const P=N.part, prod=(s,f)=>worn(s).reduce((a,k)=>a*(P[k][f]||1),1);
-const pw=s=>Math.pow(N.growPow,S.lv[s]), evenLv=()=>Math.min(...SLOTS.map(s=>S.lv[s])), levels=()=>SLOTS.reduce((a,s)=>a+S.lv[s],0);
+/* growth fades: up to level 10 each level counts in full, after that a little less every time */
+const pwOf=l=>Math.pow(N.growPow,l<=N.fadeAt?l:N.fadeAt+N.fadeBy*Math.log(1+(l-N.fadeAt)/N.fadeBy)), stepPct=(a,b)=>Math.max(1,Math.round((b/a-1)*100)), pwNext=s=>stepPct(pwOf(S.lv[s]),pwOf(S.lv[s]+1));
+const faded=(k,l=S.ups[k])=>{const u=N.up[k],m=Math.min(l,u.max);return u.add*(m-m*(m-1)/(2*u.max))}, upNext=k=>Math.max(1,Math.round((faded(k,S.ups[k]+1)-faded(k))*100));
+const pw=s=>pwOf(S.lv[s]), evenLv=()=>Math.min(...SLOTS.map(s=>S.lv[s])), levels=()=>SLOTS.reduce((a,s)=>a+S.lv[s],0);
 const finished=()=>Math.min(Math.max(S.gens,S.wins),Math.max(S.bestAge,S.age-1)+1);   // New Game+ levels beaten: playing the same one again adds nothing
-const heir=()=>(1+N.heir.life*S.ages)*Math.pow(N.heir.game,finished()), fury=()=>Math.pow(N.up.fury.mul,S.ups.fury);
-const might=()=>heir()*Math.pow(N.molt.mul,S.molts)*(1+N.up.dense.add*S.ups.dense)*(1+(Q('small')?N.evenRow:N.even)*evenLv());
-const bioMul=()=>Math.pow(N.molt.bio,S.molts)*(1+N.up.rich.add*S.ups.rich)*(1+N.growBio*levels())*(1+N.fossil*S.fos.length)*(1+N.stage.amberMul*(gift('heart')?1.5:1)*S.amb.length)*(gift('lights')?1.1:1)*(M('hoard')?N.mut.hoard.bio:1);
+const heir=()=>(1+N.heir.life*S.ages)*Math.pow(N.heir.game,finished()), fury=()=>1+faded('fury');
+const might=()=>heir()*Math.pow(N.molt.mul,S.molts)*(1+faded('dense'))*(1+(Q('small')?N.evenRow:N.even)*evenLv());
+const bioMul=()=>Math.pow(N.molt.bio,S.molts)*(1+faded('rich'))*(1+N.growBio*levels())*(1+N.fossil*S.fos.length)*(1+N.stage.amberMul*(gift('heart')?1.5:1)*S.amb.length)*(gift('lights')?1.1:1)*(M('hoard')?N.mut.hoard.bio:1);
 const mass=()=>K('colossus')?Math.log2(1+S.mass/N.king.colossus.per):0, bulk=()=>1+N.king.colossus.log*mass();
 const nude=()=>S.blank?Math.pow(N.blank,SLOTS.filter(s=>!S.worn[s]&&!S.spl[s]).length):1, gifts=k=>S.era===4?S.gifts.filter(g=>g===k).length:0;
 const maxHp=()=>N.hp*might()*habits()*(S.hol?1:nude())*bulk()*(K('swarm')?N.king.swarm.hp:1)*pw('body')*prod('body','hp')*(M('giant')?N.mut.giant.hp:1)*(M('hoard')?N.mut.hoard.hp:1)*(F('mammoth')?N.forms.mammoth:1)*(NI('chaser')?N.niche.chaser.hp:NI('cracker')?1+N.niche.cracker.add*Math.min(N.niche.cracker.max,S.stack):1);
@@ -1077,7 +1083,7 @@ function spawnTick(dt){if(R.sec)return;if((R.spawn-=dt)>0||S.era>3)return;if(LY&
 function perch(k){const l=LY.p.filter(p=>p.w>200&&Math.abs(p.y-R.y+60)<290);if(!l.length)return;const p=pickOne(l),s=Math.random()<.5,x=s?p.x+14:p.x+p.w-14,f=addFoe(k,x);if(Math.abs(p.y-R.y-foot())<50&&Math.abs(x-R.x)<230){f.hp=0;f.gone=1;return}if(wk(f)){f.plat=p;f.y=p.y-f.r}else{f.ho=0;f.home=p.y-50-Math.random()*50;f.y=f.home}f.dir=s?1:-1;f.vx=f.dir*Math.abs(f.vx||N.foe[k].sp)}
 function harm(f,n,col='#fff',quiet){const d=N.foe[f.k];if(f.hp<=0||f.under&&!(quiet&&f.k==='mire')||f.k==='boulder'&&quiet||(T('gentle')&&d.dmg&&d.ai!=='apex'))return;
   if(!quiet)f.prov=1;if(f.k==='boulder'&&!heavy()){if(!f.told||R.t-f.told>1.5){f.told=R.t;say(f.x,f.y-f.r-10,'needs a heavy part','#b9c4c9')}return}if(d.shell&&!has('crusher')&&!quiet&&!(NI('cracker')&&nr()>1)){n*=N.shellBlock;if(!f.told||R.t-f.told>1.5){f.told=R.t;say(f.x,f.y-f.r-10,'shell holds','#b9c4c9')}}
-  let tear='';if(!quiet&&f.k!=='boulder'&&S.ups.rend&&Math.random()<N.up.rend.add*S.ups.rend){n*=N.up.rend.mul;tear='!'}if(d.ai==='apex')n*=1+N.up.slayer.add*S.ups.slayer;if(f.gz>R.t)n*=N.evo.stare;if(f.k==='fang'||d.ai==='apex')n=guard(f,n,quiet);if(f.hp<=0)return;if(d.ai==='apex'&&f.st==='tired')n*=eye('ember')?N.eye.ember:N.apex.open;if(f.k==='twin'&&!f.split&&f.hp-n<f.max/2){f.split=1;const o=addFoe('rival',f.x>AM()?A0-20:A1()+20);Object.assign(o,{w:{...S.worn},hue:0,walk:false,life:60,y:Math.min(SEA+90,gf(R.x)-40),shade:1});say(f.x,f.y-60,'There are two of it','#ff9b8a',1)}if(f.af&&!quiet){f.calmT=0;if(f.af.includes('thorn')&&R.hurtT>.6&&Math.hypot(f.x-R.x,f.y-R.y)<f.r+rad()+30)wound(d.dmg*rk('dmg')*N.affix.thorn);if(f.af.includes('caller')&&!f.called&&f.hp-n<f.max/2){f.called=1;const h=hunterHere();for(let i=0;i<N.affix.call;i++)addFoe(h);say(f.x,f.y-f.r-20,'howls for help','#ff9b8a',1);sfx('apex')}}
+  let tear='';if(!quiet&&f.k!=='boulder'&&S.ups.rend&&Math.random()<N.up.rend.add*S.ups.rend){n*=N.up.rend.mul;tear='!'}if(d.ai==='apex')n*=1+faded('slayer');if(f.gz>R.t)n*=N.evo.stare;if(f.k==='fang'||d.ai==='apex')n=guard(f,n,quiet);if(f.hp<=0)return;if(d.ai==='apex'&&f.st==='tired')n*=eye('ember')?N.eye.ember:N.apex.open;if(f.k==='twin'&&!f.split&&f.hp-n<f.max/2){f.split=1;const o=addFoe('rival',f.x>AM()?A0-20:A1()+20);Object.assign(o,{w:{...S.worn},hue:0,walk:false,life:60,y:Math.min(SEA+90,gf(R.x)-40),shade:1});say(f.x,f.y-60,'There are two of it','#ff9b8a',1)}if(f.af&&!quiet){f.calmT=0;if(f.af.includes('thorn')&&R.hurtT>.6&&Math.hypot(f.x-R.x,f.y-R.y)<f.r+rad()+30)wound(d.dmg*rk('dmg')*N.affix.thorn);if(f.af.includes('caller')&&!f.called&&f.hp-n<f.max/2){f.called=1;const h=hunterHere();for(let i=0;i<N.affix.call;i++)addFoe(h);say(f.x,f.y-f.r-20,'howls for help','#ff9b8a',1);sfx('apex')}}
   if(f.k==='rival')f.fought=R.t;f.hp-=n;if(NI('predator')&&!quiet&&nr()>2&&f.hp<f.max*(d.ai==='apex'?N.niche.predator.execApex:N.niche.predator.exec))f.hp=0;if(!quiet){f.hit=.15;tally(f,'num',n,f.x,f.y-f.r,col,'',tear)}
   if(f.hp<=0&&d.ai==='apex'&&ng(4)&&S.era<4&&!f.rose&&!f.mini&&f.k!=='skin'&&f.k!=='keeper'){f.rose=1;f.hp=f.max*N.ng.rise;f.st='stalk';f.tm=1.4;f.act=0;R.safe=Math.max(R.safe,1);say(f.x,f.y-f.r-20,'It gets up again','#ff8f6b',1);sfx('apex');FW.fx.shake(.4);FW.fx.burst(f.x,f.y,30,'#ff8f6b')}
   if(f.hp<=0)kill(f)}
@@ -1215,6 +1221,20 @@ function moveFoes(dt){R.mudF=1;
     else{h.x+=h.vx*dt;h.t-=dt;if(Math.abs(h.x-R.x)<rad()*.6+8&&R.y+foot()>gf(R.x)-20)wound(h.d);if(h.t<=0||h.x<A0-30||h.x>A1()+30)h.gone=1}}
   R.haz=R.haz.filter(h=>!h.gone)}
 
+/* nothing stands or swims inside the ground. Runs last in a step, after everything that can push or pull a creature.
+   Eden's hills rise out of the sea: a swimmer that comes to one stays in the water in front of it */
+const swims=(x,r)=>S.era!==3||Math.min(gf(x),gf(x-r*.7),gf(x+r*.7))-r>=SEA+14;
+function unbury(dt){if(!LY)return;for(const f of R.foes){const d=N.foe[f.k],w=f.r*.7;if(d.ai==='apex'||f.under||f.k==='boulder'||f.plat)continue;
+    if(wk(f)){if(f.ox!==undefined&&f.y+f.r-gf(f.x)>24&&!pitAt(f.x)){f.x=f.ox;f.vx*=-.5}f.ox=f.x;const on=f.y+f.r>gf(f.x)-5;const ln=on?leanAt(f.x,w):0;f.ln=(f.ln||0)+(ln-(f.ln||0))*Math.min(1,10*dt);f.nk=(f.nk||0)+((ln?0:nook(f.x,f.y,f.r*1.15))-(f.nk||0))*Math.min(1,14*dt);continue}if(d.ai==='still')continue;
+    if(d.ai!=='fly'&&!swims(f.x,f.r))for(let i=4;i<480;i+=4){const q=swims(f.x-i,f.r)?-1:swims(f.x+i,f.r)?1:0;if(q){f.x+=q*i;f.dir=q;f.vx=q*Math.abs(f.vx)*.6;break}}
+    const b=bedAt(f.x,w);f.y=Math.max(roofAt(f.x,w)+f.r+4,Math.min(b-f.r,f.y));const by=clampN(1-(b-f.r-f.y)/24,0,1),ln=d.ai==='fly'?0:leanAt(f.x,w);f.ln=(f.ln||0)+(by*ln*.8-(f.ln||0))*Math.min(1,6*dt);f.nk=(f.nk||0)+(nook(f.x,f.y,f.r*1.3)*(ln?1-by:1)-(f.nk||0))*Math.min(1,14*dt)}
+  const own=(p,k)=>{if(!p)return;p.y=Math.max(roofAt(p.x,8)+14,Math.min(bedAt(p.x,8)-foot()*k,p.y))};own(R.pup,.42);own(R.ally,.9);for(const p of R.sibs||[])own(p,K('swarm')?.92:.6);
+  const nose=(BODY[S.worn.body][0]+(has('needle')?34:has('crusher')?16:12))*size(),ln=leanAt(R.x,rad()*.9),up=bedAt(R.x,rad()*.6)-R.y-foot(),by=under(R.x,R.y)<gf(R.x)-3?0:clampN(1-(up-4)/26,0,1),to=by*(ln-(R.ground?0:R.dir*R.ang)),n=nook(R.x,R.y+4,nose)*(ln?1-by:1);R.nk=(R.nk||0)+(n-(R.nk||0))*Math.min(1,14*dt);R.ln=(R.ln||0)+(to-(R.ln||0))*Math.min(1,10*dt)}
+/* how a slope tips what stands on it. A cliff is no slope */
+function leanAt(x,w){if(pitAt(x-w)||pitAt(x+w))return 0;const a=gf(x-w),b=gf(x+w),m=gf(x);return Math.max(Math.abs(a-m),Math.abs(b-m))>w*1.7?0:Math.atan2(b-a,2*w)}
+/* how far aside it is drawn so that its nose is not in a wall */
+function nook(x,y,w){let l=0,r=0;for(let d=4;d<=w&&!(l&&r);d+=4){if(!r&&!pitAt(x+d)&&gf(x+d)<y)r=w-d+4;if(!l&&!pitAt(x-d)&&gf(x-d)<y)l=w-d+4}return l&&r?0:l-r}
+
 /* ===================== AUTO-HUNT ===================== */
 /* amber on the way: it goes for the pieces it can get to. On foot it plans a way over the ledges, one hop at a time, and gives up on a piece that takes too long */
 const floorAt=(x,y)=>{const f=under(x,y-6),q=LY.p.find(p=>x>=p.x-1&&x<=p.x+p.w+1&&Math.abs(p.y-f)<3);return q||'ground'};
@@ -1307,7 +1327,7 @@ function steer(dt){
     R.y+=R.vy*dt;if(LY){const drop=dy>110&&Math.abs(dx)<70&&under(R.x,ft0-4)<gf(R.x)-3,fl=R.vy>=0||was?under(R.x,Math.min(ft0,R.y+f)-(was?16:3)+(drop?9:0)):1e9,stick=was&&R.vy>=0&&!drop&&fl-(R.y+f)<16;R.ground=fl<1e8&&(R.y+f>=fl-.5||stick)&&R.vy>=0;if(R.ground){R.y=fl-f;R.vy=0;R.hop=0;R.wind=Math.min(N.flight,R.wind+dt*4);if(!pitAt(R.x-26)&&!pitAt(R.x+26)&&fl>=gf(R.x)-1)R.ok=R.x}else if(!pitAt(R.x)&&R.y+f>gf(R.x)){R.y=gf(R.x)-f;R.vy=Math.min(0,R.vy)}if(R.y+f>H+34&&pitAt(R.x)){pitFall();return}}
     else{R.ground=W1&&R.y>=GROUND-f-.5;if(R.ground){R.y=GROUND-f;R.vy=0;R.wind=Math.min(N.flight,R.wind+dt*4)}}if(R.y<topY()+30){R.y=topY()+30;R.vy=Math.max(0,R.vy)}
     if(!W1&&wet(R.y)){R.vy*=.55;sfx('splash');FW.fx.burst(R.x,SEA,8,'#d8f6ff')}}
-  else{R.ground=false;R.hop=0;R.flap=0;R.wind=Math.min(N.flight,R.wind+dt*2);if(R.lt<=0){const k=v*Math.min(1,Math.max(0,ds-10)/50);R.vx+=(dx/ds*k-R.vx)*Math.min(1,acc*dt);R.vy+=(dy/ds*k-R.vy)*Math.min(1,acc*dt)}R.y+=R.vy*dt;if(LY&&R.lock==null){const q=rad()*.6+6;R.y=Math.max(roof(R.x)+q+10,Math.min(gf(R.x)-q,R.y))}else R.y=Math.max(30,Math.min(H-34,R.y))}
+  else{R.ground=false;R.hop=0;R.flap=0;R.wind=Math.min(N.flight,R.wind+dt*2);if(R.lt<=0){const k=v*Math.min(1,Math.max(0,ds-10)/50);R.vx+=(dx/ds*k-R.vx)*Math.min(1,acc*dt);R.vy+=(dy/ds*k-R.vy)*Math.min(1,acc*dt)}R.y+=R.vy*dt;if(LY&&R.lock==null){const q=rad()*.6+6;R.y=Math.max(roof(R.x)+q+10,Math.min(bedAt(R.x,rad()*.6)-Math.max(q,foot()),R.y))}else R.y=Math.max(30,Math.min(H-34,R.y))}
   const push=(C('current')&&!L)||C('wind')?Math.sin(R.t*.35)*75*(R.resting?0:1):0;R.push=push;
   const edge=Math.max(28,rad()*.9);{let nx=R.x+(R.vx+push)*dt;if(LY&&R.lock==null)nx=blocked(nx,L);R.x=Math.max(wall0()+edge,Math.min(wall1()-edge,nx))}if(Math.abs(R.vx)>18)R.dir=Math.sign(R.vx);
   const tilt=L?(R.ground?0:Math.max(-.6,Math.min(.6,R.vy/900))):Math.max(-.9,Math.min(.9,Math.atan2(R.vy,Math.abs(R.vx)+40)));R.ang+=(tilt-R.ang)*Math.min(1,10*dt);}
@@ -1543,7 +1563,7 @@ function drawFoe(g,f){if(f.k==='boulder'){drawBoulder(g,f);return}if(BODYART[f.k
   if(f.gold){g.globalAlpha=.35+.15*Math.sin(ph*9);oval(g,x,y,f.r+13,f.r+13,'#ffe36b');g.globalAlpha=1}
   if(f.af&&f.af.includes('thorn')){g.strokeStyle='rgba(210,245,120,.7)';g.lineWidth=3;g.beginPath();for(let i=0;i<14;i++){const a=i*.449+ph*.4;g.moveTo(x+Math.cos(a)*f.r*1.15,y+Math.sin(a)*f.r*1.15);g.lineTo(x+Math.cos(a)*f.r*1.4,y+Math.sin(a)*f.r*1.4)}g.stroke()}
   if(f.af&&f.af.includes('regrow')&&f.calmT>2){g.globalAlpha=.2+.1*Math.sin(ph*6);oval(g,x,y,f.r*1.2,f.r*1.2,'#7dffb0');g.globalAlpha=1}
-  g.save();if(f.big>1){g.translate(x,y);g.scale(f.big,f.big);g.translate(-x,-y)}
+  g.save();if(f.ln){g.translate(x,y+f.r);g.rotate(f.ln);g.translate(-x,-y-f.r)}if(f.big>1){g.translate(x,y);g.scale(f.big,f.big);g.translate(-x,-y)}
   if(L){const land=wk(f),ft=(BODY[L.w.body][1]+LEG[L.w.legs]-2)*L.s;beast(g,{...L,x,y:land?y+r-ft:y,dir:f.dir,t:ph,land,move:Math.abs(f.vx)>8,hit:f.hit,open:d.ai==='apex'?(f.st==='tired'?.5+.3*Math.sin(ph*9):f.st==='charge'||f.st==='act'?1:f.st==='cast'?.7:.25):f.cd>.7?1:.2,ang:(d.ai==='apex'&&f.k!=='ancestor')||land?0:Math.max(-.7,Math.min(.7,Math.atan2(f.vy,Math.abs(f.vx)+30)))});
     if(LY)airs(g,f);if(f.st==='tired')cap(g,'worn out',x,y-r-22,13,'#ffe08a')}
   else if(f.k==='jelly'){const s=1+.12*Math.sin(ph*4);g.strokeStyle='rgba(190,235,255,.6)';g.lineWidth=2;g.beginPath();for(const q of [-6,-2,2,6]){g.moveTo(x+q,y);g.quadraticCurveTo(x+q+Math.sin(ph*3+q)*5,y+10,x+q,y+19)}g.stroke();g.beginPath();g.arc(x,y,r*s,Math.PI,0);g.quadraticCurveTo(x,y+5,x-r*s,y);g.fillStyle=hit?'#fff':'rgba(160,222,250,.85)';g.fill();oval(g,x-3,y-5,3,2.4,'rgba(255,255,255,.8)')}
@@ -1950,18 +1970,18 @@ function cap(g,s,x,y,z,c){z*=R.fz||1;g.font=`700 ${z}px system-ui,sans-serif`;co
   const lh=z*1.2;x=Math.max(V.x0+w/2+8,Math.min(V.x0+V.w-w/2-8,x));y=Math.max(V.y0+z+2,Math.min(V.y0+V.h-8-lh*(out.length-1),y));out.forEach((t,i)=>label(g,t,x,y+i*lh,z,c));return y+lh*(out.length-1)}
 const top=(g,s,z,c)=>{R.topY=cap(g,s,mid(),R.topY+z*(R.fz||1),z,c)+6};
 function drawMe(g){if(R.dead>0){const X=LY?R.x:W/2,Y=LY?Math.max(topY()+60,Math.min(R.y,H-60)):H/2;cap(g,'A new hatchling grows',X,Y-40,18,'#fff');drawEgg(g,X,Y,.95+.05*Math.sin(R.t*12));return}
-  if(LY){const z=rad()*2+16,m=g.createRadialGradient(R.x,R.y,rad()*.5,R.x,R.y,z);m.addColorStop(0,'rgba(255,255,240,.42)');m.addColorStop(1,'rgba(255,255,240,0)');g.fillStyle=m;g.fillRect(R.x-z,R.y-z,z*2,z*2)}
+  if(LY){const z=rad()*2+16,X=R.x+(R.nk||0),m=g.createRadialGradient(X,R.y,rad()*.5,X,R.y,z);m.addColorStop(0,'rgba(255,255,240,.42)');m.addColorStop(1,'rgba(255,255,240,0)');g.fillStyle=m;g.fillRect(X-z,R.y-z,z*2,z*2)}
   if(R.safe>0&&R.lt<=0&&Math.floor(R.t*10)%2)g.globalAlpha=.55;
   if(R.lt>0&&!FW.reducedMotion()){for(const q of [2,1]){g.globalAlpha=.16*(3-q);me(g,R.x-R.vx*.03*q,R.y-R.vy*.03*q)}g.globalAlpha=1}
-  if(R.evo)evoArt(g,R.evo,0);me(g,R.x,R.y);if(R.evo)evoArt(g,R.evo,1);g.globalAlpha=1;if(R.stuck>0){g.globalAlpha=.45;oval(g,R.x,R.y,rad()*1.25,rad()*1.05,S.era===2?'#9fe0ff':'#ffb52e');g.globalAlpha=1}
+  g.save();if(R.nk||R.ln){const f=R.y+foot();g.translate(R.x+(R.nk||0),f);g.rotate(R.ln||0);g.translate(-R.x,-f)}if(R.evo)evoArt(g,R.evo,0);me(g,R.x,R.y);if(R.evo)evoArt(g,R.evo,1);g.restore();g.globalAlpha=1;if(R.stuck>0){g.globalAlpha=.45;oval(g,R.x,R.y,rad()*1.25,rad()*1.05,S.era===2?'#9fe0ff':'#ffb52e');g.globalAlpha=1}
   if(M('brood')){const p=R.pup;me(g,p.x,p.y,.42,p.dir)}
   if(S.ally&&R.ally){const p=R.ally,z=Math.min(1.1,size()*.85);beast(g,{x:p.x,y:walkEra()?gf(p.x)-(BODY[S.ally.w.body][1]+LEG[S.ally.w.legs]-2)*z:p.y,w:S.ally.w,hue:S.ally.hue,s:z,dir:p.dir,t:R.t+1,land:dry(),move:true,open:p.cd>.5?1:.2})}
   for(const p of R.sibs||[])if(!(p.gone>0))me(g,p.x,p.y,K('swarm')?.92:.6,p.dir)
   if(R.swing>0&&has('club')&&R.club>N.part.club.cd-.35){g.globalAlpha=R.swing/.35*.6;g.strokeStyle='#9ee7ff';g.lineWidth=5;g.beginPath();g.arc(R.x,R.y,P.club.range*size(),0,7);g.stroke();g.globalAlpha=1}
-  const w=44,q=Math.max(0,S.hp/maxHp()),y=R.y-Math.max(BODY[S.worn.body][1]*size()+30,worn('back').length?58*size():0);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(R.x-w/2,y,w,5);g.fillStyle=FW.css(q>.4?'--good':'--bad');g.fillRect(R.x-w/2,y,w*q,5);
-  g.fillStyle='#ffe08a';g.fillRect(R.x-w/2,y+6,w*Math.max(0,Math.min(1,1-R.lcd/lungeCd())),2);
-  if(dry()&&has('wings')&&R.wind<N.flight){g.fillStyle='#bfe6ff';g.fillRect(R.x-w/2,y+9,w*Math.max(0,R.wind)/N.flight,2)}
-  if(cold()){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(R.x-w/2,y-6,w,4);g.fillStyle=R.warm<30?'#8fd3ff':'#ff9d5c';g.fillRect(R.x-w/2,y-6,w*R.warm/100,4);if(R.warm<=0)cap(g,'Freezing! Reach the steam',R.x,y-12,13,'#bfe6ff')}}
+  const bx=R.x+(R.nk||0),w=44,q=Math.max(0,S.hp/maxHp()),y=R.y-Math.max(BODY[S.worn.body][1]*size()+30,worn('back').length?58*size():0);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(bx-w/2,y,w,5);g.fillStyle=FW.css(q>.4?'--good':'--bad');g.fillRect(bx-w/2,y,w*q,5);
+  g.fillStyle='#ffe08a';g.fillRect(bx-w/2,y+6,w*Math.max(0,Math.min(1,1-R.lcd/lungeCd())),2);
+  if(dry()&&has('wings')&&R.wind<N.flight){g.fillStyle='#bfe6ff';g.fillRect(bx-w/2,y+9,w*Math.max(0,R.wind)/N.flight,2)}
+  if(cold()){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(bx-w/2,y-6,w,4);g.fillStyle=R.warm<30?'#8fd3ff':'#ff9d5c';g.fillRect(bx-w/2,y-6,w*R.warm/100,4);if(R.warm<=0)cap(g,'Freezing! Reach the steam',R.x,y-12,13,'#bfe6ff')}}
 const me=(g,x,y,k=1,dir=R.dir)=>beast(g,{x,y,w:S.worn,w2:S.spl,lv:S.lv,hue:(R.evo?EVO[R.evo][3]:HUE[S.worn.body])+(k<1?25:0),s:size()*k,dir,ang:k<1?0:R.ang,t:R.t,land:dry(),move:Math.hypot(R.vx,R.vy)>25,open:R.open,n:S.niche,nr:nr(),eye:S.eye?EYE[S.eye][2]:'',flap:k<1?0:R.flap,pop:R.pop,swing:R.swing});
 function render(g){
   if(!S)return;const e=S.era;LY=lay();V=FW.view(PnMain);if(!LY)OX=OY=0;V.x0+=OX;V.y0+=OY;const x1=V.x0+V.w,y1=V.y0+V.h;g.save();g.translate(-OX,-OY);if(LY)drawStage(g);else backdrop(g,e);
@@ -1980,7 +2000,7 @@ function render(g){
     if(h.k==='shard'){if(h.tm>0){g.globalAlpha=.5;g.strokeStyle='#5fc6ff';g.lineWidth=3;g.beginPath();g.ellipse(h.x,gf(h.x)+4,Math.max(2,20*(1.4-h.tm)),5,0,0,7);g.stroke();g.globalAlpha=1}poly(g,[[h.x-10,h.y-30],[h.x+10,h.y-30],[h.x,h.y+16]],h.rock?h.tm>0?'rgba(150,96,70,.6)':'#a8694a':h.tm>0?'rgba(200,238,255,.6)':'#c9efff',h.rock?'#5a3020':'#5b9cc0')}
     else{g.fillStyle='#8a6a48';for(let i=0;i<4;i++)oval(g,h.x-Math.sign(h.vx)*i*9,gf(h.x)-3,9-i,13-i*3,i%2?'#a98659':'#8a6a48')}}
   edges(g);const named=[];/* creatures that bunch up share the space: a name that would land on another waits */
-  for(const f of R.foes){g.globalAlpha=fade(f);if(g.globalAlpha>0)drawFoe(g,f);g.globalAlpha=1;const nw=CRE[f.k]?CRE[f.k][0].length*3.6*(R.fz||1)+4:0,ny=f.y+f.r+15*(R.fz||1);if(CRE[f.k]&&f.k!=='boulder'&&(S.met[f.k]||0)<2&&f.x>Math.max(LY?-99:0,V.x0)&&f.x<Math.min(LY?1e6:W,x1)&&!f.gold&&!named.some(q=>q[3]===f.k)&&!(Math.abs(f.x-R.x)<rad()*1.4+nw&&Math.abs(ny-R.y)<foot()+34)&&!named.some(q=>Math.abs(q[0]-f.x)<q[2]+nw&&Math.abs(q[1]-ny)<15*(R.fz||1))&&named.push([f.x,ny,nw,f.k]))cap(g,CRE[f.k][0],f.x,f.y+f.r+15*(R.fz||1),11,N.foe[f.k].dmg?'#ffb3a6':'#e4f4f7')}drawMe(g);liquid(g);
+  for(const f of R.foes){g.globalAlpha=fade(f);if(g.globalAlpha>0){if(f.nk){g.save();g.translate(f.nk,0);drawFoe(g,f);g.restore()}else drawFoe(g,f)}g.globalAlpha=1;const nw=CRE[f.k]?CRE[f.k][0].length*3.6*(R.fz||1)+4:0,ny=f.y+f.r+15*(R.fz||1);if(CRE[f.k]&&f.k!=='boulder'&&(S.met[f.k]||0)<2&&f.x>Math.max(LY?-99:0,V.x0)&&f.x<Math.min(LY?1e6:W,x1)&&!f.gold&&!named.some(q=>q[3]===f.k)&&!(Math.abs(f.x-R.x)<rad()*1.4+nw&&Math.abs(ny-R.y)<foot()+34)&&!named.some(q=>Math.abs(q[0]-f.x)<q[2]+nw&&Math.abs(q[1]-ny)<15*(R.fz||1))&&named.push([f.x,ny,nw,f.k]))cap(g,CRE[f.k][0],f.x,f.y+f.r+15*(R.fz||1),11,N.foe[f.k].dmg?'#ffb3a6':'#e4f4f7')}drawMe(g);liquid(g);
   for(const b of R.blooms||[]){const s=Math.min(1,b.a*4)*Math.min(1,b.t*2),u=Math.sin(R.t*3+b.x)*2;g.globalAlpha=.3;oval(g,b.x,b.y+u,20*s,20*s,'#ffd0e0');g.globalAlpha=1;for(let i=0;i<6;i++){const a=i*1.047+R.t*.5;oval(g,b.x+Math.cos(a)*8*s,b.y+u+Math.sin(a)*8*s,6*s,6*s,i%2?'#ff7fa8':'#ffb0c8')}oval(g,b.x,b.y+u,5*s,5*s,'#ffd34d')}
   if(R.chg>R.t){g.strokeStyle='#d8f4ff';g.lineWidth=2.5;for(let i=0;i<5;i++){const a=i*1.257+Math.floor(R.t*12)*.9,r=rad()+8;g.beginPath();g.moveTo(R.x+Math.cos(a)*r,R.y+Math.sin(a)*r*.8);g.lineTo(R.x+Math.cos(a+.2)*(r+9),R.y+Math.sin(a+.2)*(r+7));g.lineTo(R.x+Math.cos(a+.05)*(r+17),R.y+Math.sin(a+.05)*(r+13));g.stroke()}}
   g.strokeStyle='#ffe9c4';g.lineWidth=3;g.lineCap='round';for(const q of R.shots){g.strokeStyle=q.gl?'#d8c4ff':'#ffe9c4';g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.03,q.y-q.vy*.03);g.stroke()}
@@ -2018,7 +2038,7 @@ function goal(){const f=FW.fmt,e=S.era,nm=i=>ERAS[i][0],boss=i=>low(ERAS[i][2]);
   const near=S.open<2||!S.apx[1]?Math.min(S.open,1):S.open;
   if(!S.apx[near]){if(e<near)return `Travel to the ${nm(near)} in the World tab`;
     const why=near===0?'to reach land':near===1?(S.ages?'to unlock extinction and the Ice Age':'to unlock extinction, which pays permanent DNA'):near===2?'to reach Eden':'to unlock Genesis';
-    if(near>1&&S.dnaAll<40&&canDie())return `Extinction is ready for ${f(dnaGain())} DNA, or beat ${boss(near)} ${why}`;
+    if(near>1&&S.dnaAll<200&&canDie())return `Extinction is ready for ${f(dnaGain())} DNA, or beat ${boss(near)} ${why}`;
     if(e===near&&LY){const b=lastSt()?boss(near):low(LY.boss);return R.won?'Walk on to the right':S.meter[near]<need()&&!R.apex?`Hunt ${Math.ceil(need()-S.meter[near])} more points to open the den of ${b}`:`Beat ${b}${lastSt()?' '+why:', then walk on'}`}return `Beat ${boss(near)} ${why}`}
   if(S.edenWon)return `New Game+ is ready for ${seedGain()} Eden ${seedGain()===1?'Seed':'Seeds'}`;
   return `Extinction pays ${f(dnaGain())} DNA, one more in ${f(dnaNext())} biomass`}
@@ -2081,8 +2101,8 @@ const PTIP={needle:'Bites more than twice as often, each a bit over half as hard
   fluke:'28% faster in water, and lunges come back sooner everywhere.',club:'Sweeps everything around you, by itself, whenever something is close.',sting:'Poisons the toughest creature near you and slows it.',
   paddles:'22% faster in water, 15% slower on land.',talons:'30% faster on land, higher jumps, and no slipping on ice.',arms:'Pulls prey towards you from a distance.',
   lure:'Anything harmless drifts towards your light.',spring:'Higher jumps, and one more in the air. A little faster everywhere.',crystal:'A fifth more health. When something hurts you, shards fly out in every direction.',bloom:'What you eat leaves a flower that heals you when you touch it.'};
-const GTIP={jaws:'Each level: bites hit 13% harder.',horns:'Each level: lunges and horn powers hit 13% harder.',body:'Each level: 13% more health.',back:'Each level: you heal 20% faster, and back parts hit harder.',tail:'Each level: lunges come back a little sooner, and tail parts hit harder.',legs:'Each level: 3% faster.'};
-const UTIP={rich:'Everything you eat pays more, in every life from now on.',dense:'More bite and more health, in every life from now on.',fury:'Every way you hurt things: bites, horns, tail, back. Each level multiplies the one before.',rend:'Any hit can tear. A tearing hit shows its number with a !',slayer:'For everything that waits in a den, and what waits beyond.',instinct:'Your creature hunts by itself, and calls each apex when it is ready. You can switch both off, and steer whenever you like.',template:'Remembers the body you save, and buys its parts again in each new life as soon as you can pay.',gland:'Spends spare biomass on your cheapest slot by itself.',bones:'New lives start further along.',choice:'You can hold five mutagens in a life, then six.',nature:'Chooses eggs, mutagens and gifts for you when you are away.'};
+const GTIP={jaws:'Bites hit harder. Past level 10 each level adds a little less.',horns:'Lunges and horn powers hit harder. Past level 10 each level adds a little less.',body:'More health. Past level 10 each level adds a little less.',back:'Each level: you heal 20% faster, and back parts hit harder.',tail:'Each level: lunges come back a little sooner, and tail parts hit harder.',legs:'Each level: 3% faster.'};
+const UTIP={rich:'Everything you eat pays more, in every life from now on.',dense:'More bite and more health, in every life from now on.',fury:'Every way you hurt things: bites, horns, tail, back.',rend:'Any hit can tear. A tearing hit shows its number with a !',slayer:'For everything that waits in a den, and what waits beyond.',instinct:'Your creature hunts by itself, and calls each apex when it is ready. You can switch both off, and steer whenever you like.',template:'Remembers the body you save, and buys its parts again in each new life as soon as you can pay.',gland:'Spends spare biomass on your cheapest slot by itself.',bones:'New lives start further along.',choice:'You can hold five mutagens in a life, then six.',nature:'Chooses eggs, mutagens and gifts for you when you are away.'};
 const partTip=k=>known(k)?`${PART[k][1]} (${SLOT_TXT[PART[k][0]][0].toLowerCase()})\n${PTIP[k]}\n`+(has(k)?'You are wearing it. Press to put it away.':S.own.includes(k)?'Yours for this life. Press to wear it, for free.':`Costs ${FW.fmt(partCost(k))} biomass. Each new part you buy makes the next one dearer.`):`${PART[k][1]}\nNot found yet. ${GENE[k][0]}, and it stays found in every later life.`;
 const HOW=[['Goal','Eat, grow and change your creature, and cross four worlds: sea, land, ice and Eden. Each world is a run of stages, and a boss lives at the end of every one.'],
   ['Move and bite',''+(TOUCH?'Your creature follows a held finger, and stops when you let go. It bites whatever is close by itself. Tap to lunge.':'Your creature follows the pointer, a held finger, the arrow keys or WASD. It stops when the pointer is on it or leaves the picture. It bites whatever is close by itself. Click, tap or press Space to lunge.')+''],
@@ -2116,6 +2136,7 @@ const HINTS=[
   {id:'feast',when:()=>S.ages<2&&!S.gens&&!S.met.carcass&&near('carcass'),t:'A carcass is a big meal, and hunters smell it too.'},
   {id:'niche',when:()=>newb()&&nicheOpen()&&!S.niche&&Object.keys(NICHE).some(nicheReady),done:()=>!!S.niche,t:'You can settle into a niche: it waits at the top right.'},
   {id:'die',when:()=>newb()&&canDie()&&!R.apex,t:'You can end this world for lasting DNA: see World.'},
+  {id:'stuck',when:()=>S.ages<2&&!S.gens&&canDie()&&!R.apex&&S.open>1&&S.felt>3,done:()=>S.ages>1,t:'Too strong for you? End this world for lasting DNA, and come back tougher: see World.'},
   {id:'hop',soon:true,when:()=>newb()&&S.era===1&&!!LY&&!R.apex&&!byAuto()&&[60,-60].some(d=>pitAt(R.x+d)),t:TOUCH?'Hold a finger past a gap to hop it.':'Point past a gap to hop it. It waits at the edge.'},
   {id:'ice',soon:true,when:()=>S.era===2&&!S.apx[2]&&!S.genes.includes('arms')&&!S.gens,t:'The cold drains you: eat, or stand in the steam.'},
   {id:'eden',when:()=>S.era===3&&!S.apx[3]&&!S.edenWon&&!S.gens,t:'Swim below the line, fly or fall above it.'},
@@ -2131,8 +2152,8 @@ function wireHelp(Pn){const t=FW.tip,$=i=>document.getElementById(i),up=i=>$(i).
   t($('aeDna'),()=>'DNA Strands\nPaid by extinctions, kept for good, spent in the DNA tab.'+(S.seedsAll?'\nEden Seeds come from a Genesis, and are spent in the Record tab.':''));
   t(U.next,goal);t($('aeCall'),'A calling is a goal this egg was born with. Meet it and this life pays more DNA.');
   t(U.tabs.body,'Parts, levels and what you are becoming');t(U.tabs.world,'Eras to travel to, mutagens and extinction');t(U.tabs.dna,'Upgrades you keep through every extinction');t(U.tabs.record,'What you have found, and settings for sound and pace');
-  t(U.stat,'Bite: damage, and how often.\nLunge: damage of a dash.\nSpeed: how fast you move here.');for(const s of SLOTS)t(U.sl[s],()=>`${SLOT_TXT[s][0]}, level ${S.lv[s]}${worn(s).length?': '+worn(s).map(partName).join(' and '):''}\n${GTIP[s]}\nNext level: ${FW.fmt(growCost(s))} biomass.`);t(U.all,()=>S.bio<growCost(cheapest())?`The cheapest level costs ${FW.fmt(growCost(cheapest()))} biomass. You have ${FW.fmt(S.bio)}.`:'Spends your biomass on the cheapest levels, one after another.');
-  for(const k in U.parts)t(U.parts[k],()=>partTip(k));for(const s of SLOTS){t(U.grow[s],()=>`${SLOT_TXT[s][0]}, level ${S.lv[s]}\n${GTIP[s]}\nNext level: ${FW.fmt(growCost(s))} biomass.`);t(U.spl[s],`Two parts at once in this slot, in every life. You have to find or buy both.`)}
+  t(U.stat,'Bite: damage, and how often.\nLunge: damage of a dash.\nSpeed: how fast you move here.');for(const s of SLOTS)t(U.sl[s],()=>`${SLOT_TXT[s][0]}, level ${S.lv[s]}${worn(s).length?': '+worn(s).map(partName).join(' and '):''}\n${GTIP[s]}${s==='jaws'||s==='horns'||s==='body'?' The next one: +'+pwNext(s)+'%.':''}\nNext level: ${FW.fmt(growCost(s))} biomass.`);t(U.all,()=>S.bio<growCost(cheapest())?`The cheapest level costs ${FW.fmt(growCost(cheapest()))} biomass. You have ${FW.fmt(S.bio)}.`:'Spends your biomass on the cheapest levels, one after another.');
+  for(const k in U.parts)t(U.parts[k],()=>partTip(k));for(const s of SLOTS){t(U.grow[s],()=>`${SLOT_TXT[s][0]}, level ${S.lv[s]}\n${GTIP[s]}${s==='jaws'||s==='horns'||s==='body'?' The next one: +'+pwNext(s)+'%.':''}\nNext level: ${FW.fmt(growCost(s))} biomass.`);t(U.spl[s],`Two parts at once in this slot, in every life. You have to find or buy both.`)}
   for(const k in U.ups)t(U.ups[k],()=>`${UPS[k][0]}${N.up[k].max>1?`, level ${S.ups[k]} of ${N.up[k].max}`:''}\n${UPS[k][1]}.\n${UTIP[k]}`);
   for(const k in U.ni)t(U.ni[k],'Your choice stays for this whole life, so it asks you to press twice.');
   ERAS.forEach((e,i)=>t(U.eras[i],()=>i<4&&i>Math.max(S.seen,S.open)?'You find out what lives here when you get there.':i<4?`${e[0]}\n${e[1]}${condOf(i)!=='calm'?`\n${COND[condOf(i)][0]}: ${COND[condOf(i)][1]}. DNA x${COND[condOf(i)][2]}.`:''}\nBoss: ${low(e[2])}, toughness ${S.rank[i]+1}. Each win makes this era tougher and richer.`:e[1]));
@@ -2284,7 +2305,7 @@ function ui(){
     setT(U.exT,!canDie()?S.open<1?'':'Beat the Ridge King to unlock extinction, which pays lasting DNA.':`Extinction pays ${f(dnaGain())} DNA${worldMul()>1?` (world bonus x${worldMul().toFixed(2)})`:''}. One more in ${f(dnaNext())} biomass. It also makes your line ${N.heir.life*100}% stronger for good.`);hid(U.ex,!canDie());dis(U.ex,!canDie()||R.ext>0||!!S.egg);hid(U.giveUp,canDie()||!!S.egg||(!S.ages&&!S.gens));
     hid(U.genBox,!S.edenWon&&!S.gens&&S.seen<3);setT(U.genT,S.edenWon?`Pays ${seedGain()} Eden ${seedGain()===1?'Seed':'Seeds'} now.`:'Beat your ancestor in Eden to unlock New Game+.');hid(U.gen,!S.edenWon);dis(U.gen,!S.edenWon||!!S.egg||R.ext>0)}
   else if(S.tab==='dna'){setT(U.dnaT,S.dnaAll?`${f(S.dna)} DNA to spend. ${S.ages} ${S.ages===1?'extinction':'extinctions'} survived: +${Math.round(N.heir.life*S.ages*100)}% bite and health for good.`:'DNA Strands come from an extinction, and they are permanent.');
-    for(const k in U.ups){const b=U.ups[k],lv=S.ups[k],mx=lv>=N.up[k].max;setT(b.lab,UPS[k][0]+(N.up[k].max>1?' '+lv:''));cl(b,'on',mx);cl(b,'set',lv>0);if(mx){setT(b.cost,'Yours');cl(b,'poor',false);cl(b,'can',false)}else money(b,f(upCost(k))+' DNA',S.dna>=upCost(k))}
+    for(const k in U.ups){const b=U.ups[k],lv=S.ups[k],mx=lv>=N.up[k].max;setT(b.lab,UPS[k][0]+(N.up[k].max>1?' '+lv:''));cl(b,'on',mx);cl(b,'set',lv>0);if(N.up[k].add&&k!=='rend'&&k!=='bones')setT(b.sub,mx?UPS[k][1].split(',')[0]+', as far as it goes':UPS[k][1].split(',')[0]+', next +'+upNext(k)+'%');if(mx){setT(b.cost,'Yours');cl(b,'poor',false);cl(b,'can',false)}else money(b,f(upCost(k))+' DNA',S.dna>=upCost(k))}
     hid(U.tplBox,!S.ups.template);hid(U.glBox,!S.ups.gland);hid(U.naBox,!S.ups.nature);const t=SLOTS.flatMap(s=>[S.tpl[s],S.tpl2[s]]).filter(Boolean).map(partName);setT(U.tplT,t.length?t.join(', '):'Empty. Grow a body you like, then save it.')}
   else{hid(U.seedBox,!S.seedsAll);setT(U.seedT,`${S.seeds} to spend. All ${S.seedsAll} you ever found multiply DNA by ${seedDna(S.seedsAll).toFixed(1)}, spent or not.`);const c=spliceCost();for(const s of SLOTS){const b=U.spl[s],on=S.splice.includes(s);cl(b,'on',on);if(on){setT(b.cost,'Spliced');cl(b,'can',false);cl(b,'poor',false)}else money(b,c+(c===1?' Seed':' Seeds'),S.seeds>=c)}
     for(const k in PERK){const b=U.perk[k],on=S.perks.includes(k);cl(b,'on',on);cl(b,'set',on);if(on){setT(b.cost,'Yours');cl(b,'can',false);cl(b,'poor',false)}else money(b,N.perk[k]+' Seeds',S.seeds>=N.perk[k])}
@@ -2310,7 +2331,7 @@ function ui(){
 
 /* ===================== FRAMEWORK HOOKS ===================== */
 return {
-  id:'apex-evo',name:'Apex Evo',version:'v0.24',gameFirst:true,look:true,saveTag:'APEX1',saveVersion:16,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf'},
+  id:'apex-evo',name:'Apex Evo',version:'v0.25',gameFirst:true,look:true,saveTag:'APEX1',saveVersion:17,slots:3,offlineCapSec:8*3600,prefs:{notation:'suf'},
   layout:{areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'max-content minmax(0,1fr) max-content max-content'},
     panes:{hud:{bare:true},main:{canvas:{w:W,h:H,fill:FILL},bare:true,label:'Your creature hunting'},bar:{bare:true},tabs:{bare:true},side:{}}},
@@ -2323,6 +2344,7 @@ return {
     7:s=>{for(const k of ['rank','meter','apx'])while(s[k]&&s[k].length<6)s[k].push(0);return s},
     14:s=>{ // v0.19: worlds become runs of stages. A world whose boss has fallen in this life has all its stages open
       s.stg=[0,1,2,3].map(i=>(s.apx||[])[i]>0&&i!==s.era?stN(i,s.age||0)-1:0);s.top=[0,1,2,3].map(i=>(s.apx||[])[i]>0?stN(i,s.age||0)-1:0);s.meter=(s.meter||[]).map((m,i)=>i<4?Math.min(m,10):m);return s},
+    16:s=>{const old={rich:[1.6,1],dense:[1.6,1],fury:[1.5,1],slayer:[1.6,2]};s.ups=s.ups||{};for(const k in old){const m=N.up[k].max;while((s.ups[k]||0)>m){s.ups[k]--;s.dna=(s.dna||0)+Math.ceil(old[k][1]*Math.pow(old[k][0],s.ups[k]))}}return s},   // v0.25: these four end sooner. Levels past the new end are paid back in full
     15:s=>{for(const k in UPS)s.ups[k]=+(s.ups||{})[k]||0;return s},   // v0.24: three new DNA upgrades
     3:s=>{ // v0.4 adds callings and era mastery; count beaten eras towards it
       s.felled=s.apx.slice(1).reduce((a,b)=>a+b,0);s.mast=[0,1,2,3].map(i=>i<=(s.seen||0)-1?Math.min(3,(s.ages||0)):0);return s}},
@@ -2331,10 +2353,10 @@ return {
   sound:{get:()=>snd.on,set:on=>{if(!!on!==snd.on)setSnd()}},howto:HOW,
   telemetry:{metrics:{bio:{label:'Biomass earned',get:()=>S.total},kills:{label:'Kills',get:()=>S.kills},dna:{label:'DNA earned',get:()=>S.dnaAll}},splits:[],
     cards:()=>[['Biomass/min (60s)',FW.fmt(FW.telemetry.rate('bio'))],['Deaths',String(S.deaths)],['Apexes beaten',String(S.apexes)],['This life',FW.hms(S.lifeT)],['Body',SLOTS.map(s=>worn(s).join('+')||'natural').join(', ')]]},
-  init,update(dt){if((R.ttT=(R.ttT||0)-dt)<=0){R.ttT=.5;titleTick()}if(!R.modal&&!held()&&!FW.reading())step(dt)},
+  init,update(dt){if((R.ttT=(R.ttT||0)-dt)<=0){R.ttT=.5;titleTick()}if(!R.modal&&!held()&&!FW.reading()){step(dt);unbury(dt)}},
   offline(sec){if(S.egg)return '';const g=S.rate*sec*(S.ups.instinct?N.offline.instinct:N.offline.base);if(g<1)return '';S.bio+=g;S.total+=g;return `Away ${FW.hms(sec)}: your creature grazed ${FW.fmt(g)} biomass`},
   render,ui,
-  dev:{say,rk,loaded:o=>{Object.assign(S,o);resetRun();arrive()},SECRET,EVO,doorOpen,enterRoom,leaveRoom,findEvos,evoOf,STAGES,enter,pickStage,nav,gf,roof,under,pitAt,gateOpen,wakeBoss,goNext,need,lastSt,stN,ambKey,scramble,get LY(){return LY},get A0(){return A0},get OX(){return OX},N,PART,SLOTS,COND,MUT,TRIAL,GENE,BRANCH,HUE,get R(){return R},mutate,grow,growAll,buyUp,callApex,travel,extinction,lunge,partCost,growCost,upCost,dnaGain,dnaNext,maxHp,biteDmg,biteCd,apexReady,beast,addFoe,scene,kill,hatch,take,genesis,buySplice,buyEternal,seedGain,rebirth,layEggs,pick,saveTpl,autoSpend,think,titleTick,wentAway,cameBack,think,foot,rad,evoArt,byAuto,onGo,worldMul,size,goal,held,spotTip,HINTS,foeTip,cap,FORM,AFFIX,PERK,F,event,rival,buyPerk,affix,apexName,snd,SFX,wake,deepOpen,breed,canBreed,parents,CALL,LADDER,callOpen,skipTo,rung,NICHE,habit,molt,settle,nicheReady,nr,nichePts,webOf,TITAN,RELIC,EYE,END,keepErr,errs,get OY(){return OY},KING,K,BOOK,NG,scraps,askBook,askGen,wound,TOWER,climbUp,climb,LVL,here,stgs,sid,EXTRA,BOSS,FINDS,solved,pages,jot,writeUp,near4,GIFT,LAW,takeGift,law,rivalLeaves,rivalWins,askEgg,DREAM,titanHere,give,holOpen,star,waits,card,openAll,goTab,get V(){return V},get DR(){return DR},get STOP(){return STOP}},
+  dev:{say,rk,pwOf,faded,loaded:o=>{Object.assign(S,o);resetRun();arrive()},SECRET,EVO,doorOpen,enterRoom,leaveRoom,findEvos,evoOf,STAGES,enter,pickStage,nav,gf,roof,under,pitAt,gateOpen,wakeBoss,goNext,need,lastSt,stN,ambKey,scramble,get LY(){return LY},get A0(){return A0},get OX(){return OX},N,PART,SLOTS,COND,MUT,TRIAL,GENE,BRANCH,HUE,get R(){return R},mutate,grow,growAll,buyUp,callApex,travel,extinction,lunge,partCost,growCost,upCost,dnaGain,dnaNext,maxHp,biteDmg,biteCd,apexReady,beast,addFoe,scene,kill,hatch,take,genesis,buySplice,buyEternal,seedGain,rebirth,layEggs,pick,saveTpl,autoSpend,think,titleTick,wentAway,cameBack,think,foot,rad,evoArt,byAuto,onGo,worldMul,size,goal,held,spotTip,HINTS,foeTip,cap,FORM,AFFIX,PERK,F,event,rival,buyPerk,affix,apexName,snd,SFX,wake,deepOpen,breed,canBreed,parents,CALL,LADDER,callOpen,skipTo,rung,NICHE,habit,molt,settle,nicheReady,nr,nichePts,webOf,TITAN,RELIC,EYE,END,keepErr,errs,get OY(){return OY},KING,K,BOOK,NG,scraps,askBook,askGen,wound,TOWER,climbUp,climb,LVL,here,stgs,sid,EXTRA,BOSS,FINDS,solved,pages,jot,writeUp,near4,GIFT,LAW,takeGift,law,rivalLeaves,rivalWins,askEgg,DREAM,titanHere,give,holOpen,star,waits,card,openAll,goTab,get V(){return V},get DR(){return DR},get STOP(){return STOP}},
 };
 })();
 </script>
