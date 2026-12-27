@@ -94,13 +94,13 @@ dialog .yes:disabled{opacity:.45;cursor:default}
 <noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
 <script>
 /* Add a game: one line here, plus pictures/<folder>.mp4 and pictures/<folder>.jpg.
-   tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, Early look for a game that isn't finished, and Controller when it reads one. Check them when a game changes.
+   tags: kind (Action, Building, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, Early look for a game that isn't finished, and Controller when it reads one. Check them when a game changes.
    dir = its folder on the site, id = the id in its GAME (its saves are stored under that name; six games got new names on Dec 27 and kept their old ids, so never "fix" one) */
 /* THE BACKS OF THE CARDS: change a word here. By id. Two to four plain sentences, about 330 letters at most so it fits a phone; no late bosses, no secrets */
 const ABOUT={
  'apex-evo':'You start out small in the sea and eat what you can catch. That pays for new body parts, which change how you look and how you fight. Beat the boss of each world and you move on to the next. If you die out you start again with something to keep. A first win takes about half an hour, over a few lives.',
  'bastion-breach':'Ships are coming for your island. You drop bricks to close walls around the Keep, put cannons on the ground inside, and patch the holes between attacks. Nothing moves until you start the next one. The first island holds for 20 to 40 minutes, and losing it helps you build the next one stronger.',
- 'dungeonlair':'Heroes keep walking in to break your Heart. You mark rock, your imps dig it out, and you set traps along the way the heroes take. Nobody comes until you send the next wave. Each realm is a new map to dig. The first takes under 10 minutes, the later ones 10 to 25.',
+ 'dungeonlair2':'You own the dungeon and this time you build it. Mark rock and your imps dig it out and carry the gold, food and ore home. Creatures move in when they like a room. They want to eat and get paid, and they fight for you. Big raids wait until you ring a bell. This is an early look with one layer and three of them.',
  'sbb':'Your ninja runs and fights without you. You spend what the foes drop, choose what goes into the blade, and press once for a long cut when it is ready. The first seven bosses each give the blade a new branch. You can leave it running, and after about an hour you can start over with a stronger blade.',
  'path-carver':'You draw a road a few tiles at a time, and the enemies have to walk it. Your hero hits them as they pass. Straights, corners and tight coils each make him stronger in a different way, so no two roads play the same. A first run takes 6 to 10 minutes, and what you bring home helps the next one.',
  'chimera-spire':'You raise monsters on a ranch and send them up a spire that never ends. When two are grown, you can turn them into one child that takes after both and climbs higher. They only get older when they work, so you can think as long as you like. It takes about an hour to beat the first champion.',
@@ -116,7 +116,7 @@ const ABOUT={
 const GAMES=[
  {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
  {dir:'Patch-the-Wall',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Patch the Wall',line:'Wall in your island and hold the Keep against the ships.'},
- {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
+ {dir:'Dungeon-Lair',best:'any',tags:'Building,Some taps,Early look,Controller',id:'dungeonlair2',name:'Dungeon Lair',line:'Dig, haul and build. Ring the bell when you are ready.'},// id dungeonlair is the old wave game
  {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself,Controller',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
  {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
   // it has no How to play, so it leaves no mark when Play is pressed
