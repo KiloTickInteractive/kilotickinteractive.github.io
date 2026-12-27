@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rebound Menagerie</title>
+<title>Spare Parts and Borrowed Teeth</title>
 <!--
   GAME FRAMEWORK TEMPLATE v1.0 (built from Cube Rift v23.79)
   Copy this file for each new game. Only edit:
@@ -166,6 +166,16 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 /* a controller: the cursor, and its button names */
 .rmPad{outline:3px solid var(--accent)!important;outline-offset:1px}
 .rmPadOn .mpAct::before,.rmPadOn .rmGo::before{content:var(--p0) " · "}.rmPadOn .pane[data-pane="hud"] button::after{content:" · " var(--p3)}.rmPadOn .rmO button:nth-child(1)::after{content:" · " var(--p2)}.rmPadOn .rmO button:nth-child(2)::after{content:" · " var(--p3)}
+
+/* title screen lettering: letters that don't match, over a row of teeth */
+#splashTitle{margin:0 0 .3rem;max-width:100%;padding:0 10px;text-align:center;font-weight:inherit}
+.ttl{display:inline-block;font-family:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:900;line-height:1.05;white-space:nowrap;font-size:clamp(2rem,min(11svw,15svh),5rem)}
+.ttl b{display:inline-block;font-weight:inherit}
+.ttl b:nth-of-type(3n+2){font-family:Georgia,"Times New Roman",serif;color:var(--accent);rotate:-6deg}
+.ttl b:nth-of-type(4n+3){font-family:Impact,"Arial Narrow Bold","Arial Black",sans-serif;rotate:5deg}
+.ttl span{position:relative;display:inline-block;font-size:.6em;padding-bottom:.5em}
+.ttl i{font-size:.75em;font-style:normal;font-weight:400;color:var(--muted)}
+.ttl span::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.27em;background:linear-gradient(135deg,var(--fg) 25%,transparent 25.5%) 0 0/.5em .5em round,linear-gradient(225deg,var(--fg) 25%,transparent 25.5%) 0 0/.5em .5em round}
 </style>
 </head>
 <body>
@@ -532,7 +542,7 @@ const actions=m=>[...[['up','Walk up','KeyW'],['left','Walk left','KeyA'],['down
 return {T,TILES,SKINS,DIR,PROMPT,steady,read,check,fresh,way,holds,foesAt,create,actions,person,icon,place,mix};
 })();
 if(typeof module!=='undefined')module.exports=MAPS;
-/* Rebound Menagerie: the rules of a fight. No drawing and no page here, so tests can play it alone.
+/* Spare Parts and Borrowed Teeth: the rules of a fight. No drawing and no page here, so tests can play it alone.
    A fight is a square room seen from above. Everybody is a ball: they roll, slow down, and bounce off the four walls, posts and each other.
    You are one animal that wears three parts: b (head and body: weight and flight), a (arms: what a wall or a hit does), t (tail: the press in the air).
    Foes are built from the same parts, so what a part does for you is what it did to you.
@@ -733,7 +743,7 @@ function round(w,rand=Math.random){w.round++;for(const f of w.fires)f.left--;w.f
   if(!winner(w))plan(w,rand)}
 return {R0,DT,K,LAUNCHES,BODYS,PARTS,OWN,TAILS,PAIRS,STATS,SMAX,MAX,FOES,ROOMS,sgold,pneed,pgold,need,grow,gifts,pairsOf,hero,foe,arena,alive,side,spd,moving,mult,plateAt,step,settle,launch,trick,landed,winner,copy,path,tryOut,plan,look,round,hurt};
 })();
-/* Rebound Menagerie: the people, the things and every map. Only data. How maps work: framework/maps/HOWTO.md */
+/* Spare Parts and Borrowed Teeth: the people, the things and every map. Only data. How maps work: framework/maps/HOWTO.md */
 const ITEMS={
   berry:{n:'Blue berries',d:'Give back 30 health.',price:4,heal:30},
   bun:{n:'Warm bun',d:'Gives back 80 health.',price:11,heal:80},
@@ -914,7 +924,7 @@ pit:{name:'The bottom of the quarry',skin:'quarry',rows:[
  things:{U:{to:'quarry',look:'up',tip:'Back up'},
   B:{kind:'foe',battle:'big',name:'',pic:'frost',if:'!won:big',won:['It lies down with a bump you feel in your teeth. It is not angry with you.','It keeps looking back over its shoulder. Towards town.','Bett should hear about this.']}}},
 }};
-/* Rebound Menagerie: the creatures, drawn from three parts each (body, paws, tail). The drawings are the old arena game's. */
+/* Spare Parts and Borrowed Teeth: the creatures, drawn from three parts each (body, paws, tail). The drawings are the old arena game's. */
 const ART=(()=>{
 const SP={moss:{c:['#5c8a4a','#c4dd8e']},quill:{c:['#8a5fa8','#f0d3ff']},buzz:{c:['#d0a23a','#fff0b8']},crag:{c:['#8b7664','#e0cbb0']},ember:{c:['#c94f2c','#ffc36b']},sand:{c:['#c9994f','#ffe9b0']},tide:{c:['#2f7fb0','#a6ecff']},ink:{c:['#4b4a9c','#c0b6ff']},pearl:{c:['#d47b86','#ffe6ea']},gale:{c:['#5f8fa3','#eafcff']},frost:{c:['#7fa8d8','#ffffff']},gloam:{c:['#6d5a86','#d9ffef']},first:{c:['#2a2233','#ffd76a']}};
 const TAU=6.283;
@@ -979,7 +989,7 @@ function creature(g,b,a,t,ph,flip=1,s,you){const w=Math.sin(ph),c=k=>SP[k]?SP[k]
   if(you){g.lineCap='round';for(const [W,k] of [[6.5,'#0b0a10'],[4.4,'#e0443a']]){g.strokeStyle=k;g.lineWidth=W;g.beginPath();g.moveTo(-10,11.5);g.quadraticCurveTo(0,18.5,10,11.5);g.stroke()}poly(g,'#0b0a10',[flip*-6,13,flip*-17,17+w*2,flip*-14,23+w*2,flip*-3,17]);poly(g,'#e0443a',[flip*-6,14,flip*-15,17.6+w*2,flip*-13.2,21+w*2,flip*-4,16.4])}}
 return {SP,TAU,creature,ball,poly,limb,at,two,sh};
 })();
-/* Rebound Menagerie: a fight on screen. The rules are in battle.js; this file is aiming, the picture and the order of things.
+/* Spare Parts and Borrowed Teeth: a fight on screen. The rules are in battle.js; this file is aiming, the picture and the order of things.
    Fight.start({you,foes,want:kinds whose part you lack,room,scene,kind,end(result,w),sum(result,w) lines,more(box,go) buttons under them}) */
 const Fight=(()=>{
 const {R0,DT,K,TAILS,FOES,PARTS,OWN,PAIRS}=RULES,{ball,poly,limb,at,two,creature}=ART,TAU=Math.PI*2;
@@ -1144,7 +1154,7 @@ function render(g,V){if(!w)return;const c=LOOK[o.scene]||LOOK.field,bg=css('--bg
   g.restore()}
 return {start,update,render,ui,fit,down,move,up:upP,cancel,info,key,pad,act,stay,close,leave,touch:typeof matchMedia==='function'&&matchMedia('(hover:none) and (pointer:coarse)').matches,get on(){return !!w},get w(){return w},get st(){return st},get cur(){return cur},get ang(){return ang},get pow(){return pow},get room(){return room},aim(a,p=1){ang=a;pow=p},get line(){return line&&line.textContent},get endE(){return endE}};
 })();
-/* Rebound Menagerie with a controller. The framework reads it (FW.pad), presses Play and walks over windows; this file is walking, talking, fights, and the button names in the prompts. Same shape as in Seven Runes. */
+/* Spare Parts and Borrowed Teeth with a controller. The framework reads it (FW.pad), presses Play and walks over windows; this file is walking, talking, fights, and the button names in the prompts. Same shape as in Seven Runes. */
 let PAD=null;
 const Pads=(()=>{let on=false,dir='',need=true,rep=0,was={},lastW='',at='';
   const NAMES={xbox:['A','B','X','Y','LB','RB'],sony:['✕','○','□','△','L1','R1'],nintendo:['B','A','Y','X','L','R']};let names=NAMES.xbox;
@@ -1167,7 +1177,7 @@ const Pads=(()=>{let on=false,dir='',need=true,rep=0,was={},lastW='',at='';
     const f=PAD.frame;PAD.frame=n=>{f(n);frame()};
     addEventListener('keydown',e=>{if(e.isTrusted!==false&&e.code)use(false)},true);addEventListener('pointerdown',()=>use(false),true);let mx=0;addEventListener('pointermove',e=>{if(!on||e.pointerType==='touch')return;mx+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);if(mx>24){mx=0;use(false)}},{passive:true})}
   return {init,step,use,get on(){return on},get names(){return names},thumbs:()=>!!PAD&&PAD.thumbs()}})();
-/* Rebound Menagerie: a small role-playing game on the map builder, with fights in a room where all four walls bounce. The arena game up to v0.16 is a different game (old-arena/).
+/* Spare Parts and Borrowed Teeth: a small role-playing game on the map builder, with fights in a room where all four walls bounce. The arena game up to v0.16 is a different game (old-arena/).
    Order of the files: maps.js, battle.js (rules), world.js (people, things, maps), art.js, fight.js (a fight on screen), pad.js, this one. */
 let M=null,P0=null,soon=[],packBtn=null;
 /* the look and colour choices of the old game carry over once; its saves stay where they are */
@@ -1262,8 +1272,10 @@ function pack(){if(!M||M.busy()||Fight.on||FW.reading())return;sweep();fitting=n
   draw();const x=FW.ui.btn(E('div',b),'Close',()=>close());x.style.marginTop='8px';x.setAttribute('autofocus','');MAPS.steady(body,TABS.map(t=>()=>{packTab=t;draw()}),(t=>()=>{packTab=t;draw()})(packTab))})}
 function useItem(id){const q=ITEMS[id];if(!(S.map.bag[id]>0)||!q.heal)return;const m=me().mhp;S.pet.hp=Math.max(S.pet.hp,Math.min(m,S.pet.hp+q.heal));M.take({item:id});snd('heal');FW.save()}
 
+/* the title screen's lettering; its look is .ttl in theme.css */
+const titleArt=()=>{const h=document.getElementById('splashTitle');if(h){h.setAttribute('aria-label',GAME.name);h.innerHTML='<span class="ttl" aria-hidden="true"><b>S</b><b>p</b><b>a</b><b>r</b><b>e</b> <b>P</b><b>a</b><b>r</b><b>t</b><b>s</b><br><span><i>and</i> Borrowed Teeth</span></span>'}};
 const GAME={
-  id:'reboundrpg',name:'Rebound Menagerie',version:'v0.20',saveTag:'RBM2',saveVersion:2,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
+  id:'reboundrpg',name:'Spare Parts and Borrowed Teeth',version:'v0.21',saveTag:'RBM2',saveVersion:2,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   /* world: which version of the country you are in. Only 0 exists; see README, "Other times" */
@@ -1278,7 +1290,7 @@ const GAME={
   telemetry:{metrics:{level:{label:'Level',get:()=>S.lv},gold:{label:'Gold',get:()=>S.map.gold}},splits:[],cards:()=>[]},
   get howtoFirst(){const n=Pads.names;return Pads.on?['Walk with the left stick or the cross.',`${n[0]} talks, opens and takes. ${n[1]} goes back. ${n[3]} opens your pack.`,`In a fight, point the stick where to fly and press ${n[0]}. Press it again in the air.`]:['Walk with the arrow keys or WASD, or tap where you want to go.','Tap a person, a door or a chest to use it. On the keyboard, face it and press E.','You see trouble coming on the map. Touch it to fight, or walk around it.']},
   howto:[['The goal','Something broke the wall and the animals got out. Get them home and find out what it was. Your next step is always in the Pack (B).'],['A fight','A square room, and all four walls bounce. You fly once, then every foe flies once, along the red dashed lines.'],['Aiming','Pull back anywhere, like a sling, and let go. A longer pull flies further. With keys: left and right turn, up and down set the strength, Space launches. The button Aim changes pulling to pointing.'],['Hard hits','Every wall you touch on the way makes the hit harder. A corner counts twice. Foes you knock into a wall or into each other are hurt again.'],['In the air','Press once while flying: that uses the tail.'],['Parts','Dumpling wears three: head and body, arms, tail. Beat a foe and it may leave the part it fought with. A + marks foes that have one you lack. Change them in the Pack.'],['Growing','What Dumpling wears learns in every fight, three times as much from the foe it came from. When the bar is full, pay a little gold in the Pack and it grows. A full grown part leaves something for good, also when you take it off.'],['Staying safe','Red dashes show where each foe will go. Get out of the way, or push the foe so that it hits its friends. An eye means it watches you and turns along. A foe that hits nothing is dizzy: hit it then. Stay put takes half damage.'],['With a controller','The stick aims, the cross turns finely and sets the strength, the bottom button launches and uses the tail. The left button stays put, the top one sets the speed. On the map the top button opens the pack.'],['Getting tired','If Dumpling is worn out you wake up at Doc Finch and keep everything. He heals for nothing.']],
-  init(P){P0=P;const h=P.hud,sp=(id,c)=>{const e=FW.ui.el('span',h,c||'');e.id=id;return e};sp('rmLv');{const s=sp('rmHp','rmM');s.innerHTML='<b></b><i><u></u></i>';s.firstChild.textContent='Dumpling';s.firstChild.dataset.i='Dumpling';FW.tip(s,"Dumpling's health")}sp('rmGold');const b=packBtn=FW.ui.btn(h,'Pack',()=>{b.blur();pack()});FW.tip(b,'Your next step, what Dumpling wears, and your things (B)');sp('rmAt');sp('rmNext');
+  init(P){titleArt();P0=P;const h=P.hud,sp=(id,c)=>{const e=FW.ui.el('span',h,c||'');e.id=id;return e};sp('rmLv');{const s=sp('rmHp','rmM');s.innerHTML='<b></b><i><u></u></i>';s.firstChild.textContent='Dumpling';s.firstChild.dataset.i='Dumpling';FW.tip(s,"Dumpling's health")}sp('rmGold');const b=packBtn=FW.ui.btn(h,'Pack',()=>{b.blur();pack()});FW.tip(b,'Your next step, what Dumpling wears, and your things (B)');sp('rmAt');sp('rmNext');
     stock();M=MAPS.create(P.main,WORLD,ON);const cv=P.main.canvas;Pads.init(cv);
     P.main.addEventListener('pointerdown',e=>{wake();if(Fight.on&&(e.target===cv||e.target.classList.contains('rmB'))){try{cv.setPointerCapture(e.pointerId)}catch(_){}Fight.down(e)}});addEventListener('pointermove',e=>{if(Fight.on)Fight.move(e)},{passive:true});addEventListener('pointerup',e=>{if(Fight.on)Fight.up(e)});addEventListener('pointercancel',()=>{if(Fight.on)Fight.cancel()});addEventListener('blur',()=>{if(Fight.on)Fight.cancel()});
     cv.addEventListener('contextmenu',e=>{if(Fight.on){e.preventDefault();Fight.cancel();Fight.info(e)}});
