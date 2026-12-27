@@ -72,7 +72,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson{position:fixed;left:50%;top:calc(var(--gap) + 48px);transform:translateX(-50%);z-index:45;width:min(520px,94vw);max-height:60dvh;overflow:auto;padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);box-shadow:0 10px 34px #000a;line-height:1.4}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
-#splashMore{display:flex;gap:8px}
+#splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
 .fwMk{position:relative}.fwMk[data-mark]::before{content:"◆";position:absolute;z-index:2;top:2px;left:4px;font-size:12px;line-height:1;color:var(--accent);text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);pointer-events:none}
@@ -126,7 +127,7 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 :root{--gap:6px}
 /* one slim line of numbers, the game, one slim row of buttons */
 .pane[data-pane="hud"]{display:flex;flex-wrap:wrap;gap:3px 16px;align-items:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:calc(14px*var(--fs));padding:2px calc(var(--fw-bar,52px)*max(1,var(--fs)) + 4px) 2px 6px;min-height:calc(34px*max(1,var(--fs)))}
-#hFaith{color:var(--accent)}#hTown,#hWins,#hAur{color:var(--muted)}.pane[data-pane="hud"]>span:empty{display:none}
+#hFaith{color:var(--accent)}#hTown,#hPal,#hWins,#hAur{color:var(--muted)}.pane[data-pane="hud"]>span:empty{display:none}
 #hLight{position:relative;display:inline-block;width:calc(190px*var(--fs));height:calc(22px*var(--fs));border:1px solid var(--border-strong);border-radius:7px;background:var(--card);overflow:hidden;text-align:center}
 #hLight i{position:absolute;left:0;top:0;bottom:0;background:#ffe9a8;transition:width .25s linear}
 #hLight b{position:relative;display:inline-block;line-height:calc(20px*var(--fs));font-size:calc(12.5px*var(--fs));padding:0 7px;border-radius:5px;background:#0b1020c8;color:#fff}
@@ -175,7 +176,7 @@ button[id^="m_"]{border-bottom:4px solid var(--c)!important}button[id^="m_"].on{
 @media(max-width:1180px) and (min-width:901px){.pane[data-pane="tabs"] button{min-width:0;padding:3px 7px}#u_blade,#bDown{margin-left:0}}
 @media(max-width:900px){
   .pane[data-pane="hud"]{display:block;padding:0 0 0 2px;line-height:calc(28px*var(--fs))}.pane[data-pane="hud"]::before{content:"";float:right;width:calc(var(--fw-bar,52px)*max(1,var(--fs)) + 2px);height:calc(26px*max(1,var(--fs)))}
-  .pane[data-pane="hud"]>span{margin-right:12px;white-space:nowrap}#hLight{width:calc(140px*var(--fs));vertical-align:middle;line-height:1}#hTown{display:none}
+  .pane[data-pane="hud"]>span{margin-right:12px;white-space:nowrap}#hLight{width:calc(140px*var(--fs));vertical-align:middle;line-height:1}#hTown,#hWins{display:none}
   .pane[data-pane="bar"]>div{flex-wrap:wrap;gap:4px}.pane[data-pane="bar"] button{flex:1 1 30%;margin:0;max-width:none}#barFight button{flex:1 1 21%}#u_blade,#bDown{margin-left:0!important}
   .pane[data-pane="tabs"] button{flex:1 1 0;min-width:0;min-height:42px}.foldB,.line button{min-height:42px}
   .tc{left:4px;right:4px;top:2px}.tr{top:auto;bottom:4px;right:4px}[data-mode="fight"] .tc{bottom:3px}.ov button{padding:3px 9px}
@@ -207,8 +208,10 @@ const N={
   shrine:{base:80,grow:2.6,every:9,fast:.82,max:8},
   guild:{base:60,grow:2.8,max:6,build:.3},    // each level: +1 site at once, +30% build speed
   up:{
-    blade:{name:'Dawnblade',base:66,grow:1.66,mul:1.16,desc:'damage'},
-    plate:{name:'Sunplate',base:66,grow:1.66,mul:1.16,desc:'health'}},
+    blade:{name:'Dawnblade',base:66,grow:1.6,desc:'damage'},
+    plate:{name:'Sunplate',base:66,grow:1.6,desc:'health'}},
+  gear:{first:.16,fade:12},                   // Blade and Plate: level 1 adds about 15%, level 12 7%, level 24 5%, and so on down
+  crowd:{base:150,step:1.145,mul:1.06,win:.25,few:1.6}, // the people of the town set the Paladin's level: each level needs about 15% more of them and adds 6% damage and health. win: each boss beaten brings 25% more people to every house,
   hero:{hp:100,dmg:10,speed:215,jump:565,grav:1500,inv:.9,radMax:3,lamp:.35,pit:.2},
   arm:{storm:1.7,stormN:3,rain:.12,sun:2.4,wind:1.3,bloom:.4,bloomT:6,quake:1.8}, // Paladin powers, x damage (rain: share of health)
   depth:{hp:1.92,dmg:1.58,late:6,hpLate:1.6,dmgLate:1.4}, // foe growth per boss beaten, gentler after boss `late`
@@ -222,27 +225,31 @@ const N={
     grub:{hp:22,dmg:9,sp:72,w:16,h:30},
     moth:{hp:12,dmg:8,sp:88,w:15,h:26},
     pane:{hp:34,dmg:10,sp:46,w:16,h:44,guard:2},
-    maw:{hp:28,dmg:11,sp:0,w:18,h:40,cd:2.3,wind:.55,shot:190}},
-  boss:{hp:330,dmg:16,w:36,h:78,dash:430,wind:.75,idle:1.15,wave:250},
+    maw:{hp:28,dmg:11,sp:0,w:18,h:40,cd:2.3,wind:.55,shot:190},
+    ram:{hp:115,dmg:12,sp:34,w:26,h:46,big:1,cd:1.1,wind:.75,run:430,hit:36,rest:1.4,see:300}, // run: speed of its charge, hit: what the charge does (a boss hits for 20), rest: seconds it stands open after
+    brand:{hp:66,dmg:9,sp:70,w:16,h:40,big:1,cd:2.4,wind:.6,fall:.8,hit:30}},
+  ready:{hits:30,stand:8},                   // when the game says ready: strikes to fell the boss, hits survived
+  stage:{segs:9,green:4,lamps:[5],mid:4,big:[3,7],bigLate:5,mend:.12}, // stretches of road, where lamps, the way stone and the big foes stand (big ones from boss 2, the second from boss 3, a third from boss 6)
+  boss:{hp:495,dmg:20,w:36,h:78,dash:430,wind:.75,idle:1.15,wave:250},
   spoil:{kill:2,killSec:.6,bossFlat:30,bossSec:30},
   relic:{halo:.4,idol:.5,bell:1.4,choir:.2,choirMax:10,choirT:10,cup:.05,crit:4,critMul:3,glassD:2,glassH:.6,drum:.03,tithe:6,costCut:.92},
   fuse:{harvest:.01,harvestMax:.6},
   asc:{from:4,base:2,pow:1.5},                // Aureoles = (bosses beaten - base) ^ pow, from boss 4
   tree:{songs:1.3,temper:1.15},
-  oath:{time:25,hits:16,stand:8},             // auto-descent: seconds, most strikes to fell the boss, fewest hits survived
+  oath:{time:30,hits:24,stand:9},             // auto-descent: seconds, most strikes to fell the boss, fewest hits survived
   quakeMight:.005,quakeMax:.75,
   glass:{part:6,lamp:.5},                     // Vow of Glass: a wound takes 1 part in 6, a lamp mends half
   order:{need:[0,1,3],hand:.003,handMax:.6,trophy:.08,banner:180},
   tide:{every:45,flood:14}, night:{day:60,dark:30}, briar:{every:7}, crownAt:8, realmFrom:3,
-  sun:{depth:10,step:2,hp:2.5,most:.02,titan:.05,least:.085}, sig:{every:9,toll:1.15,burn:1.45,gap:150},
-  first:{wind:1.45,idle:1.4},                 // the very first boss gives more warning
-  term:{from:5,boss:6,aur:1.25,most:.035,titan:.09,least:.055,equal:.08,sig:6,dusk:28,burn:.04,oath:3}, // from the 5th eclipse the bosses set terms
+  sun:{depth:10,step:2,hp:3,hit:1.7}, sig:{every:9,toll:1.15,burn:1.45,gap:150},
+  first:{wind:1.45,idle:1.4,hp:.75},                 // the very first boss gives more warning
+  term:{from:5,boss:6,aur:1.25,hp:1.15,hit:1.15,equal:1.4,sig:6,dusk:40,burn:.4,oath:3}, // from the 5th eclipse the bosses set terms
   market:{from:2,base:3,grow:1.9,wares:3}, titanMax:3, secret:{faith:120},
   decree:{max:5,houses:24,wait:2,life:8}, fate:{aur:1.5,umbra:1}, record:{boss:8,gain:.05},
-  late:{from:7,hp:1.3,dmg:[1,1.75,1.3,1.4,1.35],idle:.72,wind:.9}, seedling:{drinks:5,wait:15,cuts:6,house:.015,max:.9,grow:.012},
+  late:{from:7,hp:1.15,dmg:[1,1.75,1.3,1.4,1.35],idle:.72,wind:.9}, seedling:{drinks:5,wait:15,cuts:6,house:.015,max:.9,grow:.012},
   quiet:{bosses:8}, judge:{heart:.24,fear:.93,light:.97,ox:.85,bell:.2,stag:.85,glass:.25,mem:.7,form:3,shep:.006,shepMax:.9,pil:6,leech:.012,reach:1.15,eat:3,word:.25},
   deed:{gain:.1,warm:5,ring:3,wait:5,woods:3,answers:5,askEvery:6,askFor:5}, well:{light:.12,pay:.2,rest:240,need:3},
-  under:{segs:3,step:.55,most:.05,titan:.12,least:.03,leastF:.003,bossEvery:3,deep:10,cage:2,lose:.5},
+  under:{segs:3,step:.55,big:4,bossEvery:3,deep:10,cage:2,lose:.5},
   proc:{from:4,last:5,mend:.2,aur:1.2}, march:{from:5,first:120,every:210,speed:21,hand:90,hit:.06,max:.42,pay:15,reach:95},
   sky:{ends:2,cap:3,merge:2,mason:3,masonT:12,debt:150,debtMin:200,owe:.6,oweDmg:.8,chainHeal:.1,open:300},
   way:{pay:.12,max:5}, plan:{light:.3,sis:1,wall:3,cap:2},
@@ -420,9 +427,9 @@ const FOLK={ // what the lost folk build for you, for good, through every reset
   mason:['Mole masons','1 more work from the start, per level',9,2,3],
   bells:['Bells in the deep','Titans can be called 1 more time each down there',10,1,1]};
 const TERM={ // from the 5th eclipse, one for each run: how bosses from the 6th on meet a Paladin who has outgrown them
-  equals:['Even ground','Every hit from a boss takes at least 8% of your health.'],
+  equals:['Even ground','Bosses hit 40% harder.'],
   throne:['Two crowns','Each boss carries two marks and uses its great move from the start, more often.'],
-  dusk:['Falling dusk','28 seconds after a boss wakes the light goes, and the Paladin loses 4% of health every second.']};
+  dusk:['Falling dusk','40 seconds after a boss wakes the light goes, and the dark burns the Paladin until one of them falls.']};
 const QUEST=[ // the first half hour: text, done when, reward in Faith, place to point at, the short line on the map
   [()=>`Welcome. This light is you. Pick ${KIND[S.load[0]].n} in the bottom row, then tap the marked ${KIND[S.load[0]].land}.`,()=>S.casts>0,5,()=>wild(S.load[0]),()=>`Pick ${KIND[S.load[0]].n}, then tap the marked ${KIND[S.load[0]].land}`],
   [()=>'Rain wakes dry land and Sunlight melts snow. Clear 2 more places beside the temple.',()=>S.plots.filter(p=>p.t==='field'||p.t==='house').length>=3,8,()=>wild(S.load[1])??wild(S.load[2]),()=>`Clear 2 more places with ${KIND[S.load[1]].n} or ${KIND[S.load[2]].n}`],
@@ -502,7 +509,8 @@ const tell=(t,ms=0)=>FW.toast(t,ms,{keep:ms>=5000,at:/Aureoles|Umbra|Names|Miles
 let GP=null;const old1=()=>S.perm.asc>0||S.perm.ecl>0,WORDS=[
   ['Miracle','What you throw from the sky. Each kind clears one kind of land.',null,'miracles'],
   ['Light','Pays for miracles. It fills by itself.'],
-  ['Faith','Paid by houses. It buys levels for the Paladin.'],
+  ['Faith','Paid by houses. It buys Blade and Plate for the Paladin.'],
+  ['Level','How strong the Paladin is. It rises with the number of people in the town.',()=>palLv()>0,'levels'],
   ['Paladin','Your champion. Fights the bosses below the town.'],
   ['Descend','Sends the Paladin down to the next boss.',null,'descent|descents'],
   ['Prayer','A bubble over a house. Answer it with that miracle for a lot of Faith.',null,'prayers|pray'],
@@ -520,7 +528,7 @@ const FOLDS=[]; // [body, count, button] of each foldable section
 let D=null; // the running descent, or null in the sky
 
 const GAME={
-  id:'aether-sovereign',name:'Aether Sovereign',version:'v0.21',look:true,gameFirst:true,saveTag:'AES1',saveVersion:17,slots:3,offlineCapSec:8*3600,
+  id:'aether-sovereign',name:'Aether Sovereign',version:'v0.23',look:true,gameFirst:true,saveTag:'AES1',saveVersion:18,slots:3,offlineCapSec:8*3600,
   sound:{get:()=>S.perm.snd.fx||S.perm.snd.music,set:on=>{S.perm.snd.fx=S.perm.snd.music=!!on;if(on)wake();sndSync()}},
   toastDrop:()=>D?76*Math.min(V.s,1.15)+4:innerWidth<=900?44:36,
   howtoFirst:['You are the light above a small town. Pick a miracle, then tap the land it clears.','Houses pay Faith. Faith makes your champion, the Paladin, stronger.','When the Paladin is ready, press Descend and beat the boss below.'],
@@ -529,9 +537,9 @@ const GAME={
   howto:()=>[
     ['The goal','Grow a town from the sky, make its champion strong, and beat the bosses below, one after another. Each boss is tougher than the last, so sooner or later you start over, stronger.'],
     ['The sky','Pick a miracle in the bottom row, then tap the land it clears. Believers build houses there by themselves, and houses pay Faith every second. The town pays for a few minutes after each boss, then rests until you descend again. Miracles cost Light, which fills by itself.'],
-    ['Faith','Faith buys levels for the Paladin, shrines that cast for you, and builders. Houses also pray: answer with the miracle in the bubble for a lot of Faith at once.'],
-    ['The descent',`Press Descend when the Paladin looks ready. ${TOUCH?'The buttons under the picture move, jump, strike, use a power and pause.':`Move with ${keyName('left')} and ${keyName('right')}, jump with ${keyName('jump')}, strike with ${keyName('strike')} or a click, use a power with ${keyName('power')}. ${keyName('pause')} pauses. On a phone, use the buttons. A controller works in a descent: stick, A to jump, X to strike, Y for the power.`}`],
-    ['If the Paladin falls','You lose nothing but the walk. Buy more levels and try again.'+(old1()?' A fall also costs houses on that row a level.':'')],
+    ['Faith','The more people live in the town, the stronger the Paladin. Faith buys Blade and Plate, which help most early on, shrines that cast for you, and builders. Houses also pray: answer with the miracle in the bubble for a lot of Faith at once.'],
+    ['The descent',`Press Descend when the Paladin looks ready. ${TOUCH?'The buttons under the picture move, jump, strike and pause.':`Move with ${keyName('left')} and ${keyName('right')}, jump with ${keyName('jump')}, strike with ${keyName('strike')} or a click${S.falls+S.wins>0||S.perm.best>0||old1()?`, use a power with ${keyName('power')}`:''}. ${keyName('pause')} pauses. On a phone, use the buttons. A controller works in a descent: stick, A to jump, X to strike, Y for the power.`}`],
+    ['If the Paladin falls','You lose nothing, and from the way stone in the middle of the road on, not even the whole walk. Grow stronger and try again.'+(old1()?' A fall also costs houses on that row a level.':'')],
     ...(S.perm.best<2&&!old1()?[]:[['Starting over','From boss 4 on you can ascend: a new run with new rules, paid in Aureoles that buy lasting stars. Deeper resets open much later.']]),
     ['No rush','Nothing attacks before your first act in a run. Choices wait for you in the corner of the map, for as long as you like. Point at anything, or hold a finger on it, to read what it is.']],
   layout:{
@@ -546,7 +554,7 @@ const GAME={
     2:s=>s, // v0.3 only adds fields, and the defaults fill them
     3:s=>{const p=s.perm||(s.perm={});p.quest=p.asc>0||p.best>0||s.wins>0?99:0;return s},
     4:s=>s,5:s=>s,6:s=>s,7:s=>s,8:s=>s,9:s=>s,10:s=>s, // v0.5 to v0.11 only add fields
-    11:s=>{const p=s.perm;if(p&&p.quest>=12&&p.quest<99)p.quest+=2;return s},12:s=>s,13:s=>s,14:s=>s,15:s=>{s.begun=1;return s},16:s=>{s.day=N.day.sky;return s}}, // two first steps came in before the last
+    11:s=>{const p=s.perm;if(p&&p.quest>=12&&p.quest<99)p.quest+=2;return s},12:s=>s,13:s=>s,14:s=>s,15:s=>{s.begun=1;return s},16:s=>{s.day=N.day.sky;return s},17:s=>s}, // two first steps came in before the last
   slotMeta:s=>`Ascensions ${s.perm.asc} · Bosses beaten ${s.wins} · Faith ${FW.fmt(s.faith)}`,
   actions:[
     {id:'storm',label:'Miracle, power or relic 1',key:'Digit1',run:()=>num(0)},
@@ -573,7 +581,7 @@ const GAME={
     S.titans=S.titans.filter(t=>t&&BOSS[t.b]);for(const t of S.titans)t.lv=Math.min(N.titanMax,t.lv);if(S.perm.ecl>=N.market.from&&!S.wares.length)S.wares=Object.keys(WARE).sort(()=>Math.random()-.5).slice(0,N.market.wares);S.plots.forEach((p,i)=>{if(p.t==='titan'&&!S.titans.some(t=>t.at===i))Object.assign(p,{t:'field',b:0})});calcBuf();
     S.offer=S.offer.filter(k=>RELIC[k]);if(S.pend>0&&!S.offer.length)rollOffer();
     const el=FW.ui.el,btn=FW.ui.btn;
-    P.hud.innerHTML='<span id="hFaith"></span><span id="hLight"><i></i><b id="hLightN"></b></span><span id="hTown"></span><span id="hWins"></span><span id="hAur"></span>';
+    P.hud.innerHTML='<span id="hFaith"></span><span id="hLight"><i></i><b id="hLightN"></b></span><span id="hTown"></span><span id="hPal"></span><span id="hWins"></span><span id="hAur"></span>';
     /* over the map: one line of advice (or a hint), and what waits */
     const nx=el('div',P.main,'ov tc'),hh=el('div',nx),chip=el('div',P.main,'ov tr');hh.id='hintHost';btn(nx,'',()=>{W.tab='run';DR.toggle('run')}).id='goal';
     btn(chip,'',()=>STOP.open(gifts())).id='c_gift';btn(chip,'Omen',()=>STOP.open(['omen'])).id='c_omen';
@@ -641,7 +649,7 @@ const GAME={
     addEventListener('keyup',e=>{for(const id of ['left','right','strike']){const a=GAME.actions.find(x=>x.id===id);if((FW.prefs.keys[id]||a.key)===e.code||ARROW[e.code]===id)W.keys[id]=0}});
     const rest=()=>{W.keys.left=W.keys.right=W.keys.strike=0;if(D&&!D.over)D.paused=true};
     addEventListener('blur',rest);document.addEventListener('visibilitychange',()=>{W.hid=document.hidden;if(document.hidden)rest()});
-    if(S.perm.seen!==GAME.version){const old=S.perm.asc>0||S.perm.best>0||S.wins>0;S.perm.seen=GAME.version;if(old&&!W.told){W.told=1;tell('The game fills the screen now. Everything else is behind the buttons at the bottom right.',6000)}}
+    if(S.perm.seen!==GAME.version){const old=S.perm.asc>0||S.perm.best>0||S.wins>0;S.perm.seen=GAME.version;if(old&&!W.told){W.told=1;tell('New: the more people live in your town, the stronger the Paladin. The way down is longer, and a stone halfway keeps your place.',8000)}}
     if(!S.casts&&!S.perm.asc&&!S.perm.best&&!S.wins)try{const k=GAME.id+':lessons:'+FW.slot;if(!quietLessons())localStorage.removeItem(k)}catch(e){} // an erased slot starts with its lessons
     FW.hints(HINTS,{gap:60,show:10,host:hh});tips(P);fitFill();
     GAME.ui();
@@ -663,13 +671,13 @@ const GAME={
     W.modal=!!document.querySelector('.modal');if(W.modal&&D&&!D.over)D.paused=true;if(D){W.aim=false;if(DR.cur)DR.close()}for(const [b,c] of FOLDS){const n=b.hidden?[...b.querySelectorAll('.line:not([hidden]) button')].filter(x=>!x.disabled&&/^[\d.]/.test(x.textContent)).length:0,t=b.hidden?(n?n+' to buy':'Show'):'';if(c.textContent!==t)c.textContent=t}
     const h=houses(),row=(id,d,cost,mx,own)=>{T(id+'D',d);T(id+'B',mx?'Max':f(cost));dis(id+'B',mx||(own??S.faith+credit())<cost)};
     T('hFaith',`Faith ${f(S.faith)} +${paying()&&!fullUp()?f(income()):0}/s`);T('hLightN',`Light ${Math.floor(S.light)}/${Math.round(lightCap())}`);q('hLight').firstChild.style.width=clamp(S.light/lightCap()*100,0,100)+'%';
-    T('hTown',`${h.length} ${h.length===1?'house':'houses'}`+(D||!S.begun?'':resting()?', resting':S.day<60?`, rest in ${Math.ceil(S.day)}s`:''));T('hWins',`Bosses ${S.wins}`);
+    T('hTown',`${h.length} ${h.length===1?'house':'houses'}`+(D||!S.begun?'':resting()?', resting':S.day<60?`, rest in ${Math.ceil(S.day)}s`:''));T('hPal',`Level ${palLv()}`);T('hWins',`Bosses ${S.wins}`);
     T('hAur',S.perm.asc?`Aureoles ${f(S.perm.aur)}`:'');
     show('barFight',!!D&&!D.choice);show('tabF',!!D);show('barSky',!D);show('bName',!!D&&D.nameless&&!!D.boss&&!D.over&&!!S.perm.deed.name);questStep();
     {const Q=!D&&!S.perm.asc&&quest(),busy=W.aim||!!W.build||W.hold>=0,x=D?['','']:resting()&&!busy&&!S.offer.length?restLine():Q&&!busy?[Q[4](),`First steps, ${S.perm.quest+1} of ${QUEST.length}. ${Q[0]()} (+${Q[2]} Faith)`]:hint();T('goal',x[0]);show('goal',!!x[0]);T('hint',x[1]||'Nothing right now.');
       const pt=!Q||busy?'':aimEl();if(W.at!==pt){for(const e of document.querySelectorAll('.aimAt'))e.classList.remove('aimAt');W.at=pt;if(pt)q(pt).classList.add('aimAt')}P.main.dataset.mode=D?'fight':'sky';
       const n=S.offer.length?Math.max(1,S.pend):0;show('c_gift',!D&&n>0);T('c_gift',n===1?'1 relic':n+' relics');show('c_omen',!D&&!!W.omen)}
-    {const nw=S.perm.asc===0&&S.wins===0&&S.perm.best===0;show('tabs',!nw&&!D||!D&&S.perm.quest>=6);show('t_order',S.perm.asc>0);show('t_heaven',S.perm.asc>0||S.perm.best>1);show('t_run',!nw);const G=guided(),pal=G>=4;for(const k in N.up)show('u_'+k,pal);tuck('odds',!nw);show('bDown',G>=7);show('m_1',G>=1);show('m_2',G>=1);show('hTown',h.length>0||!nw);show('hWins',!nw);const sh=!nw||S.perm.quest>=6,wk=!nw&&(S.perm.quest>=10||S.perm.best>1||S.perm.asc>0),old=S.perm.asc>0||S.perm.best>1;show('shH',sh);for(const [id,on] of [['rCreed',S.perm.asc>0],['rTit',S.perm.ecl>0],['rJud',S.perm.asc>0],['rFus',old],['rDec',S.perm.ecl>0&&(allCrowns()||S.perm.decree.length>0)],['rPag',old],['rRec',S.perm.asc>0],['k_firstR',S.perm.asc>0||ascGain()>0]])tuck(id,on);for(const i of [0,1,2])show('s_'+i+'R',sh);show('guildR',sh);show('wkH',wk);for(const k in WORK)show('w_'+k+'R',wk);show('wpR',owned().length>1)}
+    {const nw=S.perm.asc===0&&S.wins===0&&S.perm.best===0;show('tabs',!nw&&!D||!D&&S.perm.quest>=6);show('t_order',S.perm.asc>0);show('t_heaven',S.perm.asc>0||S.perm.best>1);show('t_run',!nw);const G=guided(),pal=G>=4;for(const k in N.up)show('u_'+k,pal);tuck('odds',!nw);show('bDown',G>=7);show('m_1',G>=1);show('m_2',G>=1);show('hTown',h.length>0||!nw);show('hPal',!D&&(G>=7||!nw));show('hWins',!nw);const sh=!nw||S.perm.quest>=6,wk=!nw&&(S.perm.quest>=10||S.perm.best>1||S.perm.asc>0),old=S.perm.asc>0||S.perm.best>1;show('shH',sh);for(const [id,on] of [['rCreed',S.perm.asc>0],['rTit',S.perm.ecl>0],['rJud',S.perm.asc>0],['rFus',old],['rDec',S.perm.ecl>0&&(allCrowns()||S.perm.decree.length>0)],['rPag',old],['rRec',S.perm.asc>0],['k_firstR',S.perm.asc>0||ascGain()>0]])tuck(id,on);for(const i of [0,1,2])show('s_'+i+'R',sh);show('guildR',sh);show('wkH',wk);for(const k in WORK)show('w_'+k+'R',wk);show('wpR',owned().length>1)}
     S.load.forEach((k,i)=>{const M=KIND[k];T('m_'+i+'N',M.n);T('m_'+i+'D',String(Math.round(castCost(k))));q('m_'+i).style.setProperty('--c',KC[k]);q('m_'+i).classList.toggle('on',W.pick===i);q('m_'+i).setAttribute('aria-pressed',W.pick===i)});
     for(const [k,n] of [['blade','Blade'],['plate','Plate']]){T('u_'+k+'N',n+' '+S.up[k]);T('u_'+k+'D',f(upCost(k)));dis('u_'+k,S.faith+credit()<upCost(k))}
     T('bDownN',W.aim?'Go now':'Descend');T('bDownD',W.aim?`Road ${S.road+1}`:S.oathT>0?`Oath ${Math.ceil(N.oath.time-S.oathT)}s`:`Boss ${S.wins+1}`);
@@ -709,7 +717,7 @@ const GAME={
       show('udBox',S.perm.found>0);if(S.perm.found){T('udT',`Lost folk waiting for work: ${S.perm.folk}. Deepest floor: ${S.perm.deep}.`+(S.perm.named>1?' The Nameless has a name again.':S.perm.named?' The Nameless fell, and did not say why it was there.':` Something without a name waits on floor ${N.under.deep}.`));const w=underWait(),b=!wells();T('udB',b?'Needs a well in this land':w>0?`The water settles in ${FW.hms(w)}`:'Climb down');dis('udB',b||w>0||!!D);for(const [k,x] of Object.entries(FOLK))row('f_'+k,(x[4]>1?`Level ${fup(k)}: `:'')+x[1],folkCost(k),fup(k)>=x[4],S.perm.folk)}
       {const P=S.perm,on=P.skyN>0||P.sov>0;show('skBox',on);if(on){const e=Object.keys(P.ends).length;T('skT',`${SKY[P.sky][0]}. ${SKY[P.sky][1]} ${skyGift(P.sky)?'Its gift is yours: '+SKY[P.sky][2]+'.':'Unmake its sun to keep a gift: '+SKY[P.sky][2]+'.'} Names: ${P.names}.\n`+(skyOk()?`You can fold up this sky for ${skyGain()} Names.`:`To hang a new sky you need all four crowns, the Unlit Sun faced in this one, and 2 different endings (${e} seen). It can end in more ways than by the sword.`));dis('skB',!skyOk()||!!D);for(const [k,x] of Object.entries(NAME)){show('nm_'+k+'R',P.skyN>0);row('nm_'+k,(x[4]>1?`Level ${nm(k)}: `:'')+x[1],nameCost(k),nm(k)>=x[4],P.names)}}}
       show('quB',quietOk());show('rlBox',S.perm.ecl>0||allCrowns());if(S.perm.ecl>0||allCrowns()){const cr=Object.keys(S.perm.crown).length,left=realmFrom()-S.perm.ecl;T('rlT',left>0&&!cr?`After ${left} more eclipse${left>1?'s':''} you can begin runs in other realms, each with its own law.`:cr<4?'Choose a realm when you ascend. Beat boss 8 there by hand to win its crown for good. Four crowns wake the Unlit Sun.':S.perm.sov?`Sovereign, rank ${S.perm.sov}. The Unlit Sun rises again, stronger. Every run now opens with ${Math.min(3,S.perm.sov)} extra relic choice${S.perm.sov>1?'s':''}.`:'You hold all four crowns. The Unlit Sun is awake, and only you can put it out.');
-        for(const k in REALM)T('rl_'+k,S.perm.crown[k]?'Won':S.realm===k?'You are here':'Open');show('sunB',cr>=4);const d=sunDepth();T('sunB',`Face the Unlit Sun (at least ${FW.fmt(Math.ceil(Math.max(1/N.sun.most,N.boss.hp*N.sun.hp*foeHp(d)/palDmg(S.up.blade))))} strikes)`);dis('sunB',!!D)}
+        for(const k in REALM)T('rl_'+k,S.perm.crown[k]?'Won':S.realm===k?'You are here':'Open');show('sunB',cr>=4);const d=sunDepth();T('sunB',`Face the Unlit Sun (about ${FW.fmt(Math.ceil(N.boss.hp*N.sun.hp*foeHp(d)/palDmg(S.up.blade)))} strikes)`);dis('sunB',!!D)}
       show('eclBox',S.perm.best>=5||S.perm.ecl>0);const u=eclAt(S.wins);T('eclTxt',`Umbra ${S.perm.umbra}. `+(u?`Eclipse now for ${u} Umbra (boss ${S.wins+1} would make it ${eclAt(S.wins+1)}). You also lose your Aureoles and stars. `:`Beat boss ${N.ecl.from} in one run to eclipse. It takes your Aureoles and stars too. `)+(S.perm.ecl?'':'Your first one teaches you to bind bosses as titans that work in the sky and fight beside the Paladin.'));
       dis('eclB',!u||!!D);for(const [k,x] of Object.entries(SHADE)){show('d_'+k+'R',S.perm.ecl>0);row('d_'+k,(x[4]>1?`Level ${shade(k)}: `:'')+x[1],shadeCost(k),shade(k)>=x[4],S.perm.umbra)}
       for(const m of MILE)T('ms_'+m[0],S.perm.ms[m[0]]?'Done':`${Math.min(m[3],Math.floor(m[2](S)))}/${m[3]}`)}
@@ -753,7 +761,7 @@ function newLand(load){
   a[HOME].t='temple';return a}
 const owned=()=>['sword',...(ms('boss3')?['spear']:[]),...(ms('boss5')?['hammer']:[]),...(ms('boss7')?['knives']:[]),...(S.perm.named>1?['lamp']:[]),...(S.perm.bough?['bough']:[])],arm=()=>WEAPON[S.perm.weapon]||WEAPON.sword;
 const tal=k=>S.perm.forks.includes(k)||(shade('both')>0&&!!S.perm.forks[0]&&!!S.perm.order&&ORDER[S.perm.order].f[0].some(x=>x[0]===k)),maxLaws=()=>N.decree.max+shade('laws'),inOrder=k=>S.perm.order===k,crown=k=>S.perm.crown[k]?1:0,realm=k=>S.realm===k;
-const forkNeed=i=>nm('halls')?0:Math.max(0,N.order.need[i]+(S.perm.ecl?0:1)-ms('orders')),sunDepth=()=>N.sun.depth+N.sun.step*S.perm.sov;
+const forkNeed=i=>nm('halls')?0:Math.max(0,N.order.need[i]+(S.perm.ecl?0:1)-ms('orders')),sunDepth=()=>Math.max(N.sun.depth+N.sun.step*S.perm.sov,S.wins+1);
 function joinOrder(k){if(S.perm.order||!S.perm.asc)return;FW.dialog.confirm(`Join the ${ORDER[k].n}? The other two stay closed until your next Eclipse.`,'Join').then(ok=>{if(ok&&!S.perm.order){S.perm.order=k;snd('ascend');FW.saveNow();GAME.ui()}})}
 function takeFork(i,j){const o=ORDER[S.perm.order];if(!o||S.perm.forks[i]||S.perm.cyc<forkNeed(i))return;const a=o.f[i][j],b=o.f[i][1-j];FW.dialog.confirm(`Take ${a[1]}? ${b[1]} stays closed until your next Eclipse.`,'Take it').then(ok=>{if(ok&&!S.perm.forks[i]){S.perm.forks[i]=a[0];calcBuf();snd('relic');FW.saveNow();GAME.ui()}})}
 /* the guided start */
@@ -781,7 +789,7 @@ const pages=()=>Object.keys(S.perm.pages).length,creeds=()=>Object.keys(CREED).f
 const wareCost=()=>Math.round(N.market.base*Math.pow(N.market.grow,S.bought.length));
 function buyWare(i){const k=S.wares[i],c=wareCost();if(!WARE[k]||D||S.bought.includes(k)||S.perm.umbra<c)return;S.perm.umbra-=c;S.bought.push(k);WARE[k][2]();calcBuf();snd('relic');tell(WARE[k][0]+': '+WARE[k][1]);FW.saveNow();GAME.ui()}
 const zero=o=>Object.fromEntries(Object.keys(o).map(k=>[k,0]));
-function freshRun(load,creed){return {begun:0,day:N.day.sky,faith:0,total:0,light:N.light.cap,plots:newLand(load),load,creed,wins:0,pend:0,offer:[],rolls:0,relic:zero(RELIC),up:{blade:0,plate:0},shrine:zero(KIND),guild:0,might:0,oathT:0,runT:0,creed2:'',vow:'',titans:[],vigil:0,gift:0,boon:0,dare:0,rush:0,harv:0,realm:'',hand:0,troph:0,banner:0,creed3:'',fate:0,term:'',wares:[],bought:[],seats:0,plans:0,gild:0,taps:0,road:2,trod:-1,spared:{},hearts:0,form:'',shep:0,ways:[0,0,0,0,0],quiet:0,gave:0,seedling:0,weak:0,proc:0,warm:0,rung:0,wellT:0,ans:zero(KIND),seed:Math.floor(Math.random()*1e6)}}
+function freshRun(load,creed){return {begun:0,day:N.day.sky,faith:0,total:0,light:N.light.cap,plots:newLand(load),load,creed,wins:0,pend:0,offer:[],rolls:0,relic:zero(RELIC),up:{blade:0,plate:0},shrine:zero(KIND),guild:0,might:0,oathT:0,runT:0,creed2:'',vow:'',titans:[],vigil:0,gift:0,crowd:0,half:0,boon:0,dare:0,rush:0,harv:0,realm:'',hand:0,troph:0,banner:0,creed3:'',fate:0,term:'',wares:[],bought:[],seats:0,plans:0,gild:0,taps:0,road:2,trod:-1,spared:{},hearts:0,form:'',shep:0,ways:[0,0,0,0,0],quiet:0,gave:0,seedling:0,weak:0,proc:0,warm:0,rung:0,wellT:0,ans:zero(KIND),seed:Math.floor(Math.random()*1e6)}}
 const shade=k=>S.perm.shade[k]||0,star=k=>S.perm.star[k]||(shade('court')&&(k==='steward'||k==='squire'||k==='oath')?1:0),kept=k=>S.perm.vow[k]?1:0,fused=k=>S.relic[FUSE[k][0]]>0&&S.relic[FUSE[k][1]]>0,ms=k=>S.perm.ms[k]?1:0,creed=(k,d)=>{let v=d;for(const c of [S.creed,S.creed2,S.creed3])if(c&&CREED[c][k]!==undefined)v=d===1?v*CREED[c][k]:Math.max(v||0,CREED[c][k]);return v};
 const vig=()=>Math.min(N.vigil.max,1+N.vigil.perMin*Math.max(0,S.vigil-(dec('watch')?0:N.vigil.from-60*ms('forms')))/60);
 const houses=()=>S.plots.filter(p=>p.t==='house'),maxLv=i=>(sky('merge')?N.sky.cap:N.town.maxLv)+S.relic.hearth+(W.buf?W.buf.cap[i]:0)+(tal('dense')?1:0)+(kept('small')&&ring(i)===0?2:0);
@@ -799,13 +807,20 @@ function deed(k){if(S.perm.deed[k])return;S.perm.deed[k]=1;snd('ascend');tell(`A
 const sky=k=>S.perm.sky===k,skyGift=k=>S.perm.skies[k]?1:0,nm=k=>S.perm.nm[k]||0,owing=()=>sky('debt')&&S.faith<0,credit=()=>sky('debt')?N.sky.debtMin+N.sky.debt*income():0,realmFrom=()=>Math.max(1,N.realmFrom-2*S.perm.skyN);
 const sp=b=>S.spared[b]||0,mercy=()=>Object.values(S.spared).reduce((a,b)=>a+b,0);
 const drum=()=>1+N.relic.drum*S.relic.drum*houses().filter(p=>p.lv>=5).length;
-const palDmg=L=>N.hero.dmg*Math.pow(N.up.blade.mul,L+S.gift)*soul()*(1+S.boon)*(tal('reckless')?1.35:1)*(dec('haste')?1.25:1)*creed('dmg',1)*(S.relic.glass?N.relic.glassD:1)*(S.relic.drum?drum():1)*Math.pow(N.judge.light,mercy())*(owing()?N.sky.oweDmg:1)*(1+S.shep/2)*(arm().bough?1+Math.min(N.seedling.max,N.seedling.house*houses().length):1);
-const palHp=L=>N.hero.hp*Math.pow(N.up.plate.mul,L+S.gift)*soul()*(S.relic.glass?N.relic.glassH:1)*(fused('drums')?drum():1)*(tal('reckless')?.8:1)*(1+S.shep)*(arm().mote?.75:1)*(1+.2*skyGift('road'));
+/* gear fades: each level adds less than the one before. The people of the town take over: their number is the Paladin's level */
+const gear=L=>Math.pow(1+L/N.gear.fade,N.gear.fade*Math.log(1+N.gear.first));
+const people=()=>houses().reduce((a,p)=>a+souls(p.lv),0)*(1+N.crowd.win*S.wins)*(dec('few')?N.crowd.few:1),lvAt=n=>Math.floor(Math.log(1+n/N.crowd.base)/Math.log(N.crowd.step)+1e-9),crowdFor=l=>Math.ceil(N.crowd.base*(Math.pow(N.crowd.step,l)-1));
+const palLv=()=>lvAt(S.crowd),lvMul=()=>Math.pow(N.crowd.mul,palLv()); // S.crowd is the most people this run has had, so a lost house never takes strength away
+function countPeople(){S.crowd=Math.max(S.crowd,people());const l=palLv();if(D)return;if(W.lv!==undefined&&l>W.lv){say(cx(HOME),cy(HOME)-34,`Paladin level ${l}`,'#ffe08a');snd('buy')}W.lv=l}
+const palDmg=L=>N.hero.dmg*gear(L+S.gift)*lvMul()*soul()*(1+S.boon)*(tal('reckless')?1.35:1)*(dec('haste')?1.25:1)*creed('dmg',1)*(S.relic.glass?N.relic.glassD:1)*(S.relic.drum?drum():1)*Math.pow(N.judge.light,mercy())*(owing()?N.sky.oweDmg:1)*(1+S.shep/2)*(arm().bough?1+Math.min(N.seedling.max,N.seedling.house*houses().length):1);
+const palHp=L=>N.hero.hp*gear(L+S.gift)*lvMul()*soul()*(S.relic.glass?N.relic.glassH:1)*(fused('drums')?drum():1)*(tal('reckless')?.8:1)*(1+S.shep)*(arm().mote?.75:1)*(1+.2*skyGift('road'));
 const steps=(d,a,b)=>Math.pow(a,Math.min(d,N.depth.late)-1)*Math.pow(b,Math.max(0,d-N.depth.late));
 const foeHp=d=>steps(d,N.depth.hp,N.depth.hpLate)*creed('foe',1)*(S.dare?1.4:1)*(dec('ruins')?1.5:1),foeDmg=d=>steps(d,N.depth.dmg,N.depth.dmgLate)*(dec('haste')?1.25:1);
 const markOf=d=>d<N.depth.late?'':Object.keys(MARK)[(S.seed+d*7)%4],bossName=d=>(markOf(d)?MARK[markOf(d)]+' ':'')+bossOf(d)[0];
-const fit=(hits,stand)=>{const d=S.wins+1;return N.boss.hp*foeHp(d)/palDmg(S.up.blade)<=hits&&palHp(S.up.plate)/(N.boss.dmg*foeDmg(d))>=stand};
-const oathFit=()=>fit(N.oath.hits,N.oath.stand),ready=()=>fit(20,8);
+const termAt=d=>S.term&&d>=N.term.boss?S.term:'',termHit=t=>!t?1:t==='equals'?N.term.equal:N.term.hit;
+const nextHp=()=>{const d=S.wins+1;return N.boss.hp*foeHp(d)*(d===1&&S.perm.best===0?N.first.hp:1)*(d>=N.late.from&&(d-1)%5?N.late.hp:1)*(termAt(d)?N.term.hp:1)*(1-S.weak)},nextHit=()=>{const d=S.wins+1;return N.boss.dmg*foeDmg(d)*termHit(termAt(d))};
+const fit=(hits,stand)=>nextHp()/palDmg(S.up.blade)<=hits&&palHp(S.up.plate)/nextHit()>=stand;
+const oathFit=()=>fit(N.oath.hits,N.oath.stand),ready=()=>fit(N.ready.hits,N.ready.stand);
 const bossOf=d=>BOSS[(d-1)%BOSS.length];
 /* time to read: the wild waits while a choice is open, and before the first act of a run */
 const choosing=()=>!D&&(W.aim||!!W.build||W.hold>=0);
@@ -859,7 +874,7 @@ function askAscend(ecl){
     el('p',box,'',ecl?'You keep Umbra and what it bought, milestones, vows, fusions and unlocked miracles.':'You keep Aureoles, stars, milestones and unlocked miracles.');
     let ds=[],hs=[];if(laws){const P=S.perm;sec('A new decree, in every run from now on',1,()=>nameOf(DECREE,law,'choose one'));ds=P.decOffer.map(k=>pick(k,DECREE[k][0],DECREE[k][1]+' '+DECREE[k][2],()=>{law=k}));
       if(P.decree.length){const m=P.decree.length>=maxLaws();sec(m?`The sky holds ${maxLaws()}. Repeal one`:'Repeal a decree, if you like',m,()=>nameOf(DECREE,drop,'none'));hs=P.decree.map(k=>pick(k,DECREE[k][0],DECREE[k][1]+' '+DECREE[k][2],()=>{drop=drop===k?'':k}))}}
-    let ts=[];if(terms){sec('Terms for bosses from the 6th on',0,()=>nameOf(TERM,term,''));ts=Object.entries(TERM).map(([k,x])=>pick(k,x[0],x[1],()=>{term=k}));el('p',box,'muted','25% more Aureoles. Under any of them no blow takes more than 3.5% of such a boss, and its hits take at least 5.5% of your health. The Sworn Oath leaves the last 3 bosses you have beaten to you.')}
+    let ts=[];if(terms){sec('Terms for bosses from the 6th on',0,()=>nameOf(TERM,term,''));ts=Object.entries(TERM).map(([k,x])=>pick(k,x[0],x[1],()=>{term=k}));el('p',box,'muted','25% more Aureoles. Under any of them such a boss has 15% more health and hits 15% harder. The Sworn Oath leaves the last 3 bosses you have beaten to you.')}
     if(S.perm.asc>0){sec('Leave it all to fate',0,()=>fate?'yes':'no');pick('','Fated run',ecl?'Creed, miracles, vow and realm are drawn for you. The run pays 50% more Aureoles and 1 more Umbra.':'Creed, miracles, vow and any realm are drawn for you. The run pays 50% more Aureoles and 1 more Umbra.',()=>{fate=1-fate})[1].id='fateB'}
     sec(most>1?'Two creeds':'Creed',1,()=>c.map(k=>CREED[k].n.replace('Creed of ','')).join(', '));const cs=S.perm.offer.map(k=>pick(k,CREED[k].n+(S.perm.record[k]?` (best: boss ${S.perm.record[k]}${S.perm.record[k]>=N.record.boss?', mastered':''})`:''),CREED[k].d,()=>{c=c.includes(k)?(c.length>1?c.filter(z=>z!==k):c):[...c,k].slice(-most)}));
     sec('Three miracles',0,()=>load.map(k=>KIND[k].n).join(', ')||'none');const ls=known().map(k=>pick(k,KIND[k].n,`${KIND[k].sky}. In a descent: ${KIND[k].arm}, ${KIND[k].armD}.`,()=>{if(load.includes(k))load=load.filter(z=>z!==k);else if(load.length<3)load.push(k)}));
@@ -961,7 +976,7 @@ function skyStep(dt){
   if((W.comboT-=dt)<=0&&!fused('hymn'))W.combo=0;
   if(up&&G>2&&(W.pray-=dt)<=0&&!creed('hush')&&(!realm('night')||dark())){W.pray=N.prayer.every/Math.pow(N.relic.bell,S.relic.bell)/(1+.25*crown('night'))/(1+N.judge.bell*sp(2))/(dark()?5:1);const h=houses(),q=h.filter(p=>!p.p);if(q.length&&h.length-q.length<(G<5?1:N.prayer.max)){const p=pickOf(q);p.p=pickOf(S.load);p.pt=life()}}
   for(const k of S.load)if(S.shrine[k]&&(W.sh[k]=(W.sh[k]||0)-dt)<=0){const a=bestTarget(k,true);W.sh[k]=a&&cast(k,a[0],a[1],a[2],true)?shrineEvery(S.shrine[k]):.5}
-  if((W.buyT-=dt)<=0){W.buyT=.5;calcBuf();checkMiles();
+  if((W.buyT-=dt)<=0){W.buyT=.5;calcBuf();countPeople();checkMiles();
     if(star('steward')&&S.auto.steward){const k=[...S.load].sort((a,b)=>S.shrine[a]-S.shrine[b])[0];if(S.shrine[k]<N.shrine.max&&shrineCost(k)*2<S.faith)buyShrine(k);if(guildCost()*2<S.faith)buyGuild();if(works()<workMax()&&workCost()*2<S.faith&&houses().length>=6){const i=bestPlace();if(i>=0)place(Object.keys(WORK)[works()%3],i)}}
     if(star('squire')&&S.auto.squire)for(const k of ['blade','plate'].sort((a,b)=>upCost(a)-upCost(b)))if(upCost(k)*2<S.faith)buy(upCost(k),()=>S.up[k]++)}
   if(!D&&!W.aim&&oathOn()&&oathFit()){if((S.oathT+=dt)>=N.oath.time){S.oathT=0;tell(`The Paladin beat boss ${S.wins+1} alone.`);beaten()}}else if(!D)S.oathT=0;
@@ -1058,7 +1073,7 @@ function nextOffer(){W.jud=false;if(S.pend>0){S.rolls=star('look')+ms('fuse3')+s
 function reroll(){if(S.rolls>0&&S.offer.length&&!D){S.rolls--;rollOffer();FW.saveNow();GAME.ui()}}
 function takeRelic(i){const k=S.offer[i];if(!k||D)return;S.relic[k]++;snd('relic');formCheck();S.pend=Math.max(0,S.pend-1);nextOffer();FW.saveNow();GAME.ui()}
 /* a boss is down, by hand or by oath: paid at once, so closing the game loses nothing */
-function beaten(){S.begun=1;const f=N.spoil.bossFlat*renown()+N.spoil.bossSec*income();gain(f);if(D)D.spoils+=f;S.kills++;S.wins++;for(const k of [S.creed,S.creed2])if(k&&S.wins>(S.perm.record[k]||0)){S.perm.record[k]=S.wins;if(S.wins===N.record.boss)tell(`${CREED[k].n} mastered: 5% more Faith and strength, in every run.`,6000)}if(S.vow!=='bare')S.pend+=1+(S.dare?1:0)+(S.wins===1?kept('bare'):0);S.dare=0;S.boon=0;S.vigil=0;S.weak=0;S.day=dayLen();if(D)D.pay=N.day.fight;snd('win');if(S.wins>=5&&S.runT<=720)S.perm.fast=1;
+function beaten(){S.begun=1;const f=N.spoil.bossFlat*renown()+N.spoil.bossSec*income();gain(f);if(D)D.spoils+=f;S.kills++;S.wins++;S.half=0;for(const k of [S.creed,S.creed2])if(k&&S.wins>(S.perm.record[k]||0)){S.perm.record[k]=S.wins;if(S.wins===N.record.boss)tell(`${CREED[k].n} mastered: 5% more Faith and strength, in every run.`,6000)}if(S.vow!=='bare')S.pend+=1+(S.dare?1:0)+(S.wins===1?kept('bare'):0);S.dare=0;S.boon=0;S.vigil=0;S.weak=0;S.day=dayLen();if(D)D.pay=N.day.fight;snd('win');if(S.wins>=5&&S.runT<=720)S.perm.fast=1;
   if(D){if(tal('trophy'))S.troph++;if(tal('banner'))S.banner=N.order.banner;if(S.realm&&S.wins>=N.crownAt&&!crown(S.realm)){S.perm.crown[S.realm]=1;snd('ascend');tell(`Crown of the ${REALM[S.realm].n} won: ${REALM[S.realm].p}, in every run.`,8000)}}
   if(S.wins===5&&S.vow&&!kept(S.vow)){S.perm.vow[S.vow]=1;tell(`${VOW[S.vow][0]} kept: ${VOW[S.vow][2]}.`,7000)}
   if(!S.offer.length)nextOffer();FW.telemetry.split('Boss '+S.wins);checkMiles();FW.saveNow()}
@@ -1121,28 +1136,31 @@ function descend(fin,row,u){
   const d=fin?sunDepth():u?u.base+u.f:S.wins+1,ud=u?u.base+u.f*N.under.step:0,hs=u?foeHp(ud)*(u.dark?1.6:1):foeHp(d),ds=u?foeDmg(ud):foeDmg(d),deepB=!!u&&u.f===N.under.deep,stair=row==='quiet'||(!!u&&!deepB&&u.f%N.under.bossEvery!==0),quiet=row==='quiet',ambush=!fin&&!u&&!!W.march&&row===W.march.row,proc=row==='proc',duel=fin||deepB||ambush||proc||(!u&&!quiet&&creed('duel')),green=d===1&&S.perm.best===0;let seed=d*7919+S.seed+(u?Math.floor(S.runT)*13:0);
   const r=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>8)%10000/10000}; // the same stage on every try at this depth, a new one each run
   const segs=[[0,440]],plats=[],foes=[],lamps=[],jets=[],spikes=[],cages=[],th=(d-1)%5,mix=d>5?Math.floor(d*1.7)%5:-1,has=n=>th===n||mix===n;let chest=null;let x=440;
-  const foe=(k,fx,a,b)=>{const f=N.foe[k],Hs=hs*Math.pow(N.judge.stag,sp(3));foes.push({k,x:fx,y:k==='moth'?GROUND-90-r()*50:GROUND,a,b,hp:f.hp*Hs,max:f.hp*Hs,dmg:f.dmg*ds,w:f.w,h:f.h,dir:-1,cd:1+r(),wind:0,guard:f.guard||0,hit:0,ph:r()*6})};
-  const nook=green?1:1+Math.floor(r()*4),rd=!green&&!duel&&row>=0?roadOf(row):[],again=rd.length&&S.trod===row;if(rd.length)S.road=S.trod=row;const wildFoe=(a,k,x0,x1)=>{foe(k,a.x,x0+16,x1-16);const f=foes[foes.length-1];f.of=a.i;f.lair=a.p.t==='lair'?1:0;return f};
-  for(let i=0;i<(duel?0:green?3:u?N.under.segs:5);i++){
+  const foe=(k,fx,a,b)=>{const f=N.foe[k],Hs=hs*Math.pow(N.judge.stag,sp(3));foes.push({k,x:fx,y:k==='moth'?GROUND-90-r()*50:k==='brand'?GROUND-100:GROUND,a,b,hp:f.hp*Hs,max:f.hp*Hs,dmg:f.dmg*ds,w:f.w,h:f.h,dir:-1,cd:1+r(),wind:0,guard:f.guard||0,hit:0,ph:r()*6})};
+  const G=N.stage,cnt=duel?0:green?G.green:u?N.under.segs:G.segs,bigAt=i=>quiet||green?0:u?u.f>=N.under.big&&!u.quiet&&i===1:d>1&&(i===G.big[0]||(d>2&&i===G.big[1])||(d>=N.depth.late&&i===G.bigLate));let mid=null;
+  const nook0=green?1:u?1+Math.floor(r()*4):1+Math.floor(r()*(cnt-2)),nook=!u&&!green&&(G.big.includes(nook0)||nook0===G.bigLate)?nook0+1:nook0,rd=!green&&!duel&&row>=0?roadOf(row):[],again=rd.length&&S.trod===row;if(rd.length)S.road=S.trod=row;const wildFoe=(a,k,x0,x1)=>{foe(k,a.x,x0+16,x1-16);const f=foes[foes.length-1];f.of=a.i;f.lair=a.p.t==='lair'?1:0;return f};
+  for(let i=0;i<cnt;i++){const big=bigAt(i)&&i!==nook;
     if(has(2)&&i%2===1){plats.push([x+72,x+166,GROUND-24,{t:-1,gone:0}]);x+=238}else x+=70+r()*Math.min(42,16+d*6);
-    const len=(i===nook?430:310)+r()*150,a=x,b=x+len;segs.push([a,b]);
+    const len=(i===nook||big?430:310)+r()*150,a=x,b=x+len;segs.push([a,b]);
     if(i===nook){const c=a+len*.5;plats.push([c-130,c-30,GROUND-80],[c-10,c+80,GROUND-162]);chest={x:c+35,y:GROUND-162,on:true}}else if(r()<.6)plats.push([a+len*.35,a+len*.35+110,GROUND-80]);
-    if(has(3)&&i!==nook&&i){const c=a+len*(.45+r()*.2);spikes.push([c-26,c+26])}
+    if(has(3)&&i!==nook&&i&&!big){const c=a+len*(.45+r()*.2);spikes.push([c-26,c+26])}
     if(has(1)&&i){jets.push({x:a+len*.3,ph:r()*3});if(d>5)jets.push({x:a+len*.72,ph:r()*3})}
-    const n=quiet?0:green?1+(i>0):Math.min(4,2+Math.floor(d/3)+(r()<.4?1:0))-(rd.length&&!again&&d>2?1:0);
+    const n=quiet?0:green?1+(i>0):big?1:Math.min(4,2+Math.floor(d/3)+(r()<.4?1:0))-(rd.length&&!again&&d>2?1:0);
+    if(big)foe(i===G.big[1]||(u&&u.f%2)||(i===G.bigLate&&d%2)?'brand':'ram',a+len*.62,a+30,b-24);
     if(u&&!u.quiet)for(let j=0;j<(i<2?1:0)+(i===1?u.key:0)+(i===2&&u.dark?3:0);j++)cages.push({x:b-50-j*46,hp:N.under.cage});
     for(let j=0;j<(u&&u.quiet?0:n);j++){const k=i===0||(green&&j===0)?'grub':green?'moth':has(4)&&j===0?'pane':['grub','moth','maw'][Math.floor(r()*3)];foe(k,a+90+(len-130)*(j+.5)/n,a+16,b-16)}
-    for(const q of rd)if(q.s===i){q.x=a+44+(len-88)*q.f;q.y=GROUND;q.on=true;q.t=q.p.t==='work'?q.p.k:q.p.t;if(q.t==='lair'){wildFoe(q,'grub',a,b);wildFoe(q,pickOf(['moth','maw']),a,b);q.on=false}else if(WILD[q.t]){wildFoe(q,WILD[q.t],a,b);q.on=false}else if(q.t==='field')q.on=false}
-    if(i===2&&!u)lamps.push({x:b-40,on:true});x=b}
+    for(const q of rd)if(q.s*2===i){q.x=a+44+(len-88)*q.f;q.y=GROUND;q.on=true;q.t=q.p.t==='work'?q.p.k:q.p.t;if(q.t==='lair'){wildFoe(q,'grub',a,b);wildFoe(q,pickOf(['moth','maw']),a,b);q.on=false}else if(WILD[q.t]){wildFoe(q,WILD[q.t],a,b);q.on=false}else if(q.t==='field')q.on=false}
+    if(!duel&&!u&&(green?i===1:G.lamps.includes(i)))lamps.push({x:b-40,on:true});if(!green&&!duel&&!u&&!quiet&&i===G.mid)mid={x:a+34,on:S.half===d};x=b}
   x+=80;const arena=x;segs.push([x,x+900]);if(!duel&&!u)lamps.push({x:x+45,on:true});
   plats.push([x+310,x+430,GROUND-80],[x+620,x+740,GROUND-80]);
   const hp=palHp(S.up.plate);S.oathT=u?S.oathT:0;
   if(quiet){jets.length=spikes.length=foes.length=0;chest=null}
-  let hole=null;if(d>=2&&!duel&&!u&&!quiet&&!S.perm.pages[th]){const i=2+Math.floor(r()*3);hole=[segs[i][1],segs[i+1][0]]}
+  let hole=null;if(d>=2&&!duel&&!u&&!quiet&&!S.perm.pages[th]){const i=2+Math.floor(r()*(cnt-2));hole=[segs[i][1],segs[i+1][0]]}
   if(ambush){S.weak=Math.min(.5,S.weak+.08);W.march=null;W.marchT=N.march.every}if(proc)S.proc=1;
-  const term=proc?S.term||'equals':!fin&&!u&&d>=N.term.boss?S.term:'',mark2=term==='throne'?Object.keys(MARK).filter(k=>k!==markOf(d))[(S.seed+d)%3]:'';
-  D={pay:N.day.fight,quiet,friends:quiet?[0,1,2,3,4].map(b=>({b,x:segs[b+1][0]+(segs[b+1][1]-segs[b+1][0])*.6,on:true})):[],road:rd.filter(q=>q.x&&q.t!=='field'),row:rd.length?row:-1,allies:!u&&!fin&&plan('wall')?[0,1,2].map(n=>({x:40-n*20,y:GROUND,cd:.5,sw:0})):[],hole,term,mark2,fin,green,u,proc,stair,cages,nameless:deepB,choice:null,name:quiet?'The quiet road':deepB?'The Nameless':u?'Echo of the '+bossOf(d)[0]:fin?'The Unlit Sun':(mark2?MARK[mark2]+' ':'')+bossName(d),pat:fin||deepB?['dash','slam','volley','embers']:bossOf(d)[2],toll:0,signs:green?guide():[],th:fin?4:th,jets,spikes,chest,calls:dec('alone')?[]:S.titans.flatMap(t=>Array(1+shade('voice')+(u?fup('bells'):0)).fill(t)).concat(S.form==='shep'?Object.keys(S.spared).map(b=>({b:+b,lv:1,at:-99,t:0})):[]),still:0,twin:0,ghost:null,mark:fin||deepB||(u&&u.f<6)?'':markOf(d),d,hs,ds,segs,plats,foes,lamps,arena,L:x+900,shots:[],lances:[],boss:null,cam:0,t:0,over:'',end:0,paused:false,spoils:0,rad:ms('clean')?N.hero.radMax:1,arm:W.pick,dmg:palDmg(S.up.blade),n:0,hurts:0,thread:S.relic.thread,marks:[],beds:[],zaps:[],
+  const term=proc?S.term||'equals':!fin&&!u?termAt(d):'',mark2=term==='throne'?Object.keys(MARK).filter(k=>k!==markOf(d))[(S.seed+d)%3]:'';
+  D={pay:N.day.fight,quiet,friends:quiet?[0,1,2,3,4].map(b=>({b,x:segs[b+1][0]+(segs[b+1][1]-segs[b+1][0])*.6,on:true})):[],road:rd.filter(q=>q.x&&q.t!=='field'),row:rd.length?row:-1,allies:!u&&!fin&&plan('wall')?[0,1,2].map(n=>({x:40-n*20,y:GROUND,cd:.5,sw:0})):[],hole,term,mark2,fin,green,u,proc,stair,cages,nameless:deepB,choice:null,name:quiet?'The quiet road':deepB?'The Nameless':u?'Echo of the '+bossOf(d)[0]:fin?'The Unlit Sun':(mark2?MARK[mark2]+' ':'')+bossName(d),pat:fin||deepB?['dash','slam','volley','embers']:bossOf(d)[2],toll:0,signs:green?guide():[],th:fin?4:th,jets,spikes,chest,mid,calls:dec('alone')?[]:S.titans.flatMap(t=>Array(1+shade('voice')+(u?fup('bells'):0)).fill(t)).concat(S.form==='shep'?Object.keys(S.spared).map(b=>({b:+b,lv:1,at:-99,t:0})):[]),still:0,twin:0,ghost:null,mark:fin||deepB||(u&&u.f<6)?'':markOf(d),d,hs,ds,segs,plats,foes,lamps,arena,L:x+900,shots:[],lances:[],boss:null,cam:0,t:0,over:'',end:0,paused:false,spoils:0,rad:ms('clean')?N.hero.radMax:1,arm:W.pick,dmg:palDmg(S.up.blade),n:0,hurts:0,thread:S.relic.thread,marks:[],beds:[],zaps:[],
     p:{x:80,y:GROUND,vx:0,vy:0,dir:1,hp,max:hp,ground:true,coy:0,buf:0,sw:0,swung:null,inv:0,kb:0,safe:80,dash:0}};
+  if(mid&&mid.on){const p=D.p;p.x=p.safe=mid.x;D.cam=clamp(p.x-320,0,D.L-800);D.allies.forEach((a,n)=>a.x=p.x-40-n*20)}
   if(u){const p=D.p;D.dmg*=u.dmg;p.hp=p.max*u.hp;D.rad=u.wick?N.hero.radMax:Math.max(1,u.rad);if(u.thread!==undefined)D.thread=u.thread}
   W.keys.left=W.keys.right=W.keys.strike=0;W.txt=[];W.bolts=[];FW.fx.parts.length=0;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   FW.announce(u?`Undertown, floor ${u.f}`:`Descent ${d}. ${D.name} waits at the end.`);fitFill();GAME.ui()}
@@ -1170,7 +1188,7 @@ function power(){ // the Paladin's special is the miracle in hand
   else{D.rad--;FW.fx.shake(.2);for(const s of [-1,1])D.lances.push({x:p.x,y:GROUND-14,dir:s,t:.7,hit:new Set(),ground:true})}}
 const spoil=n=>{gain(n);D.spoils+=n};
 function hurt(f,dmg,src){ // damage a foe or the boss
-  if(D.twin>0)dmg*=2;if(f===D.boss&&(D.fin||D.term||D.u)){const c=D.fin?N.sun:D.u?N.under:N.term;dmg=Math.min(dmg,f.max*(D.ghost&&D.ghost.t===1?c.titan:c.most))} // no blow takes much of the Unlit Sun
+  if(D.twin>0)dmg*=2;if(f.rest>0)dmg*=N.eld.open;
   if(f.guard>0){f.hit=.12;if(src!=='power'&&!(D.p.x-f.x)*f.dir<0){f.guard--;say(f.x-D.cam,f.y-f.h-8,f.guard?'Blocked':'Broken','#c9d2f0');return}f.guard=0}
   if(f===D.boss&&D.boss.st==='wind'&&D.boss.next==='eld'&&D.th===1&&!D.nameless&&src==='power'){bossRest(f,false);daze(f)}
   if(f===D.boss&&f.daze>0)dmg*=N.eld.open;else if(f===D.boss&&f.tide!==undefined)dmg*=N.eld.shield;else if(f===D.boss&&D.th===4&&!D.fin&&!D.nameless&&D.foes.some(e=>e.glass&&!e.dead&&e.hp>0)){dmg*=N.eld.shield;if(Math.random()<.3)say(f.x-D.cam,f.y-112,'The panes guard it','#bfe6ff')}
@@ -1178,8 +1196,9 @@ function hurt(f,dmg,src){ // damage a foe or the boss
   snd('hit');f.hp-=dmg;f.hit=.12;say(f.x-D.cam,f.y-f.h-8,FW.fmt(dmg),src==='power'?'#ffe08a':'#fff');FW.fx.burst(f.x-D.cam,f.y-f.h/2,6,'#ffd76a');
   if(f===D.boss&&f.hp>0&&S.form==='word'&&f.hp<f.max*N.judge.word){f.hp=0;say(f.x-D.cam,f.y-110,'Enough','#ffe08a');if(D.fin)D.how='word';else if(!D.u)S.pend++}
   if(f.hp>0)return;
-  if(f===D.boss)win();else{f.dead=true;snd('kill');if(fused('harvest'))S.harv=Math.min(N.fuse.harvestMax,S.harv+N.fuse.harvest);S.kills++;spoil((N.spoil.kill*renown()+N.spoil.killSec*income())*(S.relic.tithe?N.relic.tithe:1)*(dec('spoils')?10:1)*(S.form==='gorge'?N.judge.eat:1));if(S.form==='shep'&&(D.pil||0)<N.judge.pil)D.pil=(D.pil||0)+1;if(f.of!==undefined)tamed(f);if(aspT('bloom'))D.p.hp=Math.min(D.p.max,D.p.hp+D.p.max*N.asp.bloom*aspT('bloom'));if(S.relic.cup)D.p.hp=Math.min(D.p.max,D.p.hp+D.p.max*N.relic.cup*S.relic.cup);FW.fx.burst(f.x-D.cam,f.y-f.h/2,16,'#9a8cff')}}
-function wound(dmg,from){const p=D.p;if(p.inv>0||D.over)return;if(S.vow==='brittle')dmg=p.max/N.glass.part+.01;if(D.fin)dmg=Math.max(dmg,p.max*N.sun.least);if(D.term)dmg=Math.max(dmg,p.max*(D.term==='equals'?N.term.equal:N.term.least));if(D.u)dmg=Math.max(dmg,p.max*(N.under.least+N.under.leastF*D.u.f))*D.u.guard;dmg*=1-N.asp.guard*aspT('quake');snd('hurt');if(marked('hungry')&&D.boss)D.boss.hp=Math.min(D.boss.max,D.boss.hp+D.boss.max*.05);p.hp-=dmg;D.hurts++;p.inv=N.hero.inv;if(aspT('quake')<3){p.kb=.18;p.vx=(p.x<from?-1:1)*230;p.vy=Math.min(p.vy,-170)}say(p.x-D.cam,p.y-64,'-'+FW.fmt(dmg),'#ff9a8a');FW.fx.shake(.15);if(p.hp<=0)lose()}
+  if(f===D.boss)win();else{f.dead=true;snd('kill');if(fused('harvest'))S.harv=Math.min(N.fuse.harvestMax,S.harv+N.fuse.harvest);S.kills++;spoil((N.spoil.kill*renown()+N.spoil.killSec*income())*(N.foe[f.k].big?4:1)*(S.relic.tithe?N.relic.tithe:1)*(dec('spoils')?10:1)*(S.form==='gorge'?N.judge.eat:1));if(S.form==='shep'&&(D.pil||0)<N.judge.pil)D.pil=(D.pil||0)+1;if(N.foe[f.k].big){const p=D.p,n=Math.min(p.max-p.hp,p.max*N.stage.mend);p.hp+=n;D.rad=Math.min(N.hero.radMax,D.rad+1);if(n>0)say(p.x-D.cam,p.y-70,'+'+FW.fmt(n)+' health','#9af0a8')}if(f.of!==undefined)tamed(f);if(aspT('bloom'))D.p.hp=Math.min(D.p.max,D.p.hp+D.p.max*N.asp.bloom*aspT('bloom'));if(S.relic.cup)D.p.hp=Math.min(D.p.max,D.p.hp+D.p.max*N.relic.cup*S.relic.cup);FW.fx.burst(f.x-D.cam,f.y-f.h/2,16,'#9a8cff')}}
+function wound(dmg,from){const p=D.p;if(p.inv>0||D.over)return;if(S.vow==='brittle')dmg=p.max/N.glass.part+.01;else dmg*=(D.fin?N.sun.hit:D.boss?termHit(D.term):1)*(D.u?D.u.guard:1); // foes hit by how deep they stand, never by how much health the Paladin has
+  dmg*=1-N.asp.guard*aspT('quake');snd('hurt');if(marked('hungry')&&D.boss)D.boss.hp=Math.min(D.boss.max,D.boss.hp+D.boss.max*.05);p.hp-=dmg;D.hurts++;p.inv=N.hero.inv;if(aspT('quake')<3){p.kb=.18;p.vx=(p.x<from?-1:1)*230;p.vy=Math.min(p.vy,-170)}say(p.x-D.cam,p.y-64,'-'+FW.fmt(dmg),'#ff9a8a');FW.fx.shake(.15);if(p.hp<=0)lose()}
 function lose(){if(D.thread){D.thread=0;D.p.hp=D.p.max/(fused('saint')?1:2);if(fused('saint'))D.rad=N.hero.radMax;D.p.inv=1.6;tell('Martyr’s Thread: the Paladin rises');return}
   D.p.hp=0;snd('lose');D.over='lose';D.end=1.5;S.falls++;if(D.row>=0&&S.perm.asc)for(const a of roadOf(D.row))if(a.p.t==='house'&&a.p.lv>1){a.p.lv--;a.p.g=.5}}
 function win(){D.foes=[];D.toll=0;D.boss.hp=0;D.over='win';D.end=2;D.shots=[];D.marks=[];if(!D.hurts&&D.d>=3&&!D.u)S.perm.clean=1;if(D.u)echoDown();else if(D.fin){S.perm.sov++;D.how=D.how||(S.form==='gorge'?'dusk':'slain');S.perm.ends[D.how]=1;if(!skyGift(S.perm.sky)){S.perm.skies[S.perm.sky]=1;tell(`${SKY[S.perm.sky][0]} gives you something to keep: ${SKY[S.perm.sky][2]}.`,9000)}calcBuf();gain(600*income());snd('win');FW.telemetry.split('Sovereign '+S.perm.sov);FW.saveNow()}else{if(D.row>=0)for(const a of roadOf(D.row))if(a.p.t==='house')a.p.g+=N.road.grow;if(D.row>=0){S.ways[D.row]+=1+ms('roads');S.perm.rows[D.row]=1;calcBuf()}if(D.pil){let n=D.pil;for(const i of spread())if(n>0&&!['house','lair','titan','work','well'].includes(S.plots[i].t)){makeHouse(S.plots[i]);n--}}beaten()}FW.fx.burst(D.boss.x-D.cam,D.boss.y-40,40);FW.fx.shake(.4)}
@@ -1202,7 +1221,7 @@ function fightStep(dt){
   for(const q of D.plats)if(q[3]){if(q[3].gone>0)q[3].gone-=dt;else if(q[3].t>=0&&(q[3].t-=dt)<0)q[3].gone=N.haz.back}
   if(p.ground)p.air=1;
   if(D.toll>0&&!D.over&&(D.toll-=dt)<=0){FW.fx.shake(.3);snd('quake');if(p.y>GROUND-14)wound(N.boss.dmg*D.ds,p.x-p.dir)}
-  if(D.term==='dusk'&&D.boss&&!D.over&&(D.woke=(D.woke||0)+dt)>N.term.dusk){p.hp-=p.max*N.term.burn*dt;if(p.hp<=0){lose();if(D.over)return}}
+  if(D.term==='dusk'&&D.boss&&!D.over&&(D.woke=(D.woke||0)+dt)>N.term.dusk){p.hp-=N.boss.dmg*D.ds*N.term.burn*dt;if(p.hp<=0){lose();if(D.over)return}}
   if(D.twin>0)D.twin-=dt;if(D.still>0)D.still-=dt;if(D.ghost&&(D.ghost.t-=dt)<=0)D.ghost=null;
   for(const q of D.spikes)if(p.x>q[0]-6&&p.x<q[1]+6&&p.y>GROUND-6&&p.y<GROUND+20&&p.dash<=0)wound(N.haz.dmg*D.ds,p.x-p.dir);
   for(const j of D.jets)if(jetOn(j)&&Math.abs(p.x-j.x)<24&&p.y>GROUND-120&&p.dash<=0)wound(N.haz.dmg*D.ds,j.x);
@@ -1213,10 +1232,11 @@ function fightStep(dt){
   p.inv-=dt;
   const body={x:p.x,y:p.y,w:11,h:44};
   for(const l of D.lamps)if(l.on&&Math.abs(l.x-p.x)<26&&p.y>GROUND-70&&p.hp<p.max&&!D.over){l.on=false;const n=Math.min(p.max-p.hp,p.max*(S.vow==='brittle'?N.glass.lamp:H.lamp)*(tal('lamps')?2:1));p.hp+=n;say(l.x-D.cam,GROUND-70,'+'+FW.fmt(n)+' health','#9af0a8')}
+  if(D.mid&&!D.mid.on&&!D.over&&Math.abs(D.mid.x-p.x)<24){D.mid.on=true;S.half=D.d;say(D.mid.x-D.cam,GROUND-96,'From now on you start here','#ffe08a');snd('relic');FW.fx.burst(D.mid.x-D.cam,GROUND-50,16,'#ffe9a8');FW.save()}
   if(p.sw<=0&&W.keys.strike)strike();
   if(p.sw>0){const A=arm();p.sw-=dt;if(p.sw<A.swing*.83&&p.sw>A.swing*.33){
     const Rr=A.reach*(S.form==='gorge'?N.judge.reach:1)*(1+N.asp.reach*aspT('sun')),arc={x:p.x+p.dir*Rr/2,y:p.y+(p.ground?4:26),w:Rr/2,h:p.ground?64:86};
-    for(const f of foesNow())if(!f.dead&&f.hp>0&&!p.swung.has(f)&&over(arc,f)){p.swung.add(f);if(f===D.boss&&D.toll>0&&!D.fin&&D.th===2&&!D.u&&!S.perm.deed.bell){S.rung++;D.toll=Math.max(D.toll,.02);say(f.x-D.cam,f.y-120,'It rings back','#ffd257');snd('omen');if(S.rung>=N.deed.ring){deed('bell');D.still=6}}if(f.st==='kneel'){f.st='idle';f.t=.4;say(f.x-D.cam,f.y-110,'It gets up','#ffb0a0')}D.rad=Math.min(H.radMax,D.rad+A.rad*(1+.35*kept('brittle')));if(f!==D.boss&&f.k!=='maw')f.x=clamp(f.x+p.dir*(A===WEAPON.hammer?70:16),f.a,f.b);if(A===WEAPON.hammer)f.guard=0;if(!p.ground&&p.y<f.y-14&&p.vy>-100){p.vy=-430;D.bounce=(D.bounce||0)+1}const cr=S.relic.steel&&++D.n%N.relic.crit===0;hurt(f,D.dmg*A.mul*(cr?N.relic.critMul:1),cr?'power':'');if(cr&&fused('shard')&&!D.over){if(f===D.boss)hurt(f,D.dmg*N.relic.critMul,'power');else for(const e of foesNow())if(e!==f&&Math.abs(e.x-f.x)<170)hurt(e,D.dmg*N.relic.critMul,'power')}if(A.bough&&D.row>=0)for(const q of roadOf(D.row))if(q.p.t==='house')q.p.g+=N.seedling.grow;if(S.form==='gorge')p.hp=Math.min(p.max,p.hp+p.max*N.judge.leech);{const T=aspT('storm'),L=aspT('bloom');if((T||L)&&!D.over)D.an=(D.an||0)+1;if(T&&D.an%4===0&&!D.over){const o=foesNow().filter(e=>e!==f&&Math.abs(e.x-f.x)<220)[0]||(f.hp>0&&!f.dead?f:null);if(o){D.zaps.push({a:[p.x,p.y-30,f.x,f.y-f.h/2,o.x,o.y-o.h/2],t:.2});hurt(o,D.dmg*A.mul*N.asp.arc*T,'power')}}if(L&&f===D.boss&&D.an%8===0)p.hp=Math.min(p.max,p.hp+p.max*N.asp.bloom*L)}if(D.over)break}
+    for(const f of foesNow())if(!f.dead&&f.hp>0&&!p.swung.has(f)&&over(arc,f)){p.swung.add(f);if(f===D.boss&&D.toll>0&&!D.fin&&D.th===2&&!D.u&&!S.perm.deed.bell){S.rung++;D.toll=Math.max(D.toll,.02);say(f.x-D.cam,f.y-120,'It rings back','#ffd257');snd('omen');if(S.rung>=N.deed.ring){deed('bell');D.still=6}}if(f.st==='kneel'){f.st='idle';f.t=.4;say(f.x-D.cam,f.y-110,'It gets up','#ffb0a0')}D.rad=Math.min(H.radMax,D.rad+A.rad*(1+.35*kept('brittle')));if(f!==D.boss&&f.k!=='maw'&&!N.foe[f.k].big)f.x=clamp(f.x+p.dir*(A===WEAPON.hammer?70:16),f.a,f.b);if(A===WEAPON.hammer)f.guard=0;if(!p.ground&&p.y<f.y-14&&p.vy>-100){p.vy=-430;D.bounce=(D.bounce||0)+1}const cr=S.relic.steel&&++D.n%N.relic.crit===0;hurt(f,D.dmg*A.mul*(cr?N.relic.critMul:1),cr?'power':'');if(cr&&fused('shard')&&!D.over){if(f===D.boss)hurt(f,D.dmg*N.relic.critMul,'power');else for(const e of foesNow())if(e!==f&&Math.abs(e.x-f.x)<170)hurt(e,D.dmg*N.relic.critMul,'power')}if(A.bough&&D.row>=0)for(const q of roadOf(D.row))if(q.p.t==='house')q.p.g+=N.seedling.grow;if(S.form==='gorge')p.hp=Math.min(p.max,p.hp+p.max*N.judge.leech);{const T=aspT('storm'),L=aspT('bloom');if((T||L)&&!D.over)D.an=(D.an||0)+1;if(T&&D.an%4===0&&!D.over){const o=foesNow().filter(e=>e!==f&&Math.abs(e.x-f.x)<220)[0]||(f.hp>0&&!f.dead?f:null);if(o){D.zaps.push({a:[p.x,p.y-30,f.x,f.y-f.h/2,o.x,o.y-o.h/2],t:.2});hurt(o,D.dmg*A.mul*N.asp.arc*T,'power')}}if(L&&f===D.boss&&D.an%8===0)p.hp=Math.min(p.max,p.hp+p.max*N.asp.bloom*L)}if(D.over)break}
     for(const s of D.shots)if(!s.wave&&s.t>0&&over(arc,s)){s.t=0;if(tal('riposte')){D.lances.push({x:p.x,y:p.y-26,dir:p.dir,t:1,hit:new Set()});snd('power')}}}}
   for(const l of D.lances){l.t-=dt;l.x+=l.dir*640*dt;for(const f of foesNow())if(!f.dead&&f.hp>0&&!l.hit.has(f)&&over({x:l.x,y:l.y+14,w:26,h:28},f)){l.hit.add(f);if(l.ground&&f===D.boss&&f.st==='wind'){f.st='idle';f.t=1;say(f.x-D.cam,f.y-100,'Broken','#ffe08a')}hurt(f,D.dmg*(l.ground?N.arm.quake:l.mote?WEAPON.lamp.mote:N.arm.sun),l.mote?'':'power');if(l.mote){l.t=0;D.rad=Math.min(H.radMax,D.rad+WEAPON.lamp.rad);if(D.over)break}}}
   for(const b of D.beds){b.t-=dt;if((b.n-=dt)<=0){b.n=.5;for(const f of foesNow())if(Math.abs(f.x-b.x)<72+f.w&&f.y>GROUND-70)hurt(f,D.dmg*N.arm.bloom,'power')}}D.beds=D.beds.filter(b=>b.t>0);
@@ -1227,14 +1247,28 @@ function fightStep(dt){
   if(!(D.still>0))for(const f of D.foes){f.hit-=dt;f.ph+=dt;const k=N.foe[f.k],dx=p.x-f.x;if(Math.abs(dx)>620)continue;
     if(f.k==='grub'||f.k==='pane'){if(Math.abs(dx)<280&&p.x>f.a-60&&p.x<f.b+60)f.dir=Math.sign(dx)||1;f.x+=f.dir*k.sp*dt;if(f.x<f.a){f.x=f.a;f.dir=1}if(f.x>f.b){f.x=f.b;f.dir=-1}}
     else if(f.k==='moth'){if(Math.abs(dx)<330){const ty=p.y-14+Math.sin(f.ph*4)*26,d=Math.hypot(dx,ty-f.y)||1;f.dir=Math.sign(dx)||1;f.x=clamp(f.x+dx/d*k.sp*dt,f.a,f.b);f.y+=clamp((ty-f.y)*1.6,-90,90)*dt}else f.y+=Math.sin(f.ph*3)*20*dt}
+    else if(f.k==='ram')ramStep(f,k,dx,dt);else if(f.k==='brand')brandStep(f,k,dx,dt);
     else{f.dir=Math.sign(dx)||1;if(f.wind>0){if((f.wind-=dt)<=0){f.cd=k.cd;D.shots.push({x:f.x+f.dir*18,y:f.y-16,vx:f.dir*k.shot,w:8,h:16,dmg:f.dmg,t:3.2})}}else if((f.cd-=dt)<=0&&Math.abs(dx)<420)f.wind=k.wind}
-    if(over(body,f))wound(f.dmg,f.x)}
+    if(over(body,f))wound(f.run>0?f.dmg/N.foe.ram.dmg*N.foe.ram.hit:f.dmg,f.x)}
   D.foes=D.foes.filter(f=>!f.dead);
-  if(!D.boss&&!D.stair&&!D.over&&p.x>D.L-690&&p.ground){const hp=N.boss.hp*D.hs*(D.fin?N.sun.hp:D.nameless?1.8:later()?N.late.hp:1);D.foes=[];D.shots=[];const kin=!D.fin&&!D.u&&sp((D.d-1)%5);D.boss={x:D.L-120,y:GROUND,vx:0,vy:0,w:N.boss.w,h:N.boss.h,hp:hp*(kin?N.judge.mem:1)*(D.fin||D.u?1:1-S.weak),max:hp,dir:-1,st:'idle',t:D.green?2.2:1.4,hit:0,n:0,last:'',sig:kin?1e9:2};if(D.th===3&&!D.fin&&!D.u&&S.plots.filter((q,i)=>open(i)&&q.t==='wood').length>=N.deed.woods){D.boss.st='kneel';D.boss.t=N.deed.wait;tell('The Stag looks past you, at the trees that still stand. It lowers its head.',6000)}else if(kin)tell('It remembers your mercy. It comes tired, and holds back its great move.',5000);if(D.u&&D.u.salt)D.boss.hp*=.75;FW.announce(D.name+' wakes');FW.fx.shake(.3)}
+  if(!D.boss&&!D.stair&&!D.over&&p.x>D.L-690&&p.ground){const hp=N.boss.hp*D.hs*(D.fin?N.sun.hp:D.nameless?1.8:(later()?N.late.hp:1)*(D.term?N.term.hp:1)*(D.green?N.first.hp:1));D.foes=[];D.shots=[];const kin=!D.fin&&!D.u&&sp((D.d-1)%5);D.boss={x:D.L-120,y:GROUND,vx:0,vy:0,w:N.boss.w,h:N.boss.h,hp:hp*(kin?N.judge.mem:1)*(D.fin||D.u?1:1-S.weak),max:hp,dir:-1,st:'idle',t:D.green?2.2:1.4,hit:0,n:0,last:'',sig:kin?1e9:2};if(D.th===3&&!D.fin&&!D.u&&S.plots.filter((q,i)=>open(i)&&q.t==='wood').length>=N.deed.woods){D.boss.st='kneel';D.boss.t=N.deed.wait;tell('The Stag looks past you, at the trees that still stand. It lowers its head.',6000)}else if(kin)tell('It remembers your mercy. It comes tired, and holds back its great move.',5000);if(D.u&&D.u.salt)D.boss.hp*=.75;FW.announce(D.name+' wakes');FW.fx.shake(.3)}
   if(D.boss){if(D.still>0){D.boss.hit-=dt;if(D.boss.y<GROUND)D.boss.y=Math.min(GROUND,D.boss.y+300*dt)}else bossStep(dt,body)}
   for(const s of D.shots){s.t-=dt;s.x+=s.vx*dt;if(over(body,s)&&s.t>0){wound(s.dmg,s.x-s.vx);if(!s.wave)s.t=0}}
   if(D)D.shots=D.shots.filter(s=>s.t>0&&s.x>D.cam-420&&s.x<D.cam+1220);
   const to=D.boss?D.L-800:clamp(p.x-320,0,D.L-800);D.cam+=(to-D.cam)*Math.min(1,dt*7)}
+/* the two big ones: each shows a word before it strikes, and is worth a mouthful of health when it falls */
+function ramStep(f,k,dx,dt){
+  if(f.rest>0){f.rest-=dt;return}
+  if(f.run>0){f.run-=dt;f.x+=f.dir*k.run*dt;const e=f.x<=f.a||f.x>=f.b;f.x=clamp(f.x,f.a,f.b);if(e||f.run<=0){f.run=0;f.rest=k.rest;f.cd=k.cd;if(e)FW.fx.shake(.1)}return}
+  if(f.wind>0){if((f.wind-=dt)<=0){f.run=Math.min(1.1,(Math.abs(dx)+190)/k.run);snd('swing')}return}
+  f.cd-=dt;const near=Math.abs(dx)<k.see&&D.p.x>f.a-90&&D.p.x<f.b+90;if(near)f.dir=Math.sign(dx)||1;
+  if(near&&f.cd<=0){f.wind=k.wind;return}
+  f.x+=f.dir*k.sp*dt;if(f.x<f.a){f.x=f.a;f.dir=1}if(f.x>f.b){f.x=f.b;f.dir=-1}}
+function brandStep(f,k,dx,dt){
+  const near=Math.abs(dx)<330;f.dir=Math.sign(dx)||1;f.y=GROUND-96+Math.sin(f.ph*2)*12;
+  if(f.wind>0){if((f.wind-=dt)<=0){f.cd=k.cd;const n=D.d>=N.depth.late?3:2,v=D.p.vx>30?1:D.p.vx<-30?-1:0;for(let i=0;i<n;i++)D.marks.push({x:D.p.x+(i===0?0:(i%2?1:-1)*(v||1)*Math.ceil(i/2)*96),t:k.fall+i*.14,dmg:f.dmg/k.dmg*k.hit});snd('omen')}return}
+  if(near&&(f.cd-=dt)<=0){f.wind=k.wind;return}
+  const to=D.p.x-f.dir*120;if(near)f.x=clamp(f.x+clamp(to-f.x,-1,1)*k.sp*dt,f.a,f.b)}
 const later=()=>!!D&&!D.fin&&!D.u&&!D.proc&&D.d>=N.late.from&&D.th!==0;
 function daze(b){b.daze=N.eld.daze;b.t=N.eld.daze;say(b.x-D.cam,b.y-112,'Open!','#8fe0ff');snd('titan')}
 function bossStep(dt,body){
@@ -1373,13 +1407,14 @@ function drawFight(g){
   if(D.chest){const h=D.chest;g.fillStyle='#8a5a2c';rr(g,h.x-15,h.y-20,30,20,4);g.fill();g.fillStyle='#ffd257';g.fillRect(h.x-15,h.y-13,30,3);if(h.on)dk(g,'#fff2a8',h.x,h.y-11,4);else{g.fillStyle='#1a1026';g.fillRect(h.x-12,h.y-19,24,6)}}
   for(const q of D.plats){if(q[3]&&q[3].gone>0)continue;g.fillStyle=q[3]?q[3].t>=0?'#e08a7a':'#8fc0c8':'#d8cba4';rr(g,q[0],q[2],q[1]-q[0],13,5);g.fill();g.fillStyle='#a3936a';g.fillRect(q[0]+8,q[2]+13,q[1]-q[0]-16,5)}
   for(const l of D.lamps){ln(g,'#7a6a90',5,l.x,GROUND,l.x,GROUND-44);if(l.on){dk(g,'#ffd25740',l.x,GROUND-54,26+Math.sin(D.t*4)*3);icon(g,'sun',l.x,GROUND-54,1.3)}else dk(g,'#5a5070',l.x,GROUND-54,7)}
+  if(D.mid){const x=D.mid.x,o=D.mid.on;pg(g,o?'#d8cba4':'#7a6a90',[x-15,GROUND,x-12,GROUND-50,x-3,GROUND-60,x+11,GROUND-54,x+15,GROUND]);if(o)dk(g,'#ffd25733',x,GROUND-34,32+Math.sin(D.t*3)*2);icon(g,o?'sun':'quake',x,GROUND-34,o?1:.7)}
   if(!D.boss&&!D.stair){const a=D.arena+110;ln(g,bk,6,a,GROUND,a,GROUND-120,a+70,GROUND-150,a+140,GROUND-120,a+140,GROUND);dk(g,'#ff7ad0',a+70,GROUND-134,6)}
   drawRoad(g,c);
   for(const q of D.cages){const x=q.x;if(q.hp>0){dk(g,'#ffe9a833',x,GROUND-22,26);dk(g,'#f3d9b0',x,GROUND-28+Math.sin(D.t*4+x)*1.5,6);pg(g,'#6a8ac0',[x-8,GROUND-2,x-5,GROUND-22,x+5,GROUND-22,x+8,GROUND-2]);for(let a=-15;a<=15;a+=7.5)ln(g,'#8a8494',2.5,x+a,GROUND,x+a,GROUND-42);ln(g,'#b8b2c4',4,x-17,GROUND-42,x+17,GROUND-42)}else ln(g,'#8a8494',3,x-16,GROUND-3,x+14,GROUND-5)}
   for(const f of D.friends){drawBoss(g,{x:f.x,y:GROUND,dir:f.on?-1:1,hit:0,st:f.on?'kneel':'',next:''},BOSS[f.b][1],f.b);dk(g,'#ffe9a855',f.x+26,GROUND-64,16);dk(g,'#fff6d0',f.x+26,GROUND-64,6)}
   if(D.quiet){const a=D.arena+470;g.save();g.translate(a,GROUND);g.scale(.8,.8);drawBoss(g,{x:0,y:0,dir:-1,hit:0,st:''},'#fff',5);g.restore();if(D.over){dk(g,'#ffe9a888',a,GROUND-40,50+(3-D.end)*90);dk(g,'#fff6d0',a,GROUND-40,30+(3-D.end)*26)}}
   if(D.stair&&!D.quiet){const a=D.arena+130;for(let i=0;i<5;i++){g.fillStyle=['#33507c','#2a4268','#213554','#182840','#0f1a2c'][i];g.fillRect(a+i*22,GROUND-4+i*3,24,30)}dk(g,'#8fe0ff44',a+50,GROUND-40,44);put(g,'Down',a+50,GROUND-60,18,'#bfe6ff')}
-  for(const f of D.foes)if(f.x>VL-60&&f.x<VR+60){if(f.of!==undefined){g.globalAlpha=.35+.15*Math.sin(D.t*5);dk(g,f.lair?'#c79bff':'#b8e08a',f.x,f.y-f.h/2,f.w+12,f.h/2+10);g.globalAlpha=1}drawFoe(g,f)}
+  for(const f of D.foes)if(f.x>VL-60&&f.x<VR+60){if(f.of!==undefined){g.globalAlpha=.35+.15*Math.sin(D.t*5);dk(g,f.lair?'#c79bff':'#b8e08a',f.x,f.y-f.h/2,f.w+12,f.h/2+10);g.globalAlpha=1}drawFoe(g,f);if(N.foe[f.k].big&&!D.over){const t=f.wind>0?(f.k==='ram'?'Charge':'Fire'):f.rest>0?'Open':'';if(t)put(g,t,f.x,f.y-f.h-26,16,f.rest>0?'#8fe0ff':'#fff')}}
   if(D.boss)drawBoss(g,D.boss,D.nameless?'#e8eefb':D.u?'#4a6a9a':bk,D.fin?5:D.nameless?6:D.th);
   for(const [x,t] of D.signs)if(x>VL-200&&x<VR+200){const up=x===430?22+30*W.z:0,H=38*W.z;ln(g,'#7a5a3a',5,x,GROUND,x,GROUND-104-up);g.font=`700 ${18*W.z}px system-ui,sans-serif`;const w=g.measureText(t).width+26;g.fillStyle='#f0dcae';rr(g,x-w/2,GROUND-102-H-up,w,H,8);g.fill();g.fillStyle='#3a2416';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,GROUND-102-H/2-up)}
   if(D.ask&&D.boss){const b=D.boss,y=b.y-128;dk(g,'#fffdf2',b.x,y,20);pg(g,'#fffdf2',[b.x-6,y+16,b.x+6,y+16,b.x,y+28]);icon(g,D.ask.k,b.x,y,1.4)}
@@ -1448,8 +1483,13 @@ function drawPaladin(g,p){
   else{ln(g,'#c9a24a',4,8,-24,15,-20);ln(g,'#ffd257',5,12,-22,12+18*L,-22-24*L);ln(g,'#fff',2,13,-23,11+18*L,-21-24*L);if(L<.8)ln(g,'#ffd257',4,-8,-22,-20,-34)}
   g.restore()}
 function drawFoe(g,f){
-  const w=f.hit>0,c=(k)=>w?'#fff':k;g.save();g.translate(f.x,f.y);g.scale(f.dir||1,1);
-  if(f.k==='grub'){const b=Math.sin(f.ph*8)*2;for(let i=3;i>=0;i--)dk(g,c(i%2?'#4f7a6a':'#3e6358'),-14+i*9,-11-(i===3?5:0)+(i%2?b:-b),11);pg(g,c('#e6d8b8'),[14,-24,22,-34,20,-20]);dk(g,'#ffe08a',17,-18,3);dk(g,'#1a1026',18,-18,1.4);ln(g,c('#2a4038'),2,16,-9,23,-10)}
+  const w=f.hit>0,c=(k)=>w?'#fff':k;g.save();if(N.foe[f.k].big&&f.wind>0){g.globalAlpha=.4;dk(g,FW.css(f.k==='ram'?'--bad':'--special'),f.x,f.y-24,38);g.globalAlpha=1}g.translate(f.x+(f.k==='ram'&&f.wind>0?Math.sin(D.t*60)*2:0),f.y);g.scale(f.dir||1,1);
+  if(f.k==='ram'){const b=f.run>0?Math.sin(f.ph*30)*9:f.rest>0||f.wind>0?0:Math.sin(f.ph*6)*4,h=f.rest>0?9:f.wind>0||f.run>0?6:0; // a low heavy beast with a bone brow: the brow goes down before it runs
+    for(const [x,s] of [[-17,1],[-7,-1],[8,1],[17,-1]])ln(g,c('#2a2038'),7,x,-16,x+b*s,0);pg(g,c('#4a3a56'),[-30,-14,-28,-34,-12,-46,8,-46,24,-36,26,-14,10,-8,-20,-8]);pg(g,c('#6a5476'),[-24,-32,-12,-43,6,-43,2,-34]);for(const x of [-20,-10,0])pg(g,c('#c9b8a0'),[x-4,-42+Math.abs(x+8)*.3,x,-54+Math.abs(x+8)*.3,x+4,-42+Math.abs(x+8)*.3]);
+    pg(g,c('#5a4668'),[14,-36+h,34,-34+h,40,-18+h,28,-10+h,14,-14+h]);pg(g,c('#eadfc6'),[22,-38+h,40,-36+h,46,-20+h,36,-24+h,26,-28+h]);dk(g,f.rest>0?'#8a8494':'#ffe08a',27,-24+h,2.6)}
+  else if(f.k==='brand'){const s=Math.sin(f.ph*3)*3,o=f.wind>0?1-f.wind/N.foe.brand.wind:0; // a hooded drifter with a coal on a chain
+    dk(g,'#ff8a4a33',12,-20+s,20+o*16);pg(g,c('#6a3a5a'),[-12,-34,0,-44,12,-34,14,-12,8,2,2,-6,-4,4,-9,-4,-15,2,-15,-14]);pg(g,c('#94506e'),[-7,-33,0,-40,8,-33,6,-16,-5,-16]);dk(g,c('#1a1026'),3,-31,6);dk(g,'#ffcf5a',5,-31,2.2);ln(g,c('#8a8494'),2,8,-24,17,-15+s);dk(g,c('#7a2a1a'),18,-9+s,8);dk(g,o>0?'#fff2a8':'#ff8a4a',18,-9+s,4+o*4)}
+  else if(f.k==='grub'){const b=Math.sin(f.ph*8)*2;for(let i=3;i>=0;i--)dk(g,c(i%2?'#4f7a6a':'#3e6358'),-14+i*9,-11-(i===3?5:0)+(i%2?b:-b),11);pg(g,c('#e6d8b8'),[14,-24,22,-34,20,-20]);dk(g,'#ffe08a',17,-18,3);dk(g,'#1a1026',18,-18,1.4);ln(g,c('#2a4038'),2,16,-9,23,-10)}
   else if(f.k==='pane'){const b=Math.sin(f.ph*6)*3;ln(g,c('#3a3560'),7,-4,-14,-6-b,0);ln(g,c('#3a3560'),7,4,-14,6+b,0);g.fillStyle=c('#6a5a9a');rr(g,-10,-36,20,24,6);g.fill();dk(g,c('#8a7ac0'),1,-42,8);dk(g,'#ff8ac0',5,-43,2.6);if(f.guard>0){g.globalAlpha=.85;pg(g,c('#bfe6ff'),[11,-46,24,-38,24,-10,11,-2]);ln(g,'#fff',2,14,-38,20,-32);if(f.guard<2)ln(g,'#3a3560',2,12,-30,22,-20,14,-12);g.globalAlpha=1}}
   else if(f.k==='moth'){const b=Math.sin(f.ph*18)*12;pg(g,c('#9a5a86'),[0,-14,-24,-32-b,-26,-8,-6,-8]);pg(g,c('#c47aa8'),[0,-14,20,-34-b,24,-10,6,-8]);dk(g,c('#4a2d50'),0,-13,6,11);dk(g,'#ffe08a',3,-19,2.4)}
   else{const o=f.wind>0?9*(1-f.wind/N.foe.maw.wind):0;ln(g,c('#3a6a3e'),9,0,0,-6,-16,2,-26);pg(g,c('#4f8a4a'),[-18,0,-26,-13,-6,-4]);pg(g,c('#4f8a4a'),[18,0,24,-12,6,-4]);pg(g,c('#a83a5a'),[-10,-28,6,-44-o,24,-33-o*.6,4,-28]);pg(g,c('#8a2a4a'),[-10,-26,4,-15+o*.4,24,-24+o*.5,4,-28]);if(o>1)dk(g,'#ff8ac0',14,-28,o*.7);dk(g,'#ffe08a',3,-37-o*.7,2.6)}
@@ -1483,8 +1523,9 @@ function drawBoss(g,b,col,kind=0){
 
 /* ===== help: lessons the first time a thing matters, and a tip on everything you can point at ===== */
 const tuck=(id,on)=>{const f=document.getElementById(id)?.closest('.fold');if(!f)return;for(const e of [f,f.previousElementSibling])if(e&&e.classList.contains('later')===on)e.classList.toggle('later',!on)};
-const odds=()=>{const d=S.wins+1;return [Math.ceil(N.boss.hp*foeHp(d)*(d>=N.late.from&&(d-1)%5?N.late.hp:1)*(1-S.weak)/palDmg(S.up.blade)),Math.max(0,Math.floor(palHp(S.up.plate)/(N.boss.dmg*foeDmg(d))))]};
-const oddsText=()=>{const [a,b]=odds();return `Boss ${S.wins+1} takes about ${FW.fmt(a)} strikes, and you can take about ${b} of its hits. Ready means 20 strikes or fewer, and 8 hits or more.`};
+const odds=()=>[Math.ceil(nextHp()/palDmg(S.up.blade)),Math.max(0,Math.floor(palHp(S.up.plate)/nextHit()))];
+const crowdText=()=>{const l=palLv();return `Their number sets the Paladin’s level, now ${l}: ${Math.round((lvMul()-1)*100)}% more damage and health. Level ${l+1} comes at ${FW.fmt(crowdFor(l+1))} people. A level is never lost in this run.`};
+const oddsText=()=>{const [a,b]=odds();return `Boss ${S.wins+1} takes about ${FW.fmt(a)} strikes, and you can take about ${b} of its hits. Ready means ${N.ready.hits} strikes or fewer, and ${N.ready.stand} hits or more.`};
 const firstRun=()=>S.perm.asc===0;
 const met=n=>D&&!D.u&&!D.fin&&!D.quiet&&D.d===n&&S.perm.best<n;
 /* one short line each, once. Nothing stops for them; the first steps (QUEST) say the rest */
@@ -1493,6 +1534,9 @@ const HINTS=[
   ...['Charge: jump over it. Leap: step aside, then jump the waves','Fire: step out of the lit ground. Shots: jump or strike them','When the gold ring spreads, be in the air at “Jump!”','It charges often. Jump, then strike while it rests','It mixes every attack. Watch the word above it'].map((t,i)=>({id:'boss'+i,soon:1,when:()=>met(i+1)&&!!D.boss&&D.boss.st!=='kneel',t,done:()=>!D||!!D.over})),
   ...['Fire vents glow before they flare. Wait, then pass','Pale stones crumble under you. Keep moving','Bone spikes ahead. Jump over them','Glass shields: two strikes break them'].map((t,i)=>({id:'stage'+(i+1),soon:1,when:()=>met(i+2)&&!D.boss,t,done:()=>!D||!!D.boss})),
   ...Object.entries({hasty:'Hasty: it rests less between attacks',burning:'Burning: fire falls where you stand after each attack',warded:'Warded: any power breaks its blue ring',hungry:'Hungry: every hit it lands heals it'}).map(([k,t])=>({id:'mk_'+k,when:()=>!!D&&!!D.boss&&S.perm.best<12&&S.perm.ecl<2&&marked(k),t,done:()=>!D||!!D.over})),
+  {id:'ram',soon:1,when:()=>!!D&&!D.boss&&D.foes.some(f=>f.k==='ram'&&Math.abs(f.x-D.p.x)<430),t:'It lowers its brow, then charges. Jump over it, then strike',done:()=>!D||!!D.boss},
+  {id:'brand',soon:1,when:()=>!!D&&!D.boss&&D.foes.some(f=>f.k==='brand'&&Math.abs(f.x-D.p.x)<430),t:'It calls fire down where you stand. Keep moving, jump and strike it',done:()=>!D||!!D.boss},
+  {id:'crowd',when:()=>!D&&S.perm.ecl===0&&S.perm.asc<2&&guided()>=7&&palLv()>=5,t:'The more people live in the town, the stronger the Paladin'},
   {id:'fell',when:()=>!D&&firstRun()&&S.perm.best<2&&S.falls>0,t:'You lost nothing. Buy a level or two, then go again'},
   {id:'rest',soon:1,when:()=>!D&&S.perm.ecl===0&&S.perm.asc<2&&S.begun&&S.day>0&&S.day<60,t:'The town goes to rest soon. The next boss wakes it again',done:()=>S.day>60},
   {id:'omen',when:()=>!D&&!!W.omen&&firstRun()&&S.perm.best<4,t:'An omen waits in the corner, for as long as you like',done:()=>!W.omen},
@@ -1509,9 +1553,10 @@ function tips(P){
   const q=id=>document.getElementById(id),t=(id,f)=>FW.tip(q(id),f);
   t('hFaith',()=>`Faith buys gear, shrines, builders and works. The temple and every house pay some each second, ${FW.fmt(income())} in all, and prayers you answer pay a lot at once. ${resting()?'Now the town rests: it pays again when you descend.':`It pays for ${Math.round(dayLen()/60)} minutes after each boss, then rests until you descend again.`}`);
   t('hLight',()=>`Light pays for your miracles. ${lightRegen().toFixed(1)} come back each second, up to ${Math.round(lightCap())}.`);
-  t('hTown',()=>`Houses pay Faith and grow by themselves. ${FW.fmt(houses().reduce((a,p)=>a+souls(p.lv),0))} believers live in them.`);
-  t('hWins',()=>`Bosses beaten in this run. Each one opens more land, raises all Faith by 35% and leaves a relic. Best run: ${S.perm.best}.`);
-  t('hAur','Aureoles come from ascending and buy the stars under Heaven. They stay until you eclipse.');
+  t('hTown',()=>`Houses pay Faith and grow by themselves. ${FW.fmt(people())} people live in them. ${crowdText()}`);
+  t('hPal',()=>crowdText());
+  t('hWins',()=>`Bosses beaten in this run. Each one opens more land, raises all Faith by 35%, brings more people to every house and leaves a relic. Best run: ${S.perm.best}.`);
+  t('hAur',()=>S.perm.asc?'Aureoles come from ascending and buy the stars under Heaven. They stay until you eclipse.':'');
   for(const i of [0,1,2])t('m_'+i,()=>{const k=S.load[i],M=KIND[k];return `${M.n} clears ${M.land}, answers prayers that show its sign${S.wins+S.falls>0||old1()||S.perm.best>0?', and burns imps near your tap':''}. ${M.sky}.${S.wins>0||old1()||S.perm.best>0?` A lair needs ${Math.ceil(N.lair.hp/M.lair)} of them.`:''}${S.wins+S.falls>0||old1()||S.perm.best>0?` In a descent it is ${M.arm}: ${M.armD}.`:''} Key ${keyName(['storm','rain','sun'][i])}.`});
   t('bDown',()=>`Walk down and fight boss ${S.wins+1}, ${bossName(S.wins+1)}. ${oddsText()} A fall costs no Faith. Key ${keyName('descend')}.`);
   t('c_gift','A beaten boss left a relic. It waits here for as long as you like.');t('c_omen',()=>W.omen?OMEN[W.omen.id][0]+' Two answers, each with its own gain. It waits as long as you like.':'');t('goal',()=>q('hint').textContent);
@@ -1556,7 +1601,7 @@ function skyTip(x,y){
   if(p.t==='tree')return `The tree you planted. It has drunk ${p.lv} of ${N.seedling.drinks} times.${p.lv<N.seedling.drinks?' Water it with Rain.':''}`;
   return ''}
 
-const FOETIP={grub:'A grub. It crawls at you when you come near. Two or three strikes.',moth:'A moth. It flies at your head. Strike it as it comes, or jump and strike.',pane:'It carries a glass shield. Two strikes break it; any power goes through.',maw:'A maw plant. It stays put and spits. Jump the shot or strike it away.'};
+const FOETIP={ram:'A big one. It lowers its brow, then charges. Jump over it and strike while it stands open.',brand:'It hangs in the air and calls fire down where you stand. Keep moving, then jump and strike it. ',grub:'A grub. It crawls at you when you come near. Two or three strikes.',moth:'A moth. It flies at your head. Strike it as it comes, or jump and strike.',pane:'It carries a glass shield. Two strikes break it; any power goes through.',maw:'A maw plant. It stays put and spits. Jump the shot or strike it away.'};
 function fightTip(x,y){ // while something is close, tips would only cover the fight
   if(!D||D.choice||D.over)return '';const p=D.p,K=Math.min(1,1.15/V.s),hx=(x-W.sx-(V.x0-W.sx))/K,hy=(y-V.y0)/K,hw=V.w/K,bw=Math.min(300,(hw-36)/2);
   if(hy<38&&hx<bw+14)return `Your health, ${Math.ceil(p.hp)} of ${Math.ceil(p.max)}. Lamps and lights over the road heal you.`;
@@ -1570,6 +1615,7 @@ function fightTip(x,y){ // while something is close, tips would only cover the f
   if(Math.abs(p.x-X)<20&&y<p.y+6&&y>p.y-70)return `The Solar Paladin, with ${arm().n.toLowerCase()}. ${aspText()}`;
   if(D.chest&&Math.abs(D.chest.x-X)<22&&Math.abs(y-D.chest.y+10)<20)return D.chest.on?'A chest. Touch it for Faith, strength or full health.':'An empty chest.';
   if(D.lamps.some(l=>near(l.x,22,84)))return D.lamps.find(l=>near(l.x,22,84)).on?'A lamp. Walk past it when you are hurt: it heals a good third, once.':'This lamp is used up.';
+  if(D.mid&&near(D.mid.x,20,64))return D.mid.on?'A way stone. If the Paladin falls or leaves, the next try at this boss starts here.':'A way stone. Touch it, and the next try at this boss starts here.';
   if(D.jets.some(j=>near(j.x,24,40)))return 'A fire vent. It flares every few seconds and glows just before.';
   if(D.spikes.some(q=>X>q[0]&&X<q[1]&&y>GROUND-30&&y<GROUND+10))return 'Bone spikes. Jump over them.';
   if(D.cages.some(c=>near(c.x,20)))return 'A cage. Two strikes break it, and whoever is inside comes with you.';
@@ -2115,9 +2161,19 @@ function fpsMeter(){let m=$('fwFps');if(!P.showFps){if(m)m.remove();return}if(!m
 function catchUp(){if(!GAME.offlineCapSec)return;const real=(Date.now()-_lastSeen)/1000,away=Math.min(GAME.offlineCapSec,real);_lastSeen=Date.now();
   if(away<10||tele.played<3)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(real>=72000&&GAME.recap&&!welcome){welcome={sec:real,msg};if(msg)note(msg)}else if(msg)toast(msg,6000)}
 
+/* ---------- back to the page with all games ----------
+   Only on the public site; HOME is '' anywhere else and nothing shows. The browser's own back is never touched. "All games" saves, then goes back in the tab's history to the front page the game was opened from, so that page stands as it was left; a game opened from a link just opens the front page */
+const HOME=/\.github\.io$/.test(location.hostname)?location.origin+'/':'',isHome=u=>!!HOME&&String(u||'').split(/[?#]/)[0].replace(/index\.html$/,'')===HOME;
+function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.currentEntry?n.currentEntry.index:0,at=i>0?safe(()=>n.entries().slice(0,i).reverse().find(e=>isHome(e.url)),null):null;
+  let left=false,t=0;const go=()=>{clearTimeout(t);if(!left)location.href=HOME};
+  if(!at&&(n||!isHome(document.referrer)||history.length<2))return go();
+  addEventListener('pagehide',()=>{left=true;clearTimeout(t)},{once:true});t=setTimeout(go,1500);
+  try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
+function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const tabs=ui.el('div',b,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
   const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
@@ -2196,6 +2252,7 @@ function boot(){
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
+    homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -2206,6 +2263,7 @@ function boot(){
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
 addEventListener('storage',e=>{if(e.key===K(slotKey(slot)+':owner')&&e.newValue&&e.newValue!==TAB)lostOwner()});
 addEventListener('beforeunload',saveNow);
+addEventListener('pagehide',()=>{if(booted)saveNow()}); // iPhones send no beforeunload
 document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){_lastSeen=Date.now();saveNow()}else{prev=performance.now()}});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
