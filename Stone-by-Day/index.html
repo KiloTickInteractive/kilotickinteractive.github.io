@@ -326,7 +326,8 @@ const FEEL0=Object.fromEntries(Object.entries(TABLE.feel).map(([k,v])=>[k,v[0]])
 /* Shared controls: keys walk, mouse buttons act, and touch and controllers feed the same actions. The pointer never steers. Written to move into the framework as it is.
    const C=Controls({canvas, key:id=>KeyboardEvent.code, also:{code:id} fixed second keys, mouse:()=>({l:id,r:id,m:id}) what each button does ('' = nothing), off:()=>bool nothing counts now, store:'name'})
    C.read(dt) once per step gives {x:-1..1, up, down, jump, hit, stone, use, drink (held or tapped since the last read), swap:-1|0|1, dev:'keys'|'touch'|'pad'}.
-   C.touch(host,{action:[icon html, word]}) draws the controller for thumbs. C.setup() asks for each controller button. C.pad() says what is plugged in. */
+   C.touch(host,{action:[icon html, word]}) draws the controller for thumbs. C.setup() asks for each controller button. C.pad() says what is plugged in.
+   C.own is what FW.pad({own}) wants: the page reads controllers through it, so there is only ever ONE reader. The same press must never reach the game twice. */
 function Controls(o){
   const cv=o.canvas,ACT=['left','right','jump','hit','stone','swap','up','use','drink'],keys={},tap={},fin={jump:0,hit:0,stone:0,use:0,drink:0};let dev='keys',swap=0;
   const m={l:false,r:false,m:false,right0:false};let stick=null;
@@ -368,7 +369,11 @@ function Controls(o){
 
   /* ---- controllers. A controller shows up after its first button press. Older pads report buttons in their own order, so each one has its own saved map. ---- */
   const LS='pads:'+(o.store||'game');let maps={};try{maps=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(_){}
-  const STD={jump:[0],hit:[2],stone:[1,7],drink:[3],use:[12],swapN:[5],swapP:[4],left:[14],right:[15],ax:0,sg:1};
+  /* v0.5 and older kept the page's own button list under the same name: that one is not ours, so it is asked for again */
+  for(const k in maps)if(!maps[k]||maps[k].b||!Array.isArray(maps[k].jump))delete maps[k];
+  const STD={jump:[0],hit:[2],stone:[1,7],drink:[3],use:[12],swapN:[5],swapP:[4],menu:[9],map:[8],left:[14],right:[15],ax:0,sg:1},EXTRA={menu:[9],map:[8]};
+  /* what each button does on this controller: the player's own choices first, then the usual places that are still free. No button ever does two things */
+  const mapOf=p=>{const own=maps[p.id],base=p.mapping==='standard'?STD:own?EXTRA:null;if(!own)return base;const m={...own},used=Object.values(own).filter(Array.isArray).flat();for(const k in base)if(m[k]===undefined)m[k]=Array.isArray(base[k])?base[k].filter(i=>!used.includes(i)):base[k];return m};
   let asked=false,blocked=false,padNow=null,was={},ask=null,hats={};
   const list=()=>{try{blocked=false;return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected!==false)}catch(_){blocked=true;return []}};
   const down=(p,i)=>{const b=p.buttons[i];return !!b&&(typeof b==='object'?b.pressed||b.value>.45:b>.45)};
@@ -377,10 +382,10 @@ function Controls(o){
     let p=ps.find(p=>padNow&&p.index===padNow.index)||ps[0];for(const q of ps)if(q!==p&&q.buttons.some((b,i)=>down(q,i)))p=q;padNow=p;
     p.axes.forEach((v,i)=>{if(Math.abs(v)>1.05)hats[p.id+i]=1});
     if(ask){askStep(p);return null}
-    const map=maps[p.id]||(p.mapping==='standard'?STD:null);if(!map){if(p.buttons.some((b,i)=>down(p,i)))setup();return null}
+    const map=mapOf(p);if(!map){if(p.buttons.some((b,i)=>down(p,i)))setup();return null}
     if(!map.drink&&maps[p.id]&&!asked){asked=true;setup(['drink']);return null}const any=a=>(map[a]||[]).some(i=>down(p,i));let x=0;const v=(p.axes[map.ax]||0)*(map.sg||1);if(Math.abs(v)>.28&&Math.abs(v)<=1.05)x=Math.max(-1,Math.min(1,(Math.abs(v)-.28)/.5))*Math.sign(v);
     if(any('left'))x=-1;if(any('right'))x=1;let y=0;const w=p.axes[(map.ax||0)+1]||0;if(Math.abs(w)>.6&&Math.abs(w)<=1.05)y=Math.sign(w);if(p.mapping==='standard')y=down(p,12)?-1:down(p,13)?1:y;p.axes.forEach((q,i)=>{if(hats[p.id+i]){const h=hat(q);if(h)x=h;if(q<=1.05)y=q<-.6||q>.95?-1:q>-.2&&q<.5?1:y}});
-    const r={x,jump:any('jump'),hit:any('hit'),stone:any('stone'),drink:any('drink'),use:y<0,down:y>0,n:any('swapN'),p:any('swapP')};if(r.n&&!was.n)swap=1;if(r.p&&!was.p)swap=-1;was=r;return r}
+    const r={x,jump:any('jump'),hit:any('hit'),stone:any('stone'),drink:any('drink'),use:y<0||any('use'),lift:y<0,down:y>0,n:any('swapN'),p:any('swapP')};if(r.n&&!was.n)swap=1;if(r.p&&!was.p)swap=-1;was=r;return r}
   const ASK=[['jump','Press the button for jump'],['hit','Press the button for the claw'],['stone','Press the button for stone'],['drink','Press the button for drinking a flask'],['swapN','Press the button for the next element'],['dir','Push the stick or the pad to the RIGHT']];
   function setup(only){if(!padNow&&!list().length)return false;const q=only?ASK.filter(a=>only.includes(a[0])):ASK;ask={q,i:0,map:only&&padNow?{...maps[padNow.id]}:{ax:0,sg:1},rest:null,free:false};o.onask&&o.onask(q[0][1],1,q.length);return true}
   function askStep(p){const held=p.buttons.map((b,i)=>down(p,i)?i:-1).filter(i=>i>=0);if(!ask.rest){if(held.length)return;ask.rest=p.axes.slice()}
@@ -391,18 +396,40 @@ function Controls(o){
     else if(held.length){ask.map.right=[held[0]];if(p.mapping==='standard'||held[0]===15)ask.map.left=[14]}else return;
     ask.i++;ask.free=false;if(ask.i<ask.q.length){o.onask&&o.onask(ask.q[ask.i][1],ask.i+1,ask.q.length);return}
     if(p.mapping==='standard'){ask.map.left=ask.map.left||[14];ask.map.right=ask.map.right||[15]}
-    maps[p.id]=ask.map;try{localStorage.setItem(LS,JSON.stringify(maps))}catch(_){}ask=null;was={n:true,p:true};wait=true;o.onask&&o.onask('')}
-  let wait=false;
+    maps[p.id]=ask.map;try{localStorage.setItem(LS,JSON.stringify(maps))}catch(_){}ask=null;was={n:true,p:true};wait=2;o.onask&&o.onask('')}
+  let wait=0;
+
+  /* ---- the same controller for the page around the game: windows, Start and Select. It only looks, and changes nothing in play ---- */
+  let cap=null,calm=false;const NAMES={x:['A','B','X','Y','LB','RB','LT','RT','Select','Start'],s:['✕','○','□','△','L1','R1','L2','R2','Share','Options'],n:['B','A','Y','X','L','R','ZL','ZR','−','+']},REST=['Left stick press','Right stick press','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
+  const nameOf=(p,i)=>p.mapping!=='standard'?'Button '+(i+1):(/054c|sony|playstation|dualsh|dualse/i.test(p.id)?NAMES.s:/057e|nintendo|switch|joy-con/i.test(p.id)?NAMES.n:NAMES.x)[i]||REST[i-10]||'Button '+(i+1);
+  const cur=()=>{const l=list();return l.find(p=>padNow&&p.index===padNow.index)||l[0]||null};
+  function look(){const l=list();if(!l.length){cap=null;return null}let p=cur();for(const q of l)if(q!==p&&q.buttons.some((b,i)=>down(q,i)))p=q;padNow=p;if(ask)return null;const held=p.buttons.map((b,i)=>down(p,i)?i:-1).filter(i=>i>=0);
+    if(cap){if(!held.length)cap.free=true;else if(cap.free){const c=cap;cap=null;calm=true;give(p,c.a,held[0]);c.done()}return null}
+    if(calm){if(held.length)return null;calm=false}
+    const m=mapOf(p);if(!m)return {any:held.length>0,b:{},btn:()=>false,x:0,y:0,sx:0,sy:0,cx:0,cy:0,scroll:0,cross:true};
+    const on=a=>(m[a]||[]).some(i=>down(p,i)),ax=v=>Math.abs(v)<.28||Math.abs(v)>1.05?0:v,std=p.mapping==='standard',sx=ax((p.axes[m.ax]||0)*(m.sg||1)),sy=ax(p.axes[(m.ax||0)+1]||0);let cx=(on('right')?1:0)-(on('left')?1:0),cy=std?(down(p,13)?1:0)-(down(p,12)?1:0):0;
+    p.axes.forEach((q,i)=>{if(Math.abs(q)>1.05)hats[p.id+i]=1;if(!hats[p.id+i]||q>1.05||q<-1.05)return;cx=hat(q)||cx;cy=q<-.6||q>.95?-1:q>-.2&&q<.5?1:cy});
+    return {x:cx||sx,y:cy||sy,sx,sy,cx,cy,b:{},go:on('jump'),back:on('stone'),start:on('menu'),select:on('map'),scroll:std?ax(p.axes[3]||0):0,cross:true,btn:()=>false,any:!!(held.length||cx||cy||sx||sy)}}
+  /* a button gets a new job: whatever had it before takes the old button instead */
+  function give(p,a,i){const m=mapOf(p)||{ax:0,sg:1},old=m[a]||[];for(const k in m)if(k!==a&&Array.isArray(m[k])&&m[k].includes(i)&&k!=='left'&&k!=='right'){m[k]=m[k].filter(q=>q!==i);if(!m[k].length)m[k]=old.filter(q=>q!==i)}m[a]=[i];maps[p.id]=m;keep()}
+  const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(maps))}catch(_){}};
+  const btnOf=a=>{const p=cur(),m=p&&mapOf(p);return m&&m[a]&&m[a].length?m[a].map(i=>nameOf(p,i)).join(' or '):''};
+  /* Settings, Controls: every button of the controller in use, changed by pressing the new one */
+  function rows(h,U,list_){const box=U.el('div',h);U.el('h3',box,'','Controller');const p=cur();if(!p){U.el('p',box,'muted','Press any button on your controller, then open this page again.');return}
+    if(!mapOf(p)){U.btn(U.row(box),'Set up its buttons',()=>{for(const m of document.querySelectorAll('.modal'))m.remove();setup()});return}
+    U.el('p',box,'muted','Press Change, then the button you want. It is kept for this controller.');const all=[],sync=()=>all.forEach(([a,b,c])=>{const x=cap&&cap.a===a;b.textContent=btnOf(a)||'none';c.textContent=x?'Press a button':'Change';c.classList.toggle('on',!!x)});
+    for(const [a,n] of list_){const r=U.row(box,n),b=U.el('b',r);b.style.cssText='min-width:60px;text-align:center;border:1px solid currentColor;border-radius:4px;padding:0 6px';const c=U.btn(r,'Change',()=>{cap=cap&&cap.a===a?null:{a,free:false,done:sync};sync()});c.setAttribute('aria-label','Change '+n);all.push([a,b,c])}sync();
+    const r=U.row(box);U.btn(r,'Ask me for all of them',()=>{for(const m of document.querySelectorAll('.modal'))m.remove();setup()});if(p.mapping==='standard')U.btn(r,'Back to normal',()=>{delete maps[p.id];keep();sync()})}
 
   let last=0;
   function read(dt){const now=performance.now();if(now-last>400&&last)for(const k in tap)tap[k]=0;last=now;
-    let pd=padRead();if(wait){if(pd&&(pd.jump||pd.hit||pd.stone||pd.x))pd=null;else wait=false}
+    let pd=padRead();if(wait){if(pd&&(pd.jump||pd.hit||pd.stone||pd.drink||wait>1&&pd.x))pd=wait>1?null:{x:pd.x};else wait=0}
     if(pd&&(pd.x||pd.jump||pd.hit||pd.stone||pd.use||pd.drink))dev='pad'
     let x=dev==='touch'?stick?stick.x:0:dev==='pad'&&pd?pd.x:0;
     if(keys.left||keys.right)x=(keys.right?1:0)-(keys.left?1:0);
     const g=a=>!!((m.l&&does('l')===a)||(m.r&&does('r')===a)||(m.m&&does('m')===a)||keys[a]||fin[a]||tap[a]||pd&&pd[a]);
-    const r={x,jump:g('jump'),hit:g('hit'),stone:g('stone'),up:g('up'),use:g('use'),drink:g('drink'),down:!!(pd&&pd.down||dev==='keys'&&g('stone')),swap,dev};for(const k in tap)tap[k]=0;swap=0;return r}
-  return {read,clear,touch,near,setup:()=>setup(),skip(){ask=null;o.onask&&o.onask('')},get asking(){return !!ask},pad(){list();return {blocked,name:padNow&&padNow.id,known:!!padNow&&(!!maps[padNow.id]||padNow.mapping==='standard'),any:!!navigator.getGamepads}},get dev(){return dev}}}
+    const r={x,jump:g('jump'),hit:g('hit'),stone:g('stone'),up:g('up'),use:g('use'),drink:g('drink'),lift:!!(pd&&pd.lift),down:!!(pd&&pd.down||dev==='keys'&&g('stone')),swap,dev};for(const k in tap)tap[k]=0;swap=0;return r}
+  return {read,clear,touch,near,hush(){wait=Math.max(wait,1)},btnOf,rows,own:{read:look,hush(){cap=null;wait=Math.max(wait,1);clear()},plugged:()=>list().length>0,setup:()=>setup()},setup:()=>setup(),skip(){ask=null;o.onask&&o.onask('')},get asking(){return !!ask},pad(){list();return {blocked,name:padNow&&padNow.id,known:!!padNow&&(!!maps[padNow.id]||padNow.mapping==='standard'),any:!!navigator.getGamepads}},get dev(){return dev}}}
 /* Stone by Day: all drawing. Bold flat shapes on a 4 pixel grid, few colours a place, hard edges, dark outlines; light and shadow are laid over the scene.
    Scenery has its own colours. Anything that carries meaning also has a shape, and takes its colour from the framework's settings. */
 const INK='#1d1230';
@@ -1313,15 +1340,19 @@ const openMap=()=>{if(W.id==='test'||W.id==='storm'||!S.sites.map)return false;d
 function drink(){if(S.flasks>0&&S.hp<pips()&&!G.h.stone){S.flasks--;S.hp=Math.min(pips(),S.hp+flaskHeal());sfx('heal');FW.fx.burst(G.h.x,G.h.y,10,'#8fe0d2')}else sfx('no')}
 /* menus: up, down and jump (or use) on keys and controllers, a tap or click on anything */
 function menu(title,items,note=''){const b=document.getElementById('sdMenu');G.menu={items,i:Math.max(0,items.findIndex(q=>!q.off)),b};b.innerHTML='';b.hidden=false;FW.ui.el('h2',b,'',title);if(note)FW.ui.el('p',b,'',note);items.forEach((q,i)=>{const e=FW.ui.btn(b,'',()=>{G.menu.i=i;pick()});e.append(Object.assign(document.createElement('b'),{textContent:q.t}));if(q.d)e.append(Object.assign(document.createElement('small'),{textContent:q.d}));e.disabled=!!q.off;q.e=e});mark()}
-const mark=()=>G.menu.items.forEach((q,i)=>q.e.classList.toggle('on',i===G.menu.i)),shut=()=>{G.menu=null;document.getElementById('sdMenu').hidden=true;G.h.pj=true;if(C)C.clear();FW.save()};
+const mark=()=>G.menu.items.forEach((q,i)=>q.e.classList.toggle('on',i===G.menu.i)),shut=()=>{G.menu=null;document.getElementById('sdMenu').hidden=true;G.h.pj=true;if(C){C.clear();C.hush()}FW.save()};
 function pick(){const q=G.menu.items[G.menu.i];if(!q||q.off)return;sfx('swap');if(q.run()!==true)shut()}
-function menuTick(inp){const m=G.menu,p=G.was||{},n=m.items.length;let d=(inp.down&&!p.down?1:0)-(inp.up&&!p.up?1:0);if(d)for(let i=0;i<n;i++){m.i=(m.i+d+n)%n;if(!m.items[m.i].off)break}if(d){mark();sfx('swing')}if((inp.jump&&!p.jump)||(inp.use&&!p.use))pick();else if(inp.stone&&!p.stone&&!inp.down)shut()}
+function menuTick(inp){const m=G.menu,p=G.was||{},n=m.items.length;let d=(inp.down&&!p.down?1:0)-(inp.up&&!p.up||inp.lift&&!p.lift?1:0);if(d)for(let i=0;i<n;i++){m.i=(m.i+d+n)%n;if(!m.items[m.i].off)break}if(d){mark();sfx('swing')}if((inp.jump&&!p.jump)||(inp.use&&!p.use&&!inp.lift))pick();else if(inp.stone&&!p.stone&&!inp.down)shut()}
 const growthLine=()=>`Wing ${lvl('wing')} · Stone ${lvl('stone')} · `+EL.map(e=>`${e[0].toUpperCase()+e.slice(1)} ${lvl(e)}`).join(' · ');
 function bellMenu(){const day=isDay();menu(day?'The bell, by day':'The bell, by night',[{t:day?'Ring in the night':'Ring in the day',run(){const k=TABLE.clock;S.time=day?k.day-k.turn/2:0;G.ring=1.4;sfx('bell')}},...stairs(),...maps(),...(W.id!=='town'&&!S.sites.mason?[{t:'Go back to the town',run(){goArea('town',W.id);return true}}]:[]),{t:'Leave it',run(){}}])}
 /* the mason's stairs: from any bell to any bell he has rung */
 const maps=()=>S.sites.map&&W.id!=='storm'?[{t:'Look at the map',run(){G.menu=null;openMap()}}]:[];
 const stairs=()=>S.sites.mason&&Object.keys(S.bells).length>1?[{t:'Take the mason\'s stairs',run(){menu('The stairs',[...['town','east',...PLACES].filter(k=>(k!==W.id||k==='town')&&S.bells[k]).map(k=>({t:k==='town'?'The town bell':k==='east'?'The bell between market and gate':NAMES[k],run(){goArea(k==='east'?'town':k,k==='east'?k:'bell');return true}})),{t:'Stay here',run(){}}]);return true}}]:[];
 function roostMenu(){menu('The roost',[...(S.sites.charms?[{t:'Charms',run(){charmMenu(false);return true}}]:[]),...stairs(),...(Object.keys(S.clear).length?[{t:'Wake a guardian',d:'For its statue in gold: win without being hit',run(){menu('Which one?',[...Object.values(TABLE.foes).filter(k=>k.boss&&S.clear[k.boss]).map(k=>({t:k.title+(S.gold[k.boss]?'  ★':''),run(){rematch(k.boss);return true}})),{t:'Let them sleep',run(){}}]);return true}}]:[]),{t:isDay()?'Back to the day':'Back to the night',run(){}}],growthLine())}
+/* Start and Select on a controller. Nothing on the page can be reached with it while he plays, so what the corner buttons do is in here */
+function pauseMenu(){menu('Paused',[{t:'Back to the game',run(){}},...maps(),{t:'How to play',run(){FW.howto()}},{t:'Buttons',run(){FW.openSettings('controls')}},{t:'Settings',run(){FW.openSettings()}},{t:S.sound?'Sound: on':'Sound: off',run(){GAME.sound.set(!GAME.sound.get());pauseMenu();G.menu.i=G.menu.items.length-1;mark();return true}}])}
+function startKey(){if(turned||C.asking)return;S.learned.menu=1;if(G.menu)shut();else{G.map=false;pauseMenu();sfx('swap')}}
+function selectKey(){if(turned||C.asking||G.menu)return;S.learned.map=1;if(G.map){G.map=false;G.h.pj=true;C.hush();return}if(!openMap()){G.name={t:2.5,s:S.sites.map?'No map in here':'No map yet'};sfx('no')}}
 function rematch(id){G.rematch=id;goArea(id,'fresh');settle((W.arena[0]+7)*T,W.top*T-TABLE.hero.h/2);S.hp=pips();S.flasks=flasksMax();G.hitless=true;G.wipe=.5;tune()}
 function wakeRoost(){G.rematch=null;goArea('town','roost');S.hp=pips();S.flasks=flasksMax()}
 function roadMenu(){const all=CHESTS,n=all.filter(k=>S.caches[k]).length;S.ended=1;FW.save();menu('The road goes on',[{t:'Turn back to the town',run(){}}],`${BUILD.demo?'This is as far as the free story goes for now.':'The next town isn\'t built yet.'} ${[...PLACES,'storm'].filter(k=>S.clear[k]).length} of 4 guardians quiet, ${n} of ${all.length} chests open, ${Object.keys(S.deeds).length} of ${Object.keys(DEEDS).length} deeds.`)}
@@ -1455,8 +1486,10 @@ const mouseSvg=b=>`<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="
 const capName=c=>({Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}[c]||c.replace(/^(Key|Digit)/,'').replace('Numpad','Num '));
 const keyFor=id=>FW.prefs.keys[id]||GAME.actions.find(a=>a.id===id).key,capOf=id=>{const b=['l','r','m'].find(b=>S.mouse[b]===id);return b?mouseSvg(b):`<kbd${keyFor(id)==='Space'?' class="wide"':''}>${capName(keyFor(id))}</kbd>`};
 const KEYS=[['walk','walk',()=>`<kbd>${capName(keyFor('left'))}</kbd><kbd>${capName(keyFor('right'))}</kbd>`],['jump','jump',()=>capOf('jump')],['glide','hold: glide',()=>capOf('jump')],['hit','claw',()=>capOf('hit')],['stone','hold: stone',()=>capOf('stone')],['swap','element',()=>mouseSvg('w')],['use','use',()=>capOf('use')],['drink','drink',()=>capOf('drink')]];
-function learn(inp,dt){const L=S.learned,h=G.h;if(inp.x&&(G.walked=(G.walked||0)+dt)>.6)L.walk=1;if(inp.jump&&h.vy<0)L.jump=1;if(h.glide&&h.fuel<.8)L.glide=1;if(h.swing)L.hit=1;if(h.stone)L.stone=1;if(inp.swap)L.swap=1;if(G.near&&(inp.use||inp.up))L.use=1;if(inp.drink)L.drink=1}
-function keysPicture(){const box=document.getElementById('sdKeys'),l=C.dev==='keys'&&!TOUCH&&!G.h.asleep&&!G.menu?KEYS.filter(k=>!S.learned[k[0]]&&(k[0]==='use'?G.near:k[0]==='drink'?S.hp<pips()-1&&S.opened:!G.boss)):[],html=l.map(([,n,f])=>`<div><span>${f()}</span><b>${n}</b></div>`).join('');box.hidden=!l.length;if(box._h!==html){box._h=html;box.innerHTML=html}}
+/* the same picture for a controller, with its own list of what was used: Start and Select leave it after a while too */
+const PADKEYS=[['walk','walk',()=>'D-pad'],['jump','jump',()=>C.btnOf('jump')],['glide','hold: glide',()=>C.btnOf('jump')],['hit','claw',()=>C.btnOf('hit')],['stone','hold: stone',()=>C.btnOf('stone')],['swap','element',()=>C.btnOf('swapN')],['use','use',()=>'D-pad ↑'],['drink','drink',()=>C.btnOf('drink')],['menu','menu',()=>C.btnOf('menu')],['map','map',()=>S.sites.map?C.btnOf('map'):'']].map(([k,n,f])=>[k,n,()=>{const s=f();return s?`<kbd>${s}</kbd>`:''}]);
+function learn(inp,dt){const pad=C.dev==='pad',L=pad?S.learned.pad||(S.learned.pad={}):S.learned,h=G.h;if(pad){if(S.learned.menu||(G.padT=(G.padT||0)+dt)>25)L.menu=1;if(S.learned.map||S.sites.map&&(G.mapT=(G.mapT||0)+dt)>25)L.map=1}if(inp.x&&(G.walked=(G.walked||0)+dt)>.6)L.walk=1;if(inp.jump&&h.vy<0)L.jump=1;if(h.glide&&h.fuel<.8)L.glide=1;if(h.swing)L.hit=1;if(h.stone)L.stone=1;if(inp.swap)L.swap=1;if(G.near&&(inp.use||inp.up))L.use=1;if(inp.drink)L.drink=1}
+function keysPicture(){const box=document.getElementById('sdKeys'),pad=C.dev==='pad',L=pad?S.learned.pad||{}:S.learned,l=(pad||C.dev==='keys'&&!TOUCH)&&!G.h.asleep&&!G.menu?(pad?PADKEYS:KEYS).filter(k=>!L[k[0]]&&(!pad||k[2]())&&(k[0]==='use'?G.near:k[0]==='drink'?S.hp<pips()-1&&S.opened:!G.boss)):[],html=l.map(([,n,f])=>`<div><span>${f()}</span><b>${n}</b></div>`).join('');box.hidden=!l.length;if(box._h!==html){box._h=html;box.innerHTML=html}}
 
 /* ---- phones: sideways only ---- */
 let turned=false;const isTurned=()=>TOUCH&&innerHeight>innerWidth;
@@ -1466,7 +1499,7 @@ const ICON={jump:'<svg viewBox="0 0 24 24"><path d="M12 3 21 13H15V21H9V13H3Z"/>
 function opening(){S.still=false;S.time=TABLE.clock.day-5;S.opened=0;goArea('town','fresh');G.h.asleep=true;G.name=null;G.wipe=1}
 const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel's name
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.5 demo',saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
+  id:'stone-by-day',name:'Stone by Day',version:'v0.5.1 demo',saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
   layout:{areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)',mobile:{maxWidth:500,areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)'},panes:{main:{canvas:{w:800,h:450,fill:{minW:560,minH:430}},bare:true,label:'The game'},tune:{}}},
   defaults:()=>({area:'town',at:{area:'town',spot:'roost'},opened:0,hp:TABLE.body.pips,flasks:TABLE.body.flasks,chips:0,grow:{wing:0,stone:0,wind:0,earth:0,water:0,fire:0},dry:{},moves:{},sites:{},charms:[],worn:[],clear:{},gold:{},bells:{town:1},seen:{},eye:0,ended:0,caches:{},drop:null,deeds:{},falls:0,room:0,time:TABLE.clock.day-5,still:false,element:0,tune:{},best:{},bestFull:0,runs:[],sound:true,mouse:{l:'hit',r:'stone',m:''},learned:{}}),
   migrations:{},slotMeta:s=>`${Object.keys(s.clear).length?Object.keys(s.clear).length+' guardians quiet':'The desert town'} · ${s.chips} chips`,
@@ -1479,7 +1512,7 @@ const GAME={
     ...(S&&S.moves?[['updraft','Rising wind','Hold jump inside it to ride up.'],['quick','Quick turn','Tap stone in the air: the shell bursts and throws him up once. A statue that has only just formed throws back what hits it.'],['grip','Stone grip','Turn to stone on a wall and he stays there, whatever pours down.']].filter(q=>S.moves[q[0]]).map(q=>q.slice(1)):[]),
     ['Keys and mouse','A and D walk. Space jumps, and holding it glides. Left click claws the way he faces. Hold right click to be stone. The wheel changes element. F or W uses what is in front of you. Q drinks a flask. The arrow keys, S, J and E work too.'],
     ['Change them','Keys: Settings, Controls. Mouse buttons: press T, then Mouse buttons.'],
-    ['Phone and controller','A phone shows its own small controller, sideways only. A real controller wakes up when you press a button on it.']],
+    ['Phone and controller','A phone shows its own small controller, sideways only. A real controller wakes up when you press a button on it. Start opens the menu, Select the map. Its buttons: Settings, Controls.']],
   actions:[{id:'left',label:'Walk left',key:'KeyA',run(){}},{id:'right',label:'Walk right',key:'KeyD',run(){}},{id:'jump',label:'Jump, hold to glide',key:'Space',run(){}},{id:'hit',label:'Claw',key:'KeyJ',run(){}},{id:'stone',label:'Turn to stone (hold)',key:'KeyS',run(){}},{id:'swap',label:'Next element',key:'KeyE',run(){}},{id:'use',label:'Use, talk, enter',key:'KeyF',run(){}},{id:'drink',label:'Drink a flask',key:'KeyQ',run(){}},
     {id:'map',label:'Map',key:'KeyM',run:()=>{if(G.map)G.map=false;else if(!G.menu)openMap()}},
     {id:'tune',label:SIDE,key:'KeyT',run:()=>DR.toggle(SIDE)}],
@@ -1490,6 +1523,8 @@ const GAME={
       onask:(t,i,n)=>{ask.hidden=!t;askT.textContent=t?`${t} (${i} of ${n})`:'';if(!t)FW.save()}});
     const ask=FW.ui.el('div',P.main);ask.id='sdPad';ask.hidden=true;ask.setAttribute('role','status');const askT=FW.ui.el('span',ask);FW.ui.btn(ask,'Stop',()=>C.skip());
     C.touch(P.main,{jump:[ICON.jump,'Jump'],hit:[ICON.hit,'Claw'],stone:[ICON.stone,'Stone'],swap:[ICON.swap,'Element'],drink:[ICON.drink,''],use:[ICON.use,'Use']});
+    /* one reader for controllers: the framework's own would walk the page's buttons with the D-pad and click the picture with the same press */
+    FW.pad({canvas:cv,own:{...C.own,start:startKey,select:selectKey,hello:'Controller on. Start opens the menu',about:()=>`The stick or the D-pad walks, up uses what is in front of you. ${[['jump','jumps, held it glides'],['hit','claws'],['stone','held is stone'],['drink','drinks a flask'],['swapN','changes the element'],['menu','opens the menu'],['map','opens the map, once you have one']].map(([a,s])=>C.btnOf(a)&&C.btnOf(a)+' '+s).filter(Boolean).join(', ')}. In menus the first goes on and the stone button goes back. Change them in Settings, Controls.`,settings:h=>C.rows(h,FW.ui,[['jump','Jump, hold to glide'],['hit','Claw'],['stone','Turn to stone (hold)'],['drink','Drink a flask'],['swapN','Next element'],['swapP','Element before'],['menu','Menu'],['map','Map']])}});
     const mb=FW.ui.btn(P.main,'Map',()=>{if(G.map)G.map=false;else openMap()});mb.id='sdMap';mb.hidden=true;mb.title='Map (M)';
     const mn=FW.ui.el('div',P.main);mn.id='sdMenu';mn.hidden=true;mn.setAttribute('role','dialog');
     const kp=FW.ui.el('div',P.main);kp.id='sdKeys';kp.hidden=true;kp.setAttribute('aria-label','Keys');
@@ -1930,9 +1965,10 @@ function ready(g,x,y,r,part=1,col='--accent'){g.save();g.strokeStyle=css(part>=1
    const G=FW.pad({canvas,buttons:[{id:'jump',label:'Jump',icon:'<svg…>',pad:[0],hide:()=>false}],first:'pad'|'point',touch:true,when:()=>true})
    G.x, G.y (-1 to 1), G.on (steering now), G.held.jump, G.hit.jump (true for the one step it went down), G.dev ('touch' or 'pad'): read them in GAME.update, never in render. when() false gives the cross and the ring back, Start does the same by hand.
    Touch: a stick under the left thumb and buttons on the right; a touch anywhere on the right half is the first button. first says what a phone starts with, Settings can change it; with 'point' the game's own pointer code gets the touches; touch:false leaves the pad off the screen.
-   An unknown controller is asked for button by button, and kept */
+   An unknown controller is asked for button by button, and kept.
+   A game that reads controllers itself MUST say so, or both read the same press: FW.pad({canvas,own:{read,start,select,hush,plugged,setup,settings,hello,about}}). Then nothing on the page can be reached during play, Start and Select are the game's (Start also closes a window), and only windows follow the cross */
 let _pad=null;
-function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'+GAME.id,s={x:0,y:0,on:false,dev:'',hit:{},held:{}};
+function pad(o){const own_=o.own,c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'+GAME.id,s={x:0,y:0,on:false,dev:'',hit:{},held:{}};
   let st=null,touched=matchMedia('(hover:none) and (pointer:coarse)').matches,fin={},tap={},mask=0,dev='',cur=null,nav=false,was={},rep=0,ask=null,wait=false,maps={};const hats={},own={};
   try{maps=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
   const box=ui.el('div',host,'fwPad'),knob=ui.el('div',box,'fwStick');ui.el('i',knob);box.hidden=true;
@@ -1949,7 +1985,7 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'
   addEventListener('blur',()=>{rest();fin={};tap={}});
   /* controllers */
   const list=()=>{try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected!==false)}catch(e){return []}},dn=(p,i)=>{const b=p.buttons[i];return !!b&&(typeof b==='object'?b.pressed||b.value>.45:b>.45)},hat=v=>v<-1.05||v>1.05?-1:Math.round((v+1)*3.5),dz=v=>Math.abs(v)<.25||Math.abs(v)>1.05?0:Math.sign(v)*Math.min(1,(Math.abs(v)-.25)/.6);
-  function read(){const ps=list();if(!ps.length){cur=null;return null}let p=ps.find(q=>cur&&q.index===cur.index)||ps[0];for(const q of ps)if(q!==p&&q.buttons.some((b,i)=>dn(q,i)))p=q;cur=p;p.axes.forEach((v,i)=>{if(Math.abs(v)>1.05)hats[p.id+i]=1});
+  function read(){if(own_)return own_.read();const ps=list();if(!ps.length){cur=null;return null}let p=ps.find(q=>cur&&q.index===cur.index)||ps[0];for(const q of ps)if(q!==p&&q.buttons.some((b,i)=>dn(q,i)))p=q;cur=p;p.axes.forEach((v,i)=>{if(Math.abs(v)>1.05)hats[p.id+i]=1});
     if(ask){asking(p);return null}const std=p.mapping==='standard',m=maps[p.id]||(std?{b:{},ax:0,sx:1,ay:1,sy:1}:null);if(!m){if(p.buttons.some((b,i)=>dn(p,i)))setup();return null}
     let x=dz((p.axes[m.ax]||0)*m.sx),y=dz((p.axes[m.ay]||0)*m.sy),cx=0,cy=0;const sx=x,sy=y;if(std){cx=(dn(p,15)?1:0)-(dn(p,14)?1:0);cy=(dn(p,13)?1:0)-(dn(p,12)?1:0)}
     p.axes.forEach((v,i)=>{if(!hats[p.id+i])return;const k=hat(v);if(k<0)return;cx=k>0&&k<4?1:k>4?-1:0;cy=k<2||k===7?-1:k>2&&k<6?1:0});if(cx||cy){x=cx;y=cy}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
@@ -1974,13 +2010,16 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'
   scroller=e=>{for(;e&&e!==document.body;e=e.parentElement)if(e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY))return e;return null},
   nudge=(a,x)=>{if(a.type==='range'){const st=+a.step||1;a.value=+a.value+x*st*(((+a.max||100)-(+a.min||0))/st>20?Math.ceil(((+a.max||100)-(+a.min||0))/st/20):1)}else a.selectedIndex=Math.max(0,Math.min(a.options.length-1,a.selectedIndex+x));for(const k of ['input','change'])a.dispatchEvent(new Event(k,{bubbles:true}))};
   s.frame=now=>{const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const d=s.raw=s.play?null:read();if(d&&d.any){if(dev!=='pad')dev='pad';lastInput=Date.now();if(saverOn)exitSaver()}
-    const win=[...document.querySelectorAll('#splash,.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),direct=s.live=B.length>0&&!nav&&!win&&!reading()&&(!o.when||!!o.when());
+    const win=[...document.querySelectorAll('#splash,.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),direct=s.live=(B.length>0||!!own_)&&!nav&&!win&&!reading()&&(!o.when||!!o.when());
     box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());document.body.classList.toggle('fwPadOn',!box.hidden);if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
+    if(own_){if(own_.was&&!win&&own_.hush)own_.hush();own_.was=!!win}
     if(!d||dev!=='pad'){letUp();cross.hidden=true;if(!d)nav=false;return}
-    if(!told&&d.any&&!win){told=true;toast(B.length?'Controller on. Start switches between playing and the buttons on the page':'Controller on. The stick moves the cross, the d-pad walks the buttons, A presses, B goes back',6000,{sys:1})}
+    if(!told&&d.any&&!win){told=true;toast(own_&&own_.hello?own_.hello:B.length?'Controller on. Start switches between playing and the buttons on the page':'Controller on. The stick moves the cross, the d-pad walks the buttons, A presses, B goes back',6000,{sys:1})}
     if(wait&&!d.go&&!d.back&&!Object.values(d.b).some(Boolean))wait=false;const edge=k=>d[k]&&!was[k],edgeB=i=>d.btn(i)&&!(was.btns||[])[i],r=win||(direct?null:document.body),A=GAME.pad||{};
     d.btns=[2,3,4,5,6,7].reduce((l,i)=>(l[i]=d.btn(i),l),[]);
-    if(edge('start')&&!win&&(B.length||!d.cross)){if(B.length)nav=!nav;else mode=mode==='ring'?'cross':'ring'}
+    if(own_){if(edge('start')){if(!win)safe(own_.start);else if(win.classList.contains('modal'))win.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}))}else if(edge('select')&&!win)safe(own_.select);
+      const f=document.activeElement;if(direct&&d.any&&f&&f!==document.body&&f.blur)f.blur()}
+    else if(edge('start')&&!win&&(B.length||!d.cross)){if(B.length)nav=!nav;else mode=mode==='ring'?'cross':'ring'}
     if(r){const stick=Math.hypot(d.sx,d.sy)>0,only=!d.cross,inWin=!!win;
       if(!inWin&&stick&&(!only||mode==='cross'))mode='cross';if(d.cx||d.cy||inWin)mode='ring';
       if(mode==='cross'&&!inWin)steerCross(d,stick||downAt?dt:0);
@@ -1995,8 +2034,8 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'
     cross.hidden=!r||!!win||mode!=='cross';if(mode==='cross'&&!win||direct)for(const q of document.querySelectorAll('.fwPadFocus')){q.classList.remove('fwPadFocus');q.blur()}was=d};
   s.poll=()=>{let x=0,y=0,m=0;if(s.play)[x,y,m]=s.play;else if(dev==='pad'){const d=s.raw;if(d&&s.live&&!wait){x=d.x;y=d.y;B.forEach((b,i)=>{if(d.b[b.id])m|=1<<i})}}else if(dev==='touch'){if(st){x=st.x;y=st.y}B.forEach((b,i)=>{if(fin[b.id]||tap[b.id])m|=1<<i})}
     tap={};x=Math.round(x*32)/32;y=Math.round(y*32)/32;if(x!==s.x||y!==s.y||m!==mask)rec.pad(x,y,m);s.x=x;s.y=y;s.on=!!(x||y);s.dev=dev;B.forEach((b,i)=>{const on=!!(m&1<<i);s.hit[b.id]=on&&!(mask&1<<i);s.held[b.id]=on});mask=m};
-  s.thumbs=()=>touched&&thumbs();s.touch=o.touch!==false&&B.length>0;s.plugged=()=>list().length>0;s.about=()=>{const N=['A','B','X','Y','LB','RB','LT','RT'],l=B.filter(b=>b.pad).map(b=>N[b.pad[0]]+' '+b.label.toLowerCase());for(const i in (GAME.pad||{}).acts||{}){const v=GAME.pad.acts[i],a=GAME.actions.find(a=>a.id===(typeof v==='function'?safe(v,''):v));if(a)l.push(N[i]+' '+a.label.toLowerCase())}
-    return (B.length?'The left stick steers, or moves a cross where there is nothing to steer. ':'The left stick moves the cross and A presses there. ')+'The d-pad walks the buttons'+(B.length?' after Start':'')+', A presses, B goes back, the right stick scrolls.'+(l.length?' '+l.join(', ')+'.':'')};s.setup=setup;return _pad=s}
+  s.thumbs=()=>touched&&thumbs();s.touch=o.touch!==false&&B.length>0;s.plugged=()=>list().length>0;s.settings=own_&&own_.settings;s.about=()=>{if(own_)return own_.about?own_.about():'';const N=['A','B','X','Y','LB','RB','LT','RT'],l=B.filter(b=>b.pad).map(b=>N[b.pad[0]]+' '+b.label.toLowerCase());for(const i in (GAME.pad||{}).acts||{}){const v=GAME.pad.acts[i],a=GAME.actions.find(a=>a.id===(typeof v==='function'?safe(v,''):v));if(a)l.push(N[i]+' '+a.label.toLowerCase())}
+    return (B.length?'The left stick steers, or moves a cross where there is nothing to steer. ':'The left stick moves the cross and A presses there. ')+'The d-pad walks the buttons'+(B.length?' after Start':'')+', A presses, B goes back, the right stick scrolls.'+(l.length?' '+l.join(', ')+'.':'')};s.setup=own_?own_.setup:setup;return _pad=s}
 
 /* ---------- recorded runs ----------
    From the moment the page opens it keeps what is needed to play this session again: the save it started from, the seed of its chance, and every press with the step it came at (30 minutes at most, only in memory).
@@ -2082,6 +2121,7 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       ui.choice(h,'Confirm window',[[3500,'3.5 s'],[8000,'8 s']],()=>P.confirmMs,v=>set('confirmMs',+v));
       ui.el('p',h,'muted','Settings here are saved on this device and apply to every save slot.')},
     controls(h){
+      if(_pad&&_pad.settings&&_pad.plugged())_pad.settings(h);
       ui.toggle(h,'Single-key shortcuts',()=>P.hotkeys,v=>set('hotkeys',v));
       const list=ui.el('div',h),rows=[];
       for(const a of GAME.actions){const r=ui.row(list,a.label),k=ui.el('b',r);k.style.cssText='min-width:60px;text-align:center;border:1px solid currentColor;border-radius:4px;padding:0 6px';
