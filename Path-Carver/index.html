@@ -168,6 +168,8 @@ body.rows .autos{display:flex}body.rows .tabbar{display:flex}body.rows .tabbar b
 .pane button:disabled{pointer-events:none}
 .roadpic{display:block;width:100%;max-width:440px;height:auto;margin:0 auto 4px}
 .grow{display:flex;gap:10px;margin:3px 0}.gkey{flex:0 0 7.5em}.how3{font-size:calc(16px*var(--fs))}.how3 .grow{margin:10px 0}
+/* weapon and flasks: under the shop */
+.tools{display:flex;flex-direction:column;gap:5px}.kit .two{min-height:calc(42px*var(--fs))}.kit.one{grid-template-columns:1fr}body.rows .kit.one{grid-template-columns:minmax(0,1fr)}
 /* phone: two short rows of numbers, then the line */
 @media (max-width:640px){
  #app{gap:5px;padding:5px}
@@ -196,10 +198,114 @@ body.rows .autos{display:flex}body.rows .tabbar{display:flex}body.rows .tabbar b
      The placeholder below is a tiny demo (click orbs) to prove the frame works.
 =================================================================== -->
 <script>
+/* ---------- pictures: ground, road, heroes and foes, all drawn by hand in code. No meaning hangs on colour alone: every kind has its own shape. ---------- */
+const ART={key:'',P:null};
+/* two colours mixed; theme colours come as #hex or rgb() */
+function rgbOf(c){c=String(c).trim();let m=c.match(/^#([\da-f]{3,8})$/i);if(m){let h=m[1];if(h.length<6)h=[...h].map(q=>q+q).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}m=c.match(/[\d.]+/g);return m&&m.length>2?m.slice(0,3).map(Number):[128,128,128]}
+function mixc(a,b,t){const p=rgbOf(a),q=rgbOf(b);return 'rgb('+p.map((v,i)=>Math.round(v+(q[i]-v)*t)).join(',')+')'}
+/* natural hues, always mixed into the theme's own ground, so light, dark and high contrast stay readable */
+const HUE={meadow:'#4d8f45',frost:'#8fc3e0',ridge:'#8a7f78',vale:'#c79f3c',warp:'#7a5bb8',plain:'#a9a040',maw:'#8a3a3a',ruins:'#8f8a6a',mire:'#5a7440',under:'#4a4458'};
+function pal(C){
+  const h=document.documentElement,land0=S.run.under?'under':S.run.offer.t,k=[h.dataset.theme,h.dataset.cb,land0,C('--card'),C('--fg'),C('--good')].join();if(ART.key===k)return ART.P;
+  const hc=h.dataset.theme==='contrast',card=C('--card'),fg=C('--fg'),bg=C('--bg'),lum=q=>{const [r,g,b]=rgbOf(q);return r*.3+g*.6+b*.1},light=lum(card)>128,hue=HUE[land0]||HUE.meadow,base=mixc(card,hue,hc?0:light?.3:.2);
+  ART.key=k;return ART.P={land:land0,hc,light,fg,bg,card,hue,g1:base,g2:mixc(base,fg,hc?.07:.035),tuft:mixc(base,hue,hc?.9:.55),dark:mixc(base,light?'#3a2f22':'#000',.45),
+    dirt:hc?'#1c1c1c':mixc(base,light?'#b08a5c':'#7a5a3a',.6),edge:hc?'#8a8a8a':mixc(base,light?'#6e4f2c':'#1a100a',.6),foot:mixc(light?'#b08a5c':'#7a5a3a',light?'#2a1c0c':'#f4e3c8',.5),
+    stone:mixc(card,light?'#7d8694':'#98a3b5',.62),stoneD:mixc(card,light?'#4b5361':'#465063',.7),stoneL:mixc(card,light?'#ffffff':'#d5dde9',.72),
+    ice:mixc(card,'#a9dcf5',light?.8:.5),iceL:light?'#ffffff':'#e8f8ff',bog:mixc(card,'#4c5a24',light?.65:.6),bogL:light?'#2f3a12':'#a9bf62',wood:light?'#7a5230':'#a87848',woodD:'#5a3a1f',line:hc?'#fff':light?'#1d2330':'#05070c',skin:'#e9b98d',steel:'#d3dbe6',
+    info:C('--info'),warn:C('--warn'),bad:C('--bad'),good:C('--good'),sp:C('--special'),acc:C('--accent'),muted:C('--muted')};
+}
+const hash=(x,y,n=1)=>{let h=(x*73856093^y*19349663^n*83492791)>>>0;h=Math.imul(h^h>>>13,1274126177)>>>0;return (h^h>>>16)>>>0};
+/* small pen: shapes from a list of points, filled and outlined */
+function poly(g,pts,fill,line,w=1.5){g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.lineJoin='round';g.stroke()}}
+function blob(g,x,y,rx,ry,fill,line,w=1.5){g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}}
+function lines(g,l,col,w=1.5){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();for(const q of l){g.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)g.lineTo(q[i],q[i+1])}g.stroke();g.lineCap='butt'}
+/* open ground: every land has its own small growth */
+function groundTile(g,P,x,y,px,py){
+  g.fillStyle=(x+y)%2?P.g1:P.g2;g.fillRect(px,py,50,50);const h=hash(x,y),n=h%5,a=px+9+(h>>4)%30,b=py+14+(h>>9)%26,c=P.tuft;if(n>2)return;
+  switch(P.land){
+    case 'meadow':case 'plain':{const t=P.land==='plain'?9:6;lines(g,[[a,b,a-3,b-t],[a,b,a,b-t-2],[a,b,a+3,b-t]],c);if(!n)blob(g,a+9,b-3,1.8,1.8,P.land==='plain'?c:P.stoneL);break}
+    case 'frost':lines(g,[[a-8,b,a-3,b-3,a+3,b-3,a+8,b]],c);break;
+    case 'ridge':poly(g,[[a-5,b],[a-2,b-5],[a+3,b-4],[a+6,b]],c);break;
+    case 'vale':lines(g,[[a,b,a,b-9],[a,b-9,a-3,b-6],[a,b-9,a+3,b-6],[a,b-5,a-3,b-2],[a,b-5,a+3,b-2]],c);break;
+    case 'warp':g.beginPath();g.arc(a,b-3,5,.5,5.2);g.strokeStyle=c;g.lineWidth=1.5;g.stroke();break;
+    case 'maw':lines(g,[[a-9,b,a-3,b-5,a+1,b,a+8,b-6]],c);break;
+    case 'ruins':g.strokeStyle=c;g.lineWidth=1.3;g.strokeRect(a-6,b-7,13,9);break;
+    case 'mire':lines(g,[[a,b,a,b-11],[a+4,b,a+5,b-8]],c);blob(g,a,b-12,1.6,3,c);break;
+    default:blob(g,a,b,3,2,c)}
+}
+function rockTile(g,P,x,y,px,py){const f=hash(x,y,3)%2?1:-1,X=q=>px+25+f*q;blob(g,px+25,py+42,20,5,P.dark);poly(g,[[X(-20),py+41],[X(-17),py+22],[X(-6),py+9],[X(9),py+7],[X(19),py+20],[X(21),py+41]],P.stoneD,P.line);poly(g,[[X(-17),py+22],[X(-6),py+9],[X(9),py+7],[X(3),py+20],[X(-8),py+25]],P.stoneL);poly(g,[[X(3),py+20],[X(9),py+7],[X(19),py+20],[X(21),py+41],[X(7),py+41]],P.stone)}
+function iceTile(g,P,x,y,px,py){poly(g,[[px+5,py+9],[px+20,py+3],[px+44,py+6],[px+47,py+28],[px+41,py+45],[px+14,py+47],[px+3,py+33]],P.ice,P.iceL,1.2);lines(g,[[px+12,py+17,px+22,py+10],[px+15,py+23,px+30,py+12]],P.iceL,1.6);const a=px+25,b=py+32;lines(g,[[a-8,b,a+8,b],[a-4,b-7,a+4,b+7],[a+4,b-7,a-4,b+7]],P.iceL,2)}
+function bogTile(g,P,x,y,px,py,t){poly(g,[[px+3,py+12],[px+17,py+4],[px+38,py+5],[px+47,py+17],[px+46,py+38],[px+33,py+47],[px+12,py+45],[px+3,py+31]],P.bog,P.bogL,1.2);lines(g,[[px+10,py+20,px+16,py+18,px+22,py+20],[px+26,py+36,px+33,py+34,px+40,py+36]],P.bogL,1.6);const h=hash(x,y,5),q=(t*.5+h%10/10)%1;blob(g,px+14+h%22,py+30-q*6,1.5+q*3,1.5+q*3,null,P.bogL,1.4)}
+function mtnTile(g,P,x,y,px,py){blob(g,px+25,py+44,22,4,P.dark);poly(g,[[px+27,py+44],[px+37,py+17],[px+48,py+44]],P.stoneD,P.line);poly(g,[[px+2,py+44],[px+21,py+5],[px+40,py+44]],P.stone,P.line);poly(g,[[px+21,py+5],[px+27,py+18],[px+22,py+15],[px+18,py+20],[px+14,py+18]],P.iceL)}
+function chestTile(g,P,px,py,col){blob(g,px+25,py+39,16,4,P.dark);g.fillStyle=P.wood;g.fillRect(px+10,py+20,30,19);poly(g,[[px+10,py+20],[px+13,py+11],[px+37,py+11],[px+40,py+20]],P.woodD);g.strokeStyle=P.line;g.lineWidth=1.5;g.strokeRect(px+10,py+20,30,19);poly(g,[[px+10,py+20],[px+13,py+11],[px+37,py+11],[px+40,py+20]],null,P.line);g.fillStyle=col;g.fillRect(px+21,py+17,8,9);g.fillRect(px+10,py+30,30,2.5);blob(g,px+38,py+41,3.5,2.5,col,P.line,1);blob(g,px+31,py+43,3.5,2.5,col,P.line,1)}
+function warpTile(g,P,px,py,t){const a=px+25,b=py+25;blob(g,a,b,21,21,P.dark);g.strokeStyle=P.sp;g.lineWidth=3;for(const [r,o] of [[20,0],[15,2.4]]){g.beginPath();g.arc(a,b,r,t*1.2+o,t*1.2+o+4.6);g.stroke()}}
+function totemTile(g,P,px,py,col){blob(g,px+25,py+45,16,4,P.dark);poly(g,[[px+12,py+46],[px+14,py+9],[px+36,py+9],[px+38,py+46]],P.wood,P.line);poly(g,[[px+5,py+13],[px+14,py+5],[px+36,py+5],[px+45,py+13],[px+36,py+14],[px+14,py+14]],col,P.line);blob(g,px+20,py+20,3,3.4,P.iceL,P.line,1);blob(g,px+30,py+20,3,3.4,P.iceL,P.line,1);blob(g,px+20,py+20,1.2,1.4,'#111');blob(g,px+30,py+20,1.2,1.4,'#111');g.fillStyle='#07060c';g.fillRect(px+5,py+27,40,13);g.strokeStyle=col;g.lineWidth=1.5;g.strokeRect(px+5,py+27,40,13)}
+function towerTile(g,P,px,py,col){blob(g,px+25,py+46,20,4,P.dark);poly(g,[[px+7,py+46],[px+9,py+13],[px+41,py+13],[px+43,py+46]],P.stoneD,col,2);for(const q of [6,20,34]){g.fillStyle=P.stone;g.fillRect(px+q,py+5,10,10);g.strokeStyle=col;g.strokeRect(px+q,py+5,10,10)}}
+/* the road: dug earth with the hero's footprints in it, joined from tile to tile */
+function drawRoad(g,P,path,doomed){
+  const c=p=>[p.x*50+25,p.y*50+25],seg=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();path.forEach((p,i)=>{const [x,y]=c(p);if(!i||p.warped){g.moveTo(x,y);g.lineTo(x+.01,y)}else g.lineTo(x,y)});g.stroke();g.lineCap='butt';g.lineJoin='miter'};
+  g.globalAlpha=.82;seg(42,P.edge);seg(36,P.dirt);g.globalAlpha=1;
+  for(let i=1;i<path.length;i++){const p=path[i],q=path[i-1];if(p.warped)continue;const dx=p.x-q.x,dy=p.y-q.y;if(Math.abs(dx)+Math.abs(dy)!==1)continue;g.globalAlpha=i<doomed?.3:.75;
+    for(const [f,s] of [[.3,1],[.62,-1]]){const x=(q.x+dx*f)*50+25-dy*s*5,y=(q.y+dy*f)*50+25+dx*s*5;blob(g,x,y,dx?4:2.2,dx?2.2:4,P.foot);blob(g,x+dx*4.6,y+dy*4.6,1.6,1.6,P.foot)}}
+  g.globalAlpha=1;
+}
+/* what a tile does for you: rails beside a lane, a hook in a bend, studs around a coil */
+function roadMark(g,P,path,i,k,a){
+  const p=path[i],x=p.x*50+25,y=p.y*50+25,q=path[i-1],n=path[i+1],d=q&&!p.warped?[p.x-q.x,p.y-q.y]:n?[n.x-p.x,n.y-p.y]:[1,0];g.globalAlpha=a;
+  if(k.lane&&!k.bend){const [dx,dy]=d;lines(g,[-1,1].map(s=>[x-dx*23-dy*s*20,y-dy*23+dx*s*20,x+dx*23-dy*s*20,y+dy*23+dx*s*20]),P.info,3)}
+  if(k.bend&&n&&q){const e=[n.x-p.x,n.y-p.y];if(Math.abs(e[0])+Math.abs(e[1])===1&&Math.abs(d[0])+Math.abs(d[1])===1){const cx=x+d[0]*18,cy=y+d[1]*18;lines(g,[[cx-e[0]*14,cy-e[1]*14,cx-e[0]*6,cy-e[1]*6]],P.warn,1);g.strokeStyle=P.warn;g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(x-e[0]*18-d[0]*8,y-e[1]*18-d[1]*8);g.quadraticCurveTo(x+(d[0]-e[0])*22,y+(d[1]-e[1])*22,x+d[0]*18+e[0]*8,y+d[1]*18+e[1]*8);g.stroke();g.lineCap='butt'}}
+  if(k.coil){for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){g.beginPath();g.arc(x+u*17,y+v*17,3.2,0,7);g.fillStyle=P.sp;g.fill();g.strokeStyle=P.line;g.lineWidth=1;g.stroke()}}
+  g.globalAlpha=1;
+}
+/* START: a gate the enemies come out of */
+function gate(g,P,x,y){blob(g,x,y+20,20,4,P.dark);g.beginPath();g.moveTo(x-19,y+21);g.lineTo(x-19,y-6);g.quadraticCurveTo(x,y-32,x+19,y-6);g.lineTo(x+19,y+21);g.closePath();g.fillStyle=P.stoneD;g.fill();g.strokeStyle=P.good;g.lineWidth=2.5;g.stroke();g.beginPath();g.moveTo(x-11,y+21);g.lineTo(x-11,y-3);g.quadraticCurveTo(x,y-20,x+11,y-3);g.lineTo(x+11,y+21);g.closePath();g.fillStyle='#07060c';g.fill();blob(g,x-4,y+2,1.8,2.4,P.bad);blob(g,x+4,y+2,1.8,2.4,P.bad)}
+/* heroes, about 44 high, feet at y+19. f: 1 looks right, -1 left. sw: 0 to 1 while striking */
+function drawHero(g,P,id,x,y,f=1,sw=0,t=0,ghost=false){
+  g.save();g.translate(x,y);g.scale(f,1);const L=P.line,cl=ghost?P.sp:P.info,c2=mixc(cl,'#0a1020',.45),sk=P.skin,bob=Math.sin(t*3)*.7;
+  blob(g,0,19,13,4,'rgba(0,0,0,.35)');lines(g,[[-4,10,-5,18],[4,10,5,18]],L,6);lines(g,[[-4,10,-5,17],[4,10,5,17]],'#4a3626',3.5);g.translate(0,bob);
+  const cloak=w=>poly(g,[[-6,-6],[6,-6],[w,13],[-w,13]],cl,L),head=(r=6.5)=>{blob(g,0,-12,r,r,sk,L);blob(g,2.6,-12,1,1.5,'#111')},arm=(x1,y1)=>{lines(g,[[3,-2,x1,y1]],L,5.5);lines(g,[[3,-2,x1,y1]],c2,3)};
+  const tip=(a,len,ox,oy)=>[ox+Math.cos(a)*len,oy+Math.sin(a)*len];
+  if(id==='vanguard'){const a=-1.35+sw*2.1,[tx,ty]=tip(a,24,9,2);cloak(9);head();poly(g,[[-7,-11],[-7,-17],[0,-21],[7,-17],[7,-14],[1,-14],[1,-11]],P.steel,L);poly(g,[[-1,-21],[-9,-25],[-12,-17],[-6,-18]],P.bad,L,1);arm(9,2);lines(g,[[9,2,tx,ty]],L,6);lines(g,[[9,2,tx,ty]],P.steel,3.2);lines(g,[[tip(a-1.57,5,...tip(a,4,9,2)),tip(a+1.57,5,...tip(a,4,9,2))].flat()],P.warn,3);poly(g,[[-14,-4],[-4,-4],[-4,5],[-9,12],[-14,5]],P.steel,L);lines(g,[[-9,-2,-9,8],[-12,2,-6,2]],cl,2)}
+  else if(id==='sniper'){const k=-sw*5;cloak(8);head();poly(g,[[-8,-8],[-7,-18],[0,-21],[7,-17],[5,-14],[-2,-13],[-3,-7]],c2,L);arm(8,1);lines(g,[[-4+k,3,26+k,-3]],L,6);lines(g,[[-4+k,3,5+k,1.3]],P.wood,4);lines(g,[[5+k,1.3,26+k,-3]],P.steel,3);blob(g,9+k,-4,3,2,P.steel,L,1);if(sw>.5)blob(g,29,-3.5,4,3,P.warn)}
+  else if(id==='pyro'){cloak(11);head();poly(g,[[-11,-14],[11,-14],[5,-17],[-2,-30],[-6,-17]],c2,L);poly(g,[[-6,-17],[5,-17],[4,-19],[-5.5,-19]],P.warn);arm(10,0);lines(g,[[11,15,12,-14]],L,5);lines(g,[[11,15,12,-14]],P.wood,2.8);const z=1+sw*.7+Math.sin(t*9)*.08;poly(g,[[12-6*z,-15],[12-4*z,-22*z*.98],[12-1,-18-4*z],[12+1*z,-19-8*z],[12+4*z,-20-2*z],[12+6*z,-15],[12,-11]],P.warn,L,1);blob(g,12,-16,2.6*z,3*z,'#fff2b0')}
+  else if(id==='rail'){const k=-sw*4;cloak(9);head();g.fillStyle=c2;g.fillRect(-7,-19,14,6);g.strokeStyle=L;g.strokeRect(-7,-19,14,6);blob(g,3,-12.5,3.6,3,P.acc,L,1.2);g.fillStyle=L;g.fillRect(-9+k,-5,38,12);g.fillStyle=P.steel;g.fillRect(-7+k,-3,34,3);g.fillRect(-7+k,2,34,3);g.fillStyle=sw>.4?'#fff':P.info;g.fillRect(-2+k,0,27,2);for(const q of [2,10,18]){g.fillStyle=c2;g.fillRect(q+k,-5,3,12)}}
+  else if(id==='geo'){const a=-1.7+sw*2,[tx,ty]=tip(a,20,8,2);cloak(12);head(7);poly(g,[[-7,-13],[-8,-19],[0,-21],[8,-19],[7,-14]],P.stone,L);poly(g,[[-7,-18],[-14,-23],[-10,-15]],P.iceL,L,1);poly(g,[[7,-18],[14,-23],[10,-15]],P.iceL,L,1);poly(g,[[-5,-9],[6,-9],[4,-1],[0,2],[-4,-1]],P.wood,L,1);arm(8,2);lines(g,[[8,2,tx,ty]],L,5);lines(g,[[8,2,tx,ty]],P.wood,3);g.save();g.translate(tx,ty);g.rotate(a);poly(g,[[-5,-9],[6,-9],[6,9],[-5,9]],P.stone,L);g.restore()}
+  else if(id==='cryo'){cloak(11);head();g.beginPath();g.arc(0,-13,9,2.6,6.6);g.strokeStyle=L;g.lineWidth=7;g.stroke();g.strokeStyle='#f3f8fc';g.lineWidth=4.5;g.stroke();blob(g,0,-5,8,3,'#f3f8fc',L,1);arm(10,0);lines(g,[[11,15,12,-10]],L,5);lines(g,[[11,15,12,-10]],P.steel,2.6);const z=1+sw*.5;poly(g,[[12,-12-15*z],[12+5*z,-18],[12,-9],[12-5*z,-18]],P.iceL,L,1.2);lines(g,[[12,-12-12*z,12,-11]],P.info,1.5);if(sw>.3)lines(g,[[19,-18,24,-18],[17,-24,21,-28]],P.info,2)}
+  else{cloak(9);head();blob(g,0,-16,13,3.2,c2,L);poly(g,[[-6,-17],[-4,-24],[4,-24],[6,-17]],c2,L);arm(10,1);lines(g,[[11,16,11,-16]],L,5);lines(g,[[11,16,11,-16]],P.wood,3);g.save();g.translate(-8,3);g.rotate(-.5);g.fillStyle='#efe2c0';g.fillRect(-4,-8,8,15);g.strokeStyle=L;g.lineWidth=1.3;g.strokeRect(-4,-8,8,15);lines(g,[[-2,-4,2,-4,2,0,-2,0,-2,4,2,4]],'#6b4a2a',1.3);g.restore();if(sw>.3)blob(g,11,-19,4+sw*3,4+sw*3,null,P.acc,2)}
+  g.restore();
+}
+/* foes: s is the size, col says stunned, slowed, hit; shape says what kind it is */
+function drawFoe(g,P,e,x,y,s,col,f,boss){
+  const L=P.line,u=s/22,w=Math.sin((e.x+e.y)*9),d2=mixc(col,'#0a0610',.4),eye=(a,b,r=1.6)=>{blob(g,a,b,r*1.35,r*1.5,'#fff',L,.8);blob(g,a+.6,b,r*.6,r*.8,'#111')};
+  g.save();g.translate(x,y);g.scale(u*f,u);blob(g,0,12,10,3,'rgba(0,0,0,.35)');const legs=(a,b=11.5,ww=3.5)=>lines(g,[[-a,6,-a-w*2,b],[a,6,a+w*2,b]],L,ww);
+  if(boss){
+    if(boss==='Brood'){lines(g,[[-8,0,-17,-7-w,-20,8],[-8,2,-15,1,-16,11],[8,0,17,-7+w,20,8],[8,2,15,1,16,11]],L,2.6);blob(g,-4,-3,10,9,col,L);for(const [a,b] of [[-8,-7],[-1,-8],[-6,0],[1,-1]])blob(g,a,b,2.6,2.6,'#f4efe2',L,.8);blob(g,8,2,5.5,5,d2,L);eye(7,0);eye(11,0);lines(g,[[9,6,8,9],[12,5,13,8]],'#fff',1.4)}
+    else if(boss==='Shade'){g.globalAlpha*=.85;poly(g,[[-10,11],[-11,-5],[-6,-14],[3,-15],[10,-7],[10,11],[6,7],[3,12],[-1,7],[-5,12],[-7,8]],col,L);blob(g,1,-6,2.4,3.4,'#fff');blob(g,7,-6,2,3.2,'#fff');blob(g,4,1,2,2.6,L);lines(g,[[-10,-2,-16,1+w,-15,5],[10,-1,15,1-w,16,5]],col,3)}
+    else if(boss==='Mender'){legs(4);poly(g,[[-8,-5],[8,-5],[11,9],[-11,9]],col,L);blob(g,1,-9,6,6,'#e8e2d0',L);blob(g,-1,-9,1.6,2,'#111');blob(g,4,-9,1.6,2,'#111');lines(g,[[-3,-14,-7,-20],[4,-14,8,-20]],P.wood,2.4);lines(g,[[13,12,13,-10]],L,4);lines(g,[[13,12,13,-10]],P.wood,2.2);g.fillStyle=P.good;g.strokeStyle=L;g.lineWidth=1;for(const q of [[9,-17,8,3],[11.5,-19.5,3,8]]){g.fillRect(...q)}g.strokeRect(9,-17,8,3)}
+    else if(boss==='Warden'){legs(4,11.5,5);poly(g,[[-10,-6],[10,-6],[8,8],[-8,8]],P.steel,L);poly(g,[[-3,-6],[3,-6],[2,8],[-2,8]],col);poly(g,[[-6,-6],[-7,-16],[0,-20],[7,-16],[6,-6]],P.steel,L);g.fillStyle='#111';g.fillRect(-3,-13,10,3);poly(g,[[0,-20],[-8,-24],[-6,-17]],col,L,1);lines(g,[[13,12,13,-18]],L,3.6);lines(g,[[13,12,13,-14]],P.wood,2);poly(g,[[10,-15],[13,-23],[16,-15]],P.steel,L,1)}
+    else if(boss==='First Carver'){legs(4);poly(g,[[-5,-8],[6,-8],[12,11],[-12,11]],mixc(col,'#0a0610',.6),L);poly(g,[[-8,-5],[-8,-15],[1,-21],[8,-14],[7,-5],[2,-3]],mixc(col,'#0a0610',.6),L);blob(g,3,-10,4,4.6,'#050308');blob(g,2,-10,1,1.5,P.warn);blob(g,5,-10,1,1.5,P.warn);const a=.25*w;lines(g,[[12,11,13+a*6,-15]],L,4);lines(g,[[12,11,13+a*6,-15]],P.wood,2.2);lines(g,[[5,-11,13+a*6,-17,21,-10]],L,5);lines(g,[[5,-11,13+a*6,-17,21,-10]],P.steel,2.8)}
+    else{legs(5,11.5,6);poly(g,[[-11,-8],[11,-8],[12,7],[-12,7]],col,L);blob(g,1,-11,6,5.5,d2,L);eye(0,-12);eye(5,-12);lines(g,[[-1,-8,6,-8]],L,1.5);poly(g,[[3,-6],[16,-6],[16,6],[9.5,12],[3,6]],P.stone,L);poly(g,[[6,-3],[13,-3],[13,4],[9.5,8],[6,4]],P.stoneD);lines(g,[[-12,-6,-16,4]],L,6)}
+  }
+  else if(e.sv){lines(g,[[-3,5,-8,12],[3,5,8,12],[0,5,0,12]],L,2.4);poly(g,[[-6,-6],[6,-6],[8,7],[-8,7]],'#c9b68a',L);blob(g,1,-9,5,5,P.skin,L);blob(g,1,-12,9,2.4,P.woodD,L,1);poly(g,[[-3,-13],[-2,-18],[5,-18],[6,-13]],P.woodD,L,1);blob(g,3.5,-9,1,1.4,'#111');lines(g,[[5,-2,15,-4]],L,4.5);lines(g,[[6,-2,15,-4]],P.warn,2.6)}
+  else if(e.om==='charge'){lines(g,[[-7,5,-9-w*2,12],[-3,5,-3+w*2,12],[4,5,4-w*2,12],[8,5,9+w*2,12]],L,3);poly(g,[[-12,-2],[-6,-9],[4,-10],[11,-5],[13,2],[8,7],[-9,7]],col,L);poly(g,[[8,-7],[10,-15],[15,-17],[13,-8]],'#f4efe2',L,1);poly(g,[[13,-3],[20,-7],[19,-1],[14,1]],'#f4efe2',L,1);eye(9,-3)}
+  else if(e.om==='leap'){const j=e.leapT>0?-3:0;lines(g,[[-7,5,-13,2,-10,12,-5,12],[6,6,9,12,13,12]],L,3.2);blob(g,0,2+j,11,8,col,L);blob(g,0,5+j,7,4,mixc(col,'#fff',.45));eye(3,-6+j,2.6);eye(9,-4+j,2.6);lines(g,[[4,3+j,11,2+j]],L,1.4)}
+  else if(e.om==='knot'){g.lineCap='round';for(const [q,wd] of [[L,8],[col,5.2]]){g.strokeStyle=q;g.lineWidth=wd;g.beginPath();g.moveTo(-13,9);g.bezierCurveTo(-13,-12,3,-12,2,0);g.bezierCurveTo(1,10,-9,8,-6,-1);g.bezierCurveTo(-3,-12,9,-14,11,-7);g.stroke()}g.lineCap='butt';blob(g,11,-8,4.6,4,col,L);eye(12,-9);lines(g,[[15,-7,19,-6],[19,-6,21,-8],[19,-6,21,-4]],P.bad,1.2)}
+  else if(e.om==='gnaw'){lines(g,[[-10,5,-17,3,-20,8]],L,2.4);lines(g,[[-5,7,-6-w*2,12],[4,7,5+w*2,12]],L,3);poly(g,[[-11,6],[-9,-4],[0,-8],[8,-5],[15,2],[9,8],[-7,9]],col,L);blob(g,1,-9,3.6,3.6,d2,L,1);eye(8,-2);poly(g,[[10,4],[15,3],[14,10],[11,10]],'#fff',L,1)}
+  else if(e.om==='hex'){poly(g,[[-9,12],[-6,-5],[6,-5],[9,12]],mixc(col,'#0a0610',.3),L);poly(g,[[-8,-5],[-2,-20],[8,-5]],mixc(col,'#0a0610',.55),L);blob(g,3,-4,3.6,3,'#050308');blob(g,2,-4,.9,1.2,P.warn);blob(g,5,-4,.9,1.2,P.warn);lines(g,[[-4,2,4,9],[4,2,-4,9]],'#fff',2)}
+  else if(e.run){lines(g,[[-3,3,-9-w*3,11],[2,3,8+w*3,11]],L,3);poly(g,[[-7,-4],[3,-8],[6,2],[-4,5]],col,L);blob(g,7,-9,5.4,4.6,col,L);poly(g,[[3,-12],[-5,-17],[4,-8]],col,L,1);eye(9,-10)}
+  else if(e.tank){legs(5,12,6);poly(g,[[-11,-7],[9,-7],[12,7],[-10,8]],col,L);blob(g,4,-9,6,5.4,d2,L);poly(g,[[-3,-9],[-2,-15],[5,-17],[11,-13],[11,-9]],P.steel,L);poly(g,[[4,-16],[5,-23],[8,-15]],P.steel,L,1);eye(5,-7);eye(9,-7);lines(g,[[11,-4,15,5]],L,5);lines(g,[[15,8,18,-9]],L,6);lines(g,[[15,8,18,-9]],P.wood,3.6)}
+  else{legs(3);poly(g,[[-6,-3],[6,-3],[7,8],[-7,8]],d2,L);blob(g,1,-6,7.2,6.2,col,L);poly(g,[[-5,-8],[-14,-11],[-6,-3]],col,L,1.2);poly(g,[[7,-8],[15,-11],[8,-3]],col,L,1.2);eye(0,-7);eye(5,-7);lines(g,[[0,-2.6,5,-2.6]],L,1.3);lines(g,[[7,3,12,-4]],L,4);lines(g,[[8,2,12,-4]],P.wood,2.4)}
+  g.restore();
+  /* what is wrong with it, as signs and not only as a colour */
+  if(e.stun>0){const n=performance.now()/250;for(let i=0;i<3;i++){const a=n+i*2.1;lines(g,[[x+Math.cos(a)*9*u-2.5,y-s*.75+Math.sin(a)*3,x+Math.cos(a)*9*u+2.5,y-s*.75+Math.sin(a)*3],[x+Math.cos(a)*9*u,y-s*.75+Math.sin(a)*3-2.5,x+Math.cos(a)*9*u,y-s*.75+Math.sin(a)*3+2.5]],P.warn,2)}}
+  if(e.slow>0||e.cold>=1){for(const q of [-7,0,7])poly(g,[[x+q*u-2.5,y+s*.55],[x+q*u,y+s*.55-6-(e.cold||0)],[x+q*u+2.5,y+s*.55]],P.iceL,P.info,1)}
+  if(e.cold>=10||e.stun>0&&e.cold>=4){g.globalAlpha*=.45;poly(g,[[x-s*.6,y+s*.6],[x-s*.7,y-s*.2],[x-s*.2,y-s*.8],[x+s*.5,y-s*.6],[x+s*.7,y+s*.6]],P.ice,P.iceL,2);g.globalAlpha=1}
+}
 /* a finger and no mouse: texts then leave out the keys */
 const TOUCH=typeof matchMedia==='function'&&matchMedia('(hover:none)').matches;
 /* v21: the board is the biggest thing on screen. Tools are short buttons in one rail (a row on a phone), everything else is in a panel that stays closed.
    Choices wait behind the ✨ button and are asked together after a boss; hints are one line at the top. On a tall screen the board is drawn turned by 90 degrees. */
+/* v24: pictures are in art.js, which build.py puts in front of this file. */
 /* Path Carver v17: carve the road the enemies walk. The shape of the trail is your build.
    v17 adds: one more secret, the Archive.
    v16 added: surveyors (waves that come for the best part of your trail), shorter tabs.
@@ -212,9 +318,9 @@ const TOUCH=typeof matchMedia==='function'&&matchMedia('(hover:none)').matches;
    v7 added: totems, hero evolutions, omens (enemies that punish a trail shape), four more trials, records and outposts.
    v6 adds: trail limit (old tiles crumble), flow (lanes, bends, coils), territories, new augments, automation,
    ascension with a star map, trials, and reshaping with ley stones. All numbers live in B and the tables below it. */
-const COLS=16,ROWS=10,TILE=50,T_EMPTY=0,T_ROCK=1,T_ICE=2,T_MTN=3,T_GOLD=4,T_WARP=5,T_LEY=6,T_TOT=7,T_KEEP=8,T_STONE=9,T_SEAL=10,T_LAMP=11,T_DOOR=12;
+const COLS=16,ROWS=10,TILE=50,T_EMPTY=0,T_ROCK=1,T_ICE=2,T_MTN=3,T_GOLD=4,T_WARP=5,T_LEY=6,T_TOT=7,T_KEEP=8,T_STONE=9,T_SEAL=10,T_LAMP=11,T_DOOR=12,T_BOG=13;
 const B={
-  enemy:{hp:50,grow:1.41,soft:22,growSoft:1.30,count:5,perWave:1.5,maxCount:24,speed:1.6,speedWave:.045,speedCap:1.3,hit:7,hitWave:2,hitGrow:1.045},
+  enemy:{hp:50,grow:1.41,soft:20,growSoft:1.30,count:5,perWave:1.5,maxCount:24,speed:1.6,speedWave:.045,speedCap:1.3,hit:7,hitWave:2,hitGrow:1.045},
   boss:{every:5,hp:5.5,speed:.72,gold:60,goldWave:12,xp:40},tank:{hp:2.1,speed:.72},runner:{hp:.55,speed:1.6,from:4},
   heat:{hp:.2,speed:.12,hit:.15,loot:.2,stars:.08,max:10},
   loot:{kill:3,killWave:1,wave:20,waveWave:6,cache:22,cacheWave:8,xpKill:1,xpKillWave:.35,xpWave:8,xpWaveWave:3},
@@ -222,13 +328,14 @@ const B={
   trail:{limit:30,ice:.12,mtn:.08,gold:.08},
   flow:{laneFull:6,laneTop:2.4,bendChain:1.7,bendLone:.7,laneMin:4,lane:.03,bendStall:.15,bendMana:.05,bendWeak:.04,coil:.022,rock:.02},
   train:{base:70,grow:1.38,dmg:4,hp:16},
-  asc:{wave:20,base:3,per:.6,power:.05,loot:.06},
+  asc:{wave:20,base:5,per:.6,power:.05,loot:.06},
   re:{wave:50,base:3,work:1,worksTop:3,workStep:9,easeAfter:4,ease:4,giveUp:12,workCap:45,per:.25,stars:.08},
   start:{share:.3,max:16},wind:.4,offline:{rate:.5,cap:8*3600},trialWave:15,
   ward:{from:10},omen:{from:13,ramp:.15,max:6,leap:3,heal:.08},fury:{after:75,ramp:20},evo:{waves:[20,40],power:.6},
   totem:{from:10,reach:2.3,drum:.14,frost:.7,lens:.35,hook:4,storm:.6},order:{rank:6,top:20,gold:.15,xp:2},welcome:{hp:.75,runs:2},rematch:{from:8,gold:.5},daily:{from:20,wave:15,stars:2},lateOmen:28,
   border:{waves:[16,31,46],loot:.2,moves:3,pack:4},
   post:{min:20,gold:.45,xp:12,star:1/30,ley:1/400,max:4},
+  arm:{pow:.16,old:.12,slow:2,splash:.45,near:1.35,jump:.8,echo:.6,reach:6,arc:[.6,.4],giant:.6},flask:{n:3,heal:.5,tar:4},cold:{max:10,slow:.07,hit:.03,fade:1.2,freeze:1.4},bog:{sink:.03,boss:.01},
   cross:{every:10,at:7},stampWave:25,ley:{frost:.7,ember:.35},
 };
 const HEROES={
@@ -237,6 +344,7 @@ const HEROES={
   pyro:{n:'Pyromancer',unlockCost:500,mp:5,hp:100,mana:60,dmg:30,cd:1.15,geom:'splash',range:3.6,blind:0,aff:'bend',desc:'5 move. Fireballs splash 1.55 tiles. Bends count double.'},
   rail:{n:'Railgunner',unlockCost:900,mp:5,hp:95,mana:55,dmg:36,cd:1.05,geom:'line',range:16,blind:0,aff:'lane',desc:'5 move. A beam through a whole row or column. Lanes count double.'},
   geo:{n:'Geomancer',trials:3,mp:6,hp:110,mana:60,dmg:30,cd:.9,geom:'quake',range:4.6,blind:0,aff:'bend',desc:'6 move. Shakes every enemy on ice, mountains or a bend within 4.6 tiles. Bends count double.'},
+  cryo:{n:'Cryomancer',life:2,mp:5,hp:100,mana:60,dmg:19,cd:.42,geom:'bolt',range:3.4,blind:0,desc:'5 move. Fast bolts. Each adds cold: 7% slower and 3% more damage taken, up to ten, then the enemy freezes. Cold lands twice on ice and swamp.'},
   wander:{n:'Wanderer',carver:1,mp:7,hp:115,mana:60,dmg:30,cd:.8,geom:'road',range:2.2,blind:0,desc:'7 move. Strikes every enemy that stands on a sigil, however far away. Without one, reaches 2.2 tiles and hits for half.'},
 };
 const LANDS={
@@ -247,6 +355,7 @@ const LANDS={
   warp:{s:{bend:2.2,coil:.4},n:'🌀 Warpwood',desc:'Three warp pairs. Enemies +10% speed.',rock:10,ice:8,mtn:4,gold:6,warp:3,speed:1.1},
   plain:{s:{lane:2.6,coil:.3},n:'🌾 Open Plain',leap:3,desc:'No rocks, trail limit +12. Enemies +20% speed, and a third of them hop across coils.',rock:0,ice:5,mtn:2,gold:6,warp:1,trail:12,speed:1.2},
   maw:{s:{lane:1.3,bend:1.3,coil:1.3},n:'🕳️ The Maw',desc:'Everything at once. Enemies +50% HP, all loot +60%.',rock:12,ice:18,mtn:14,gold:10,warp:2,hp:1.5,loot:1.6,need:6},
+  mire:{s:{bend:1.6,coil:1.6,lane:.4},n:'🐸 Blackmire',desc:'Deep swamp. Enemies walk at half speed there, and each swamp tile takes 3% of their HP, down to half. Enemies +40% HP.',rock:9,ice:0,mtn:3,gold:8,warp:1,bog:34,hp:1.4,life:4},
   ruins:{s:{coil:2.2,bend:.4},n:'🏛️ Old Ruins',desc:'Crowded. Each rock beside your trail gives +2% damage. Enemies +10% HP.',rock:32,ice:3,mtn:3,gold:8,warp:1,rockDmg:1,hp:1.1},
 };
 const BOSSES=[
@@ -266,7 +375,7 @@ const PACTS=[
   {id:'walk',n:'🚶 Walk On',desc:'No deal. Heal to full and refill mana.',m:{},go:r=>{r.hero.hp=r.hero.maxHp;r.hero.mana=r.hero.maxMana}},
 ];
 /* reach wave 25 with a hero: every hero gets the banner. Reach it in a territory: runs there open with an augment. */
-const BANNERS={vanguard:'+20% max HP',sniper:'8% chance to hit for 2.5 times the damage',pyro:'Skills cost 20% less mana',rail:'Lanes count from 3 tiles',geo:'Trail limit +8',wander:'+2 moves back the first time you draw a sigil in a run'};
+const BANNERS={vanguard:'+20% max HP',sniper:'8% chance to hit for 2.5 times the damage',pyro:'Skills cost 20% less mana',rail:'Lanes count from 3 tiles',geo:'Trail limit +8',cryo:'Ice and swamp slow by 60%, not 50%',wander:'+2 moves back the first time you draw a sigil in a run'};
 const LEYS=[{k:'flow',n:'Flow',desc:'trail beside it counts double',col:'--special'},{k:'frost',n:'Frost',desc:'enemies beside it are 30% slower',col:'--info'},{k:'ember',n:'Ember',desc:'enemies beside it take 35% of your damage per tile',col:'--warn'}];
 const MAXLV=3,AUGMENTS=[ // each can be taken three times
   {id:'lanes',n:'📏 Ley Rails',desc:'Lane tiles give +1.5% more damage each.'},
@@ -305,6 +414,7 @@ const EVOS={
   pyro:[{id:'inferno',n:'🌋 Inferno',desc:'Fireballs splash 2.6 tiles.'},{id:'cinder',n:'🕯️ Cinders',desc:'Hits burn for 120% of your damage over 3 seconds.'}],
   rail:[{id:'crossf',n:'✚ Crossfire',desc:'The beam always fires in all four directions.'},{id:'capac',n:'🔋 Capacitor',desc:'+15% damage for each enemy the beam has passed through.'}],
   geo:[{id:'tect',n:'🌍 Tectonic',desc:'Reach +2.4 tiles.'},{id:'fault',n:'🫨 Faultline',desc:'Shaken enemies are stunned for a quarter second.'}],
+  cryo:[{id:'flurry',n:'🌨️ Flurry',desc:'Fires at three enemies at once.'},{id:'shatter',n:'💎 Shatter',desc:'Enemies that die cold burst for a quarter of their max HP.'}],
   wander:[{id:'gloss',n:'📝 Margins',desc:'Enemies beside a court count as standing on a sigil.'},{id:'over',n:'🔁 Overwritten',desc:'Where two sigils share a tile, you strike for each of them.'}],
 };
 const EVO=Object.values(EVOS).flat();
@@ -418,6 +528,7 @@ const SIG={
   pyro:{n:'Wildfire',mana:25,cd:15,desc:'The whole trail burns for 5 seconds: 60% of your damage a second.',cast:r=>{r.burn=5}},
   rail:{n:'Overcharge',mana:25,cd:16,desc:'For 6 seconds the beam fires in all four directions.',cast:r=>{r.over=6}},
   geo:{n:'Upheaval',mana:25,cd:12,desc:'Three trail tiles rise into mountains and stay for the run.',cast:r=>{const c=r.path.slice(1,-1).filter(p=>r.grid[p.y][p.x]===T_EMPTY);for(let i=0;i<3&&c.length;i++){const p=c.splice(Math.floor(Math.random()*c.length),1)[0];r.grid[p.y][p.x]=T_MTN;ring(p.x,p.y,.7,'--warn',.4)}}},
+  cryo:{n:'Whiteout',mana:24,cd:14,desc:'Every enemy takes six cold at once.',cast:r=>{ring(7.5,4.5,8,'--info',.35);for(const e of r.enemies)chill(e,6)}},
   wander:{n:'Rewrite',mana:24,cd:13,desc:'Every enemy on a sigil is struck for 200% and walks that sigil again.',cast:r=>{for(const e of r.enemies){const q=Object.values(SIG_ON).filter(q=>e.idx-1>=q.a&&e.idx-1<=q.b).sort((a,b)=>a.a-b.a)[0];if(!q)continue;const t=r.path[q.a];beam(e,t,'--accent',.3);if(!e.boss||!e.rew){e.rew=1;e.idx=q.a+1;e.x=t.x;e.y=t.y;e.atkCd=0}damageEnemy(e,power()*2)}}},
 };
 const skill=i=>SKILLS[i]||SIG[S.run.hero.id];
@@ -431,14 +542,14 @@ const beam=(a,b,col,t)=>FXS.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,col,t});
 const heal=(r,f)=>{r.hero.hp=Math.min(r.hero.maxHp,Math.round(r.hero.hp+r.hero.maxHp*f))};
 /* a message takes the one line at the top; news (rare, lasting) also shows for a moment over the board */
 let MSG={t:'',at:-99},anim=0;
-const NEWS=/^(New sigil|Two signs|Unlocked|Trial won|Ascended|The land is|The map is|Relic|Great work done|Road rank|Boxed in|The Surveyor reached|You held|Surveyors have|Boss down|Second Wind|The enemies lose|An old stone|The door|The First|The stone|A court has|Evolved)|raised a banner|lesson learned|teaches/;
-const say=t=>{LOG.unshift(t);LOG.length=Math.min(LOG.length,12);logNew=true;if(NEWS.test(t)&&U.bar)FW.toast(t,0,{keep:true,at:/Unlocked|raised a banner|teaches/.test(t)?'heroes':/Ascended/.test(t)?'perks':/stone|sigil|sign/i.test(t)?'goals':/court|Posts?\b/.test(t)?'posts':''});else MSG={t:short(t,86),at:anim}};
+const NEWS=/^(Found|New sigil|Two signs|Unlocked|Trial won|Ascended|The land is|The map is|Relic|Great work done|Road rank|Boxed in|The Surveyor reached|You held|Surveyors have|Boss down|Second Wind|The enemies lose|An old stone|The door|The First|The stone|A court has|Evolved)|raised a banner|lesson learned|teaches/;
+const say=t=>{LOG.unshift(t);LOG.length=Math.min(LOG.length,12);logNew=true;if(NEWS.test(t)&&U.bar)FW.toast(t,0,{keep:true,at:/^Found/.test(t)?'armory':/Unlocked|raised a banner|teaches/.test(t)?'heroes':/Ascended/.test(t)?'perks':/stone|sigil|sign/i.test(t)?'goals':/court|Posts?\b/.test(t)?'posts':''});else MSG={t:short(t,86),at:anim}};
 const short=(t,n=64)=>{t=String(t);if(t.length<=n)return t;const m=t.match(/^.{12,}?[.!?](?= )/);return m?m[0]:t};
 const heroPos=()=>S.run.path[S.run.path.length-1];
 const isWalked=(x,y)=>S.run.path.some(p=>p.x===x&&p.y===y);
 const inBounds=(x,y)=>x>=0&&x<COLS&&y>=0&&y<ROWS;
 const digs=()=>!!S.run.under||worn('shovel');
-const solid=(x,y)=>{const c=S.run.grid[y][x];return c===T_ROCK?!digs():c>=T_LEY&&c!==T_LAMP};
+const solid=(x,y)=>{const c=S.run.grid[y][x];return c===T_ROCK?!digs():c>=T_LEY&&c!==T_LAMP&&c!==T_BOG};
 const isFree=(x,y)=>inBounds(x,y)&&!solid(x,y)&&!isWalked(x,y);
 const aug=id=>S.run.aug[id]||0;
 const own=k=>!!S.perkOwned[k];
@@ -471,9 +582,10 @@ const goldMult=()=>(1+B.fold.loot)**S.folds*(1+.15*S.armory.gold)*heatLoot()*(1+
 const lootMult=()=>goldMult()*S.run.mod.gold*(1+B.border.loot*S.run.crossed)*(land().loot||1)*(worn('mirror')?.7:1)*(1+.35*aug('bounty'));
 const land=()=>S.run.under?UNDER:LANDS[S.run.offer.t];
 const SHAPES={lane:'lanes',bend:'bends',coil:'coils'};
-const shapeText=l=>{const s=LANDS[l].s;if(!s)return '';if(l==='maw')return ' Every shape +30%.';const g=k=>Object.keys(s).find(q=>k?s[q]>1:s[q]<1);return ` Strong: ${SHAPES[g(1)]}. Weak: ${SHAPES[g(0)]}.`};
+const shapeText=l=>{const s=LANDS[l].s;if(!s)return '';if(l==='maw')return ' Every shape +30%.';const g=k=>Object.keys(s).filter(q=>k?s[q]>1:s[q]<1).map(q=>SHAPES[q]).join(' and ');return ` Strong: ${g(1)}. Weak: ${g(0)}.`};
+const landOpen=l=>stamps()>=(LANDS[l].need||0)&&life()>=(LANDS[l].life||0);
 const trialsWon=()=>TRIALS.filter(t=>won(t.k)).length;
-const heroOpen=id=>HEROES[id].carver?!!S.unlocked[id]:HEROES[id].trials?trialsWon()>=HEROES[id].trials:!!S.unlocked[id];
+const heroOpen=id=>HEROES[id].carver?!!S.unlocked[id]:HEROES[id].trials?trialsWon()>=HEROES[id].trials:HEROES[id].life?life()>=HEROES[id].life:!!S.unlocked[id];
 function rng(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const trailLimit=()=>{const r=S.run;if(r.under)return r.under.door?B.carver.limit:999;return Math.max(8,r.mod.limit+(r.trial==='short'?14+6*aug('roots'):B.trail.limit+(banner('geo')?8:0)+(law('road')?20:0)+(own('memory')?10:0)+rank()+(won('short')?6:0)-(worn('thread')?3:0)-(sworn('ring')?B.school.ring:0)+(worn('seed')?5*r.keeps.length:0)+(land().trail||0)+6*aug('roots')))};
 
@@ -524,6 +636,7 @@ function genMap(offer,bare){
   if(!bare){place(T_ICE,L.ice);place(T_MTN,L.mtn);place(T_GOLD,L.gold);
     for(let k=0;k<L.warp;k++){const pr=[];for(let t=0;pr.length<2&&t<400;t++){const x=3+Math.floor(R()*(COLS-5)),y=1+Math.floor(R()*(ROWS-2));if(grid[y][x]===T_EMPTY&&pr.every(w=>dist(w,{x,y})>=5)&&!(pr[0]&&pr[0].x===x&&pr[0].y===y))pr.push({x,y,p:k})}
       if(pr.length===2)for(const w of pr){grid[w.y][w.x]=T_WARP;warps.push(w)}}}
+  place(T_BOG,bare?0:L.bog||0);
   return {grid,warps};
 }
 function buildRun(offer,trial,phase){
@@ -535,7 +648,7 @@ function buildRun(offer,trial,phase){
     hero:{id:S.selectedHero,hp,maxHp:hp,mana,maxMana:mana,dmg:(d.dmg+(lv-1)*B.train.dmg)*(1+.15*S.armory.dmg)*(1+B.asc.power*S.starsEver),
       cdMax:d.cd/(1+.1*S.armory.spd),cd:0},
     shopLv:{sharps:0,haste:0,stride:0,repair:0},aug:{},draft:null,cross:null,pacts:[],skip:0,evo:[],asks:[],totems:[],held:'',later:false,pack:[],crossed:0,mod:{dmg:1,spd:1,gold:1,ehp:1,espd:trial==='fast'?1.4:1,hit:1,xp:1,shop:1,limit:0},rerolled:false,owed:(own('head')?1:0)+(S.stamps[offer.t]?1:0)+Math.floor((wave-1)/3),skillCd:[0,0,0,0],burn:0,over:0,ecd:0,hits:0,
-    secGold:B.startGold+(won('purse')?90:0)+skippedGold(wave),secXp:0,enemies:[],spawnQueue:0,spawnTimer:0,wind:own('wind'),wait:0,t:0,payout:null};
+    secGold:B.startGold+(won('purse')?90:0)+skippedGold(wave),secXp:0,flasks:life()>=3?B.flask.n:0,brew:0,enemies:[],spawnQueue:0,spawnTimer:0,wind:own('wind'),wait:0,t:0,payout:null};
   S.run.origin=offer;S.run.tk=0;S.run.hurt=0;S.run.by={};if(offer.daily)for(const id of offer.pacts){const p=PACTS.find(p=>p.id===id);S.run.cross={k:'pact',ids:[id]};applyPact(S.run,p)}S.run.cross=null;
   if(trial==='breath'){S.run.mp=36;S.run.mpMax=0}else if(won('breath'))S.run.mp+=8;
   if(fold('ear')&&!trial)S.run.asks.push(totemAsk());if(wave>evoWaves()[0])S.run.asks.push({k:'evo',ids:EVOS[S.selectedHero].map(e=>e.id)});for(let w=B.totem.from;w<wave;w+=B.boss.every)S.run.asks.push(totemAsk());
@@ -543,11 +656,11 @@ function buildRun(offer,trial,phase){
 }
 function newRun(){
   if(!S.runs){S.offers=[{t:'meadow',seed:Math.floor(Math.random()*1e9)}];buildRun(S.offers[0],'','PREP');say('Carve a trail, then start the wave.');return}
-  const pool=Object.keys(LANDS).filter(t=>stamps()>=(LANDS[t].need||0)).map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).slice(0,won('bare')?4:3);
+  const pool=Object.keys(LANDS).filter(landOpen).map(t=>[t==='mire'&&!S.seen.mire?-1:Math.random(),t]).sort((a,b)=>a[0]-b[0]).slice(0,won('bare')?4:3);if(landOpen('mire'))S.seen.mire=1;
   S.offers=pool.map(([,t])=>({t,seed:Math.floor(Math.random()*1e9)}));buildRun(S.offers[0],'','SETUP');say('Pick a territory for the next run.');
 }
 /* the road of the day: same land, map and two deals for everyone on that date; the first good run pays */
-function dailyOffer(){const d=today(),R=rng(d*7919),L=Object.keys(LANDS).filter(l=>!LANDS[l].need),P=['blood','greed','fever','cut','mud','scar'],a=P.splice(Math.floor(R()*P.length),1)[0];return {t:L[Math.floor(R()*L.length)],seed:d*31+5,daily:d,pacts:[a,P[Math.floor(R()*P.length)]]}}
+function dailyOffer(){const d=today(),R=rng(d*7919),L=Object.keys(LANDS).filter(l=>!LANDS[l].need&&!LANDS[l].life),P=['blood','greed','fever','cut','mud','scar'],a=P.splice(Math.floor(R()*P.length),1)[0];return {t:L[Math.floor(R()*L.length)],seed:d*31+5,daily:d,pacts:[a,P[Math.floor(R()*P.length)]]}}
 /* a border: the same run goes on in a new territory. The trail starts again, up to four totems come along. */
 function crossTo(l){
   const r=S.run;if(l==='stay'){r.hero.hp=r.hero.maxHp;r.hero.mana=r.hero.maxMana;say('You stay, and rest to full HP.');return}
@@ -625,7 +738,7 @@ function breakOut(){
 }
 
 /* ---------- totems ---------- */
-const canPlace=(x,y)=>isFree(x,y)&&[T_EMPTY,T_ICE,T_MTN].includes(S.run.grid[y][x]);
+const canPlace=(x,y)=>isFree(x,y)&&[T_EMPTY,T_ICE,T_MTN,T_BOG].includes(S.run.grid[y][x]);
 function placeTotem(x,y){const r=S.run;if(!r.held||!canPlace(x,y))return false;r.totems.push({k:r.held,x,y,cd:0});r.grid[y][x]=T_TOT;say(`${TOTEMS.find(t=>t.id===r.held).n} placed.`);r.held=r.pack.shift()||'';sfx('pick');calcFlow();nextDraft();return true}
 function liftTotem(i){const r=S.run,t=r.totems.splice(i,1)[0];r.grid[t.y][t.x]=T_EMPTY;r.held=t.k;r.later=false}
 const totemTrail=(k,x,y)=>S.run.path.filter(p=>k==='storm'?p.x===x||p.y===y:inReach({x,y},p)).length;
@@ -648,7 +761,7 @@ function blueprintStep(style){
   const b=r.path[r.path.length-2],back=b&&!h.warped?[h.x-b.x,h.y-b.y]:null;let best=null,top=-1e9;
   for(const [dx,dy] of DIRS){const x=h.x+dx,y=h.y+dy;if(!canStep(x,y))continue;
     const c=r.grid[y][x],same=back&&back[0]===dx&&back[1]===dy,touch=DIRS.filter(([a,b])=>!(x+a===h.x&&y+b===h.y)&&inBounds(x+a,y+b)&&isWalked(x+a,y+b)).length,edge=DIRS.filter(([a,b])=>!isFree(x+a,y+b)).length;
-    let s=Math.min(openArea(x,y,30),30)*1.2+(c===T_GOLD?7:c===T_ICE?3:c===T_MTN?2:0)-(c===T_WARP&&style!=='lane'?4:0)+dx*.1;
+    let s=Math.min(openArea(x,y,30),30)*1.2+(c===T_GOLD?7:c===T_ICE||c===T_BOG?3:c===T_MTN?2:0)-(c===T_WARP&&style!=='lane'?4:0)+dx*.1;
     let ahead=0;if(style==='lane')while(ahead<10&&isFree(x+dx*(ahead+1),y+dy*(ahead+1)))ahead++;
     s+=style==='lane'?(same?9:0)+ahead*1.1:style==='bend'?(back&&!same?7:0):touch*6+edge*1.5+(same?2:0);
     if(s>top){top=s;best=[dx,dy]}}
@@ -668,9 +781,40 @@ function autoStep(dt){
   if(r.phase!=='PREP')return;
   if(busy()&&(must()||autoOn('shop'))){if(autoOn('shop')&&r.wait>.8){autoPick();r.wait=0}return}
   if(autoOn('carve')&&r.wait>.1){const s=blueprintStep(S.blueprint);if(s){AUTOC=true;tryStep(...s);AUTOC=false;r.wait=0;return}}
+  if(autoOn('shop')&&r.flasks>0&&r.hero.hp<r.hero.maxHp*.45){useFlask(0);r.wait=0;return}
   if(autoOn('shop')&&r.wait>.15&&autoBuy()){r.wait=0;return}
   if(autoOn('start')&&(!r.held||autoOn('shop'))&&r.wait>.9&&r.path.length>1&&(r.under&&autoOn('carve')||!DIRS.some(([a,b])=>canStep(heroPos().x+a,heroPos().y+b))))startWave();
 }
+
+/* ---------- what each of the first lives adds: weapons, a hero, flasks, a land. All from the design doc or from versions 2 and 3. ---------- */
+const life=()=>S.reshapes||S.folds?99:S.ascensions;
+const LIFE=['',"weapons you can swap before any wave. Bosses carry more of them",'the Cryomancer, a hero whose cold adds up until enemies freeze','a belt of three flasks to drink or pour out between waves','a new land of deep swamp, Blackmire'];
+/* weapons: a boss carries the next one. Each grows with the furthest boss beaten while holding it, less every time, and stays for good. */
+const ARMS=[
+  {id:'old',w:0,n:'🗡️ Old Steel',s:'No trick',desc:'+12% damage. No trick.'},
+  {id:'frost',w:0,n:'❄️ Frost Brand',s:'Slows',desc:'Hits slow enemies by 35% for 2 seconds.'},
+  {id:'maul',w:10,n:'🔨 Ember Maul',s:'Splash',desc:'The first hit of each attack bursts: 45% to enemies within 1.35 tiles.'},
+  {id:'skip',w:15,n:'🪃 Skipping Stone',s:'Far foes',desc:'Each attack also strikes the enemy that is furthest along and out of your reach, for 80%.'},
+  {id:'pike',w:20,n:'🔱 Long Pike',s:'Queues',desc:'The first hit carries on down the road: 60% to everyone up to 6 tiles behind.'},
+  {id:'giant',w:25,n:'🪓 Giant’s Bane',s:'Big foes',desc:'+60% damage to bosses, tough enemies and anyone above 75% HP.'},
+  {id:'needle',w:30,n:'🪡 Arc Needle',s:'Arcs',desc:'The first hit arcs on to two enemies nearby, for 60% and 40%.'},
+];
+const armOf=id=>ARMS.find(a=>a.id===id)||ARMS[0],hasArm=id=>id==='old'||id==='frost'&&life()>0||S.arms[id]!==undefined,nextArm=()=>ARMS.find(a=>!hasArm(a.id));
+const armRank=id=>Math.max(0,Math.floor((S.arms[id]||0)/B.boss.every)-1),armPower=id=>life()<1?1:1+B.arm.pow*Math.log2(1+armRank(id))+(id==='old'?B.arm.old:0);
+const carries=w=>{const a=life()>0&&nextArm();return a&&isBossWave(w)&&w>=a.w&&!atDoor(2)?a:null};
+function setArm(id,mine){if(!hasArm(id)||S.run.phase==='COMBAT')return;S.arm=id;S.armMine=!!mine}
+/* once the Quartermaster has the shop, he also picks the weapon, until you pick one yourself */
+function autoArm(){const v={old:.1,frost:.22,maul:.35,skip:.3,pike:.4,giant:isBossWave(S.run.wave)?.6:.3,needle:.42};S.arm=ARMS.filter(a=>hasArm(a.id)).sort((a,b)=>(1+v[b.id])*armPower(b.id)-(1+v[a.id])*armPower(a.id))[0].id}
+function armAfterBoss(w){if(life()<1)return;const was=armRank(S.arm),a=carries(w);if(w>(S.arms[S.arm]||0)&&w>=10)S.arms[S.arm]=w;if(armRank(S.arm)>was)say(`${armOf(S.arm).n} is now rank ${armRank(S.arm)}.`);if(a){S.arms[a.id]=0;sfx('ascend');say(`Found: ${a.n}. ${a.desc} Swap under Gear.`)}}
+const FLASKS=[
+  {k:'red',n:'❤️ Health',desc:'Drink: heals half of your max HP.',can:r=>r.hero.hp<r.hero.maxHp,go:r=>heal(r,B.flask.heal)},
+  {k:'blue',n:'💧 Mana',desc:'Drink: fills your mana, and skills are ready twice as fast in the next wave.',can:r=>!r.brew,go:r=>{r.hero.mana=r.hero.maxMana;r.brew=1}},
+  {k:'tar',n:'🟤 Tar',desc:'Pour out: your four newest road tiles on plain ground turn to swamp, which slows enemies and takes 3% of their HP.',can:r=>tarTiles(r).length>0,go:r=>{for(const p of tarTiles(r)){r.grid[p.y][p.x]=T_BOG;ring(p.x,p.y,.5,'--warn',.4)}r.turnStart=r.path.length-1}},
+];
+const tarTiles=r=>r.path.slice(1,-1).filter(p=>r.grid[p.y][p.x]===T_EMPTY).slice(-B.flask.tar);
+const canFlask=i=>{const r=S.run;return r.phase==='PREP'&&!must()&&r.flasks>0&&!!FLASKS[i].can(r)};
+function useFlask(i){if(!canFlask(i))return;const r=S.run;r.flasks--;FLASKS[i].go(r);sfx('pick');calcFlow();say(`${FLASKS[i].n} flask used. ${r.flasks} left, and each boss fills one.`)}
+const homeShare=()=>S.run.wave>1&&isBossWave(S.run.wave-1)?1:B.pay.cash; // the design doc's milestone: right after a boss you bring everything home
 
 /* ---------- combat ---------- */
 function mainButton(){const p=S.run.phase;if(p==='PREP'&&must()){openStop();return}if(p==='GAME_OVER')newRun();else if(p==='SETUP')begin();else startWave()}
@@ -679,6 +823,7 @@ function startWave(){
   if(r.path.length<2){say('Carve at least one tile first.');return}
   const fell=falling();for(let n=fell;n>0;n--){const q=r.path[0];ring(q.x,q.y,.55,'--muted',.7);crumble()}
   if(autoOn('shop')&&!r.held){let w=-1,n=3;r.totems.forEach((q,i)=>{const c=totemTrail(q.k,q.x,q.y);if(c<n){n=c;w=i}});if(w>=0)liftTotem(w)}
+  if(autoOn('shop')&&life()>0&&!S.armMine)autoArm();
   for(let i=0;r.held&&i<9;i++)autoPlace();if(must())return;r.markOn=null;calcFlow();meetMark();calcFlow();turnKey();for(const t of r.totems){t.cd=.5;t.n=totemTrail(t.k,t.x,t.y)}if(won('flood'))r.skillCd=[0,0,0,0];
   const boss=isBossWave(r.wave),K=bossOf(r.wave)||{};calcFlow();r.bossOut=false;r.wt=0;r.hurt=0;r.steps=[];sfx(boss?'boss':'start');
   r.phase='COMBAT';const om=omenOf(r.wave);r.spawnQueue=boss?1+Math.round(waveCount(r.wave)*(K.guard||0)):waveCount(r.wave);r.spawnTimer=.05;r.enemies=[];r.hero.cd=0;
@@ -704,7 +849,7 @@ function damageEnemy(e,dmg,direct=true){
     if(aug('black')&&r.grid[Math.round(e.y)][Math.round(e.x)]===T_ICE)dmg*=1+.3*aug('black');
     if(aug('frost'))e.slow=Math.max(e.slow,2.5);
   }
-  if(e.lit)dmg*=1.4;
+  if(e.lit)dmg*=1.4;if(e.cold>0)dmg*=1+B.cold.hit*e.cold;
   if(e.think&&!(KIND[e.idx-1]||{})[e.think])dmg*=B.carver.off;
   if(e.br)dmg*=1+B.flow.bendWeak*e.br;if(taught('hollow',2)&&NEAR[Math.round(e.x)+','+Math.round(e.y)])dmg*=1.2;
   const took=Math.min(e.hp,dmg);r.by[SRC]=(r.by[SRC]||0)+took;if(took>e.maxHp*.02)e.hit=.1;
@@ -722,33 +867,44 @@ function damageEnemy(e,dmg,direct=true){
   FW.fx.burst(e.x*TILE+25,e.y*TILE+25,e.boss?40:8,FW.css('--bad'));if(e.boss){FW.fx.shake(.4);say('Boss down: extra augment!')}
   if((NEAR[Math.round(e.x)+','+Math.round(e.y)]||{}).chapel)heal(r,B.keep.chapel);
   if(aug('vamp'))r.hero.hp=Math.min(r.hero.maxHp,r.hero.hp+3*aug('vamp')*(aug('undying')&&r.hero.hp<r.hero.maxHp/2?2:1));
+  if(e.cold>=4&&evo('shatter')){ring(e.x,e.y,1.6,'--info',.25);for(const o of r.enemies)if(o!==e&&o.hp>0&&dist(o,e)<=1.6)damageEnemy(o,e.maxHp*.25*(o.boss?.3:1),false)}
   if(aug('blast')){const rx=aug('reaction'),R=rx?2.3:1.3;ring(e.x,e.y,R,'--warn',.2);for(const o of r.enemies)if(o!==e&&o.hp>0&&dist(o,e)<=R)damageEnemy(o,e.maxHp*(rx?.3:.15)*aug('blast')*(o.boss?.3:1),false)}
 }
+/* cold, the Cryomancer's: it adds up, and at ten the enemy stands frozen */
+function chill(e,n){if(e.ward||e.hp<=0)return;const C=B.cold;e.cold=Math.min(C.max,(e.cold||0)+n);if(e.cold>=C.max){e.cold=C.max/2;e.stun=Math.max(e.stun,C.freeze*(e.boss?.3:1));ring(e.x,e.y,.55,'--info',.3)}}
+let SWING={t:-9,e:null},FACE=1; // for the picture only: when the hero last struck, and at whom
 function heroAttack(h=heroPos(),id=S.run.hero.id,k=1){
-  const r=S.run,D=HEROES[id],alive=r.enemies.filter(e=>e.hp>0),E=x=>k===1&&evo(x),P=power()*k*(sworn('hollow')?B.school.hollow:1)*(r.trial==='weak'?.1:1)*D.dmg/HEROES[r.hero.id].dmg,rg=k===1?heroRange():D.range,front=l=>l.reduce((a,b)=>b.idx>a.idx?b:a);
+  const r=S.run,D=HEROES[id],alive=r.enemies.filter(e=>e.hp>0),E=x=>k===1&&evo(x),P=power()*k*(sworn('hollow')?B.school.hollow:1)*(r.trial==='weak'?.1:1)*D.dmg/HEROES[r.hero.id].dmg,rg=k===1?heroRange():D.range,front=l=>l.reduce((a,b)=>b.idx>a.idx?b:a),W=k===1?S.arm:'';let first=true;
+  const hit=(e,d)=>{const A=B.arm;if(k===1)d*=armPower(W);if(W==='giant'&&(e.boss||e.tank||e.hp>e.maxHp*.75))d*=1+A.giant;if(W==='frost'&&!e.ward)e.slow=Math.max(e.slow,A.slow);const one=first,at={x:e.x,y:e.y,idx:e.idx};first=false;damageEnemy(e,d);if(!one)return;
+    const L=alive.filter(o=>o!==e&&o.hp>0);if(W==='maul'){ring(at.x,at.y,A.near,'--warn',.18);L.forEach(o=>dist(o,at)<=A.near&&damageEnemy(o,d*A.splash,false))}
+    else if(W==='skip'){const o=L.filter(o=>dist(o,h)>rg||D.geom==='line').sort((a,b)=>b.idx-a.idx)[0];if(o){beam(at,o,'--accent',.18);damageEnemy(o,d*A.jump,false)}}
+    else if(W==='pike')L.forEach(o=>{if(o.idx<at.idx&&o.idx>=at.idx-A.reach){beam(at,o,'--fg',.14);damageEnemy(o,d*A.echo,false)}});
+    else if(W==='needle'){let p=at;L.filter(o=>dist(o,at)<=2.6).slice(0,2).forEach((o,i)=>{beam(p,o,'--special',.16);p={x:o.x,y:o.y};damageEnemy(o,d*A.arc[i],false)})}};
+  if(k===1)SWING={t:anim,e:alive.length?front(alive):null};
   if(D.geom==='line'){ // enemies on the hero's own tile are hit whichever way it fires
     let best=[],dir;
     for(const d of DIRS){const [dx,dy]=d,hits=alive.filter(e=>dist(e,h)<.6||(dx?Math.abs(e.y-h.y)<.45&&(e.x-h.x)*dx>0:Math.abs(e.x-h.x)<.45&&(e.y-h.y)*dy>0));if(hits.length>best.length){best=hits;dir=d}}
     if(!best.length)return false;
     best.sort((a,b)=>dist(a,h)-dist(b,h));const cap=i=>E('capac')?1+.15*i:1;
-    if(k===1&&(r.over>0||E('crossf'))){let i=0;for(const [a,b] of DIRS)beam(h,{x:h.x+a*16,y:h.y+b*16},'--info',.2);alive.sort((a,b)=>dist(a,h)-dist(b,h)).forEach(e=>{if(Math.abs(e.y-h.y)<.45||Math.abs(e.x-h.x)<.45)damageEnemy(e,P*cap(i++))});return true}
-    beam(h,{x:h.x+dir[0]*16,y:h.y+dir[1]*16},'--info',.2);best.forEach((e,i)=>damageEnemy(e,P*cap(i)));return true;
+    if(k===1&&(r.over>0||E('crossf'))){let i=0;for(const [a,b] of DIRS)beam(h,{x:h.x+a*16,y:h.y+b*16},'--info',.2);alive.sort((a,b)=>dist(a,h)-dist(b,h)).forEach(e=>{if(Math.abs(e.y-h.y)<.45||Math.abs(e.x-h.x)<.45)hit(e,P*cap(i++))});return true}
+    beam(h,{x:h.x+dir[0]*16,y:h.y+dir[1]*16},'--info',.2);best.forEach((e,i)=>hit(e,P*cap(i)));return true;
   }
   if(D.geom==='road'){const l=Object.values(SIG_ON),on1=e=>l.filter(q=>e.idx-1>=q.a&&e.idx-1<=q.b).length+(E('gloss')&&NEAR[Math.round(e.x)+','+Math.round(e.y)]?1:0),hot=alive.map(e=>[e,on1(e)]).filter(q=>q[1]);
-    if(hot.length){for(const [e,n] of hot){ring(e.x,e.y,.45,'--accent',.18);damageEnemy(e,P*(E('over')?n:1))}return true}
-    const t=alive.filter(e=>dist(e,h)<=rg);if(!t.length)return false;const f=front(t);beam(h,f,'--accent',.17);damageEnemy(f,P*.5);return true}
+    if(hot.length){for(const [e,n] of hot){ring(e.x,e.y,.45,'--accent',.18);hit(e,P*(E('over')?n:1))}return true}
+    const t=alive.filter(e=>dist(e,h)<=rg);if(!t.length)return false;const f=front(t);beam(h,f,'--accent',.17);hit(f,P*.5);return true}
   const near=alive.filter(e=>dist(e,h)<=rg);if(!near.length)return false;
-  if(D.geom==='cleave'){ring(h.x,h.y,rg,'--info',.16);const q=P*(E('jugg')?1+.12*near.length:1);near.forEach(e=>damageEnemy(e,q));return true}
+  if(D.geom==='cleave'){ring(h.x,h.y,rg,'--info',.16);const q=P*(E('jugg')?1+.12*near.length:1);near.forEach(e=>hit(e,q));return true}
   if(D.geom==='quake'){
-    const hot=near.filter(e=>{const x=Math.round(e.x),y=Math.round(e.y),c=r.grid[y][x];return c===T_ICE||c===T_MTN||KIND[Math.min(e.idx,KIND.length)-1]?.bend});
-    if(hot.length){hot.forEach(e=>{ring(e.x,e.y,.5,'--warn',.2);if(E('fault')&&!e.ward)e.stun=Math.max(e.stun,e.boss?.1:.25);damageEnemy(e,P)});return true}
-    const t=front(near);beam(h,t,'--warn',.17);damageEnemy(t,P*.6);return true}
-  if(D.geom==='ring'){const far=near.filter(e=>dist(e,h)>=D.blind),ts=(far.length?far:near).slice().sort((a,b)=>b.idx-a.idx).slice(0,E('twin')?3:1);for(const t of ts){beam(h,t,'--bad',.17);damageEnemy(t,P*(1+(D.far+(E('head')?.08:0))*dist(t,h))*(far.length||own('close')?1:.5));if(E('head')&&t.hp<=0)r.quick=true}return true}
-  const t=front(near),c={x:t.x,y:t.y};sp=E('inferno')?2.6:1.55;beam(h,c,'--warn',.17);ring(c.x,c.y,sp,'--warn',.22);alive.forEach(e=>{if(dist(e,c)<=sp){if(E('cinder'))e.brn=3;damageEnemy(e,P)}});return true;
+    const hot=near.filter(e=>{const x=Math.round(e.x),y=Math.round(e.y),c=r.grid[y][x];return c===T_ICE||c===T_BOG||c===T_MTN||KIND[Math.min(e.idx,KIND.length)-1]?.bend});
+    if(hot.length){hot.forEach(e=>{ring(e.x,e.y,.5,'--warn',.2);if(E('fault')&&!e.ward)e.stun=Math.max(e.stun,e.boss?.1:.25);hit(e,P)});return true}
+    const t=front(near);beam(h,t,'--warn',.17);hit(t,P*.6);return true}
+  if(D.geom==='bolt'){const ts=near.sort((a,b)=>b.idx-a.idx).slice(0,E('flurry')?3:1);for(const t of ts){beam(h,t,'--info',.13);const c=r.grid[Math.round(t.y)][Math.round(t.x)];chill(t,c===T_ICE||c===T_BOG?2:1);hit(t,P)}return true}
+  if(D.geom==='ring'){const far=near.filter(e=>dist(e,h)>=D.blind),ts=(far.length?far:near).slice().sort((a,b)=>b.idx-a.idx).slice(0,E('twin')?3:1);for(const t of ts){beam(h,t,'--bad',.17);hit(t,P*(1+(D.far+(E('head')?.08:0))*dist(t,h))*(far.length||own('close')?1:.5));if(E('head')&&t.hp<=0)r.quick=true}return true}
+  const t=front(near),c={x:t.x,y:t.y};sp=E('inferno')?2.6:1.55;beam(h,c,'--warn',.17);ring(c.x,c.y,sp,'--warn',.22);alive.forEach(e=>{if(dist(e,c)<=sp){if(E('cinder'))e.brn=3;hit(e,P)}});return true;
 }
 function combat(dt){
   const r=S.run,E=B.enemy,H=r.hero;
-  for(let i=0;i<4;i++)r.skillCd[i]=Math.max(0,r.skillCd[i]-dt*(law('tide')?2:1));
+  for(let i=0;i<4;i++)r.skillCd[i]=Math.max(0,r.skillCd[i]-dt*(law('tide')?2:1)*(r.brew?2:1));
   H.mana=Math.min(H.maxMana,H.mana+B.flow.bendMana*r.flow.bend*dt);
   if(r.spawnQueue>0&&(r.spawnTimer-=dt)<=0)spawn();
   if(r.burn>0){SRC='skill';r.burn-=dt;const b=power()*.6*dt;for(const e of r.enemies)damageEnemy(e,b,false)}
@@ -775,7 +931,7 @@ function combat(dt){
     if(e.mend)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*e.mend*dt);
     if(e.stun>0){e.stun-=dt;continue}
     if(e.blink&&(e.blinkT-=dt)<=0){e.blinkT=e.blink;if(e.idx<r.path.length-1){ring(e.x,e.y,.5,'--special',.3);e.idx=Math.min(r.path.length-1,e.idx+2);const q=r.path[e.idx-1];e.x=q.x;e.y=q.y;ring(e.x,e.y,.5,'--special',.3)}}
-    if(e.slow>0)e.slow-=dt;
+    if(e.slow>0)e.slow-=dt;if(e.cold>0)e.cold=Math.max(0,e.cold-dt/B.cold.fade);
     if(e.lag>0){e.lag-=dt;continue}
     if(e.idx<r.path.length){
       const t=r.path[e.idx];
@@ -783,9 +939,10 @@ function combat(dt){
       const x=Math.round(e.x),y=Math.round(e.y),cell=r.grid[y][x];
       if(cell===T_MTN&&!e.ward&&!e.mtn[x+','+y]){e.mtn[x+','+y]=1;e.stun=e.boss?.7:1.4;if(aug('slide'))damageEnemy(e,P*1.5*aug('slide'),false);continue}
       if(cell===T_ICE&&aug('glacier')&&!e.ward&&!e.mtn[x+','+y]){e.mtn[x+','+y]=1;e.stun=e.boss?.3:.7;continue}
-      const step=e.speed*(cell===T_ICE&&!e.ward?.5:1)*(e.slow>0?slow:1)*(KIND[e.idx]?.frost&&!e.ward?B.ley.frost:1)*(colds.length&&!e.ward&&colds.some(t=>inReach(t,e))?B.totem.frost:1)*(!e.ward&&(NEAR[x+','+y]||{}).ice?B.court.ice:1)*(e.lame?.7:1)*(e.ch?1+B.omen.ramp*e.ch:1)*fury*dt,d=dist(e,t);
+      const step=e.speed*((cell===T_ICE||cell===T_BOG)&&!e.ward?banner('cryo')?.4:.5:1)*(e.cold>0&&!e.ward?1-B.cold.slow*e.cold:1)*(e.slow>0?slow:1)*(KIND[e.idx]?.frost&&!e.ward?B.ley.frost:1)*(colds.length&&!e.ward&&colds.some(t=>inReach(t,e))?B.totem.frost:1)*(!e.ward&&(NEAR[x+','+y]||{}).ice?B.court.ice:1)*(e.lame?.7:1)*(e.ch?1+B.omen.ramp*e.ch:1)*fury*dt,d=dist(e,t);
       if(d<=step){e.x=t.x;e.y=t.y;
         if(KIND[e.idx]?.bend){if(e.om==='knot')e.hp=Math.min(e.maxHp,e.hp+e.maxHp*B.omen.heal);else e.lag=stall;e.ch=0;e.br=(e.br||0)+bw*(KIND[e.idx].bw||1);if(taught('turn',1)&&(e.bn=(e.bn||0)+1)%8===0){ring(e.x,e.y,.6,'--warn',.25);damageEnemy(e,P*2.5*td,false)}if(aug('beartrap'))damageEnemy(e,P*td,false);if(bendHp&&e.hp>e.maxHp/2)damageEnemy(e,Math.min(e.hp-e.maxHp/2+1,e.maxHp*bendHp*(e.boss?.4:1)),false)}
+        if(r.grid[t.y][t.x]===T_BOG&&e.hp>e.maxHp/2)damageEnemy(e,Math.min(e.hp-e.maxHp/2+1,e.maxHp*(e.boss?B.bog.boss:B.bog.sink)),false);
         const th=spikes+(e.idx<13?ash:0)+(KIND[e.idx]?.coil?burnC:0)+(KIND[e.idx]?.ember?B.ley.ember:0);if(th)damageEnemy(e,P*th*td,false);
         if(e.om==='charge'&&!KIND[e.idx]?.bend)e.ch=Math.min(B.omen.max,e.ch+1);
         {const q=NEAR[t.x+','+t.y];if(q){if(q.toll)r.secGold+=B.keep.toll*(B.loot.kill+r.wave*B.loot.killWave)*lootMult();if(q.snare&&!e.ward&&!(e.sg=e.sg||{}).sn){e.sg.sn=1;e.stun=Math.max(e.stun,B.keep.snare*(e.boss?.4:1))}}}if(sigilStep(e,e.idx,P,td)||e.hp<=0)continue;
@@ -812,19 +969,19 @@ function waveCleared(){
   checkOrders(S.run.wave);
   const r=S.run,L=B.loot,bonus=Math.round((L.wave+r.wave*L.waveWave)*goldMult()),was=S.bestWave;
   r.secGold+=bonus;r.secXp+=(L.xpWave+r.wave*L.xpWaveWave)*heatLoot();r.hero.mana=Math.min(r.hero.maxMana,r.hero.mana+15);
-  sfx('clear');const more=()=>{if(r.skip>0)r.skip--;else r.owed++};if(isBossWave(r.wave)){more();if(law('hunt'))more()}
+  sfx('clear');const more=()=>{if(r.skip>0)r.skip--;else r.owed++};if(isBossWave(r.wave)){more();if(law('hunt'))more();if(life()>=3)r.flasks=Math.min(B.flask.n,(r.flasks||0)+1);armAfterBoss(r.wave)}r.brew=0;
   holdMark();courtsAfterWave();r.plan&&!r.plan.steps.length&&(r.plan=null);r.planAt='';r.wave++;r.phase='PREP';r.wait=0;breakOut();r.turnStart=r.path.length-1;r.mp=r.under?r.mp+(r.under.door?r.mpMax:B.under.wave):r.mpMax;calcFlow();if(atDoor(2))carverDown();else if(atDoor(1)){if(nameWritten()){r.under.door=2;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(r.grid[y][x]===T_DOOR)r.grid[y][x]=T_EMPTY;sfx('boss');r.hero.hp=r.hero.maxHp;r.hero.mana=r.hero.maxMana;r.mp+=20;say('The door reads its own name, and opens. The First Carver comes out. You are healed, and find 20 light.')}else say('The door does not know this road.')}else if(r.under)checkSeals();else if(!r.rift&&!r.trial&&!r.offer.daily&&S.runs>1&&[...COURTS,...r.keeps].some(c=>c.n.warp&&c.cells.length<=3))r.asks.push({k:'rift',ids:['deeper','later']});
   if((r.wave-1)%3===0||!S.runs&&r.wave===2)more();
   if(r.wave%(law('forks')?5:B.cross.every)===B.cross.at%(law('forks')?5:B.cross.every))r.asks.push({k:'pact'});
   if(r.offer.daily&&r.wave>=B.daily.wave&&S.daily<r.offer.daily){S.daily=r.offer.daily;if(S.ascensions||S.reshapes){S.stars+=B.daily.stars;S.starsEver+=B.daily.stars}S.bankedGold+=skippedGold(B.daily.wave);say(`Road of the day done: ${S.ascensions||S.reshapes?B.daily.stars+' stars and ':''}gold banked. A new one comes tomorrow.`)}
   if(evoWaves().includes(r.wave)){const l=EVOS[r.hero.id].filter(e=>!evo(e.id)).map(e=>e.id);if(l.length)r.asks.push({k:'evo',ids:l})}
   if(isBossWave(r.wave-1)&&(r.wave>B.totem.from||won('fast')))r.asks.push(totemAsk());
-  if(B.border.waves.includes(r.wave)&&!r.trial&&!r.offer.daily&&!r.under){const l=Object.keys(LANDS).filter(l=>l!==r.offer.t&&stamps()>=(LANDS[l].need||0)).map(l=>[Math.random(),l]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(l=>l[1]);r.asks.unshift({k:'border',ids:[...l,'stay']})}
+  if(B.border.waves.includes(r.wave)&&!r.trial&&!r.offer.daily&&!r.under){const l=Object.keys(LANDS).filter(l=>l!==r.offer.t&&landOpen(l)).map(l=>[Math.random(),l]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(l=>l[1]);r.asks.unshift({k:'border',ids:[...l,'stay']})}
   setMark();studySchools();checkWork();
   const rk=r.hero.id+':'+r.offer.t;if(!r.trial&&r.wave>(S.rec[rk]||0))S.rec[rk]=r.wave;
   nextDraft();
   if(r.wave>=B.stampWave&&!r.trial){const h=r.hero.id,l=r.offer.t;if(!S.banners[h]){S.banners[h]=1;say(`${HEROES[h].n} raised a banner. Every hero: ${BANNERS[h]}.`);FW.telemetry.split('Banner '+h)}if(!S.stamps[l]){S.stamps[l]=1;say(`Mapped ${LANDS[l].n}. Runs there now open with an augment.`)}}
-  say(`Wave cleared: +${FW.fmt(bonus)} gold.`+(isBossWave(r.wave)?' Next one is a boss.':''));
+  say(`Wave cleared: +${FW.fmt(bonus)} gold.`+(isBossWave(r.wave)?' Next one is a boss.':isBossWave(r.wave-1)&&r.wave>5?' Go home now and you keep all of it.':''));
   S.ascBest=Math.max(S.ascBest,r.wave);
   if(r.wave>was){S.bestWave=r.wave;FW.telemetry.split('Reached wave '+r.wave);const g=GOALS.find(g=>g.w===r.wave);if(g){say(`Unlocked: ${g.n}!`)}}
   const t=r.trial&&TRIALS.find(t=>t.k===r.trial);if(t&&r.wave>=trialWaveOf(t)&&!won(r.trial)){S.trials[r.trial]=1;say(`Trial won! ${t.win}.`);if(trialsWon()===HEROES.geo.trials)S.unlocked.geo=true}
@@ -860,7 +1017,7 @@ function rematchEnd(r){
   S.bankedGold+=gold;const star=S.ascensions||S.reshapes?1:0;S.stars+=star;S.starsEver+=star;return ` Rematch won: ${FW.fmt(gold)} more gold${star?' and a star':''}!`;
 }
 function endRun(cash){
-  const r=S.run,m=(cash?B.pay.cash:B.pay.defeat)*(own('hunter')?1.3:1),gold=Math.floor(r.secGold*m*.25+r.secXp*m),xp=Math.floor(r.secXp*m*r.mod.xp);sfx(cash?'coin':'lose');
+  const r=S.run,m=(cash?homeShare():B.pay.defeat)*(own('hunter')?1.3:1),gold=Math.floor(r.secGold*m*.25+r.secXp*m),xp=Math.floor(r.secXp*m*r.mod.xp);sfx(cash?'coin':'lose');
   r.phase='GAME_OVER';r.wait=0;r.enemies=[];r.payout={gold,xp,cash:!!cash};S.bankedGold+=gold;S.bankedXp+=xp;S.runs++;
   const bonus=rematchEnd(r);
   if(r.t>20){const k=S.rate.n?.4:1;S.rate={n:1,g:S.rate.g*(1-k)+gold/r.t*k,x:S.rate.x*(1-k)+xp/r.t*k}}
@@ -881,7 +1038,7 @@ function finishWork(){const n=WORKS[S.work].n;S.workCount++;S.worksDone.push(S.w
 function checkWork(){if(!S.work)return;const k=WORKS[S.work].at(S.run,workWave(S.work));if(k&&!S.workGot[k]){S.workGot[k]=1;sfx('pick');if(curLeft())say(`${WORKS[S.work].n}: ${Object.keys(S.workGot).length} of ${WORKS[S.work].need}.`);else finishWork()}}
 const leyGain=()=>S.ascBest<reWave()||workLeft()?0:Math.floor(B.re.base+B.re.work*S.workCount+(S.ascBest-reWave())*B.re.per);
 function wipe(deep){S.bankedGold=0;S.bankedXp=0;for(const k in S.heroLv)S.heroLv[k]=1;if(!law('keep')||deep)for(const k in S.armory)S.armory[k]=0;S.ascBest=1;S.lastAscT=S.ascT;S.ascT=0;S.rate={n:0,g:0,x:0}}
-function ascend(){const n=starGain();if(n<1)return;sfx('ascend');S.stars+=n;S.starsEver+=n;S.ascensions++;wipe();newOath();FW.telemetry.split('Ascension '+S.ascensions);newRun();say(`Ascended: +${n} stars. Spend them on the star map.`)}
+function ascend(){const n=starGain();if(n<1)return;sfx('ascend');S.stars+=n;S.starsEver+=n;S.ascensions++;wipe();newOath();if(life()>=2)S.unlocked.cryo=true;FW.telemetry.split('Ascension '+S.ascensions);newRun();say(`Ascended: +${n} stars.${LIFE[S.ascensions]&&life()<9?` New in this life: ${LIFE[S.ascensions]}.`:' Spend them on the star map.'}`)}
 function reshape(){const n=leyGain();if(n<1)return;S.ley+=n;S.workCount=0;S.reshapes++;dealWorks();S.stars=0;S.starsEver=0;S.perkOwned=S.reshapes?{carve:1,shop:1}:{};S.heat=0;wipe(true);newOath();S.lawOffer=LAWS.filter(l=>!law(l.id)).map(l=>[Math.random(),l.id]).sort((a,b)=>a[0]-b[0]).slice(0,S.bestWave>=60?9:3).map(l=>l[1]);FW.telemetry.split('Reshape '+S.reshapes);newRun();say(`The land is reshaped: ${n} ley stones to place, and a new law to choose under Stars.`)}
 function toggleLey(x,y){
   if(S.run.phase!=='SETUP'||!S.ley||!inBounds(x,y))return;
@@ -890,7 +1047,7 @@ function toggleLey(x,y){
   buildRun(S.run.offer,S.run.trial,'SETUP');
 }
 /* outposts: after a reshape, heroes you are not playing hold territories and send supplies, also while the game is closed */
-const POST={meadow:'xp',plain:'xp',vale:'gold',ruins:'gold',ridge:'star',warp:'star',frost:'ley',maw:'ley'},POSTN={xp:'XP',gold:'gold',star:'stars',ley:'ley stones'};
+const POST={meadow:'xp',plain:'xp',vale:'gold',ruins:'gold',ridge:'star',warp:'star',frost:'ley',maw:'ley',mire:'star'},POSTN={xp:'XP',gold:'gold',star:'stars',ley:'ley stones'};
 const postSlots=()=>Math.min(B.post.max,S.reshapes);
 const recOf=(h,l)=>S.rec[h+':'+l]||0;
 const postRate=(h,l)=>{const w=recOf(h,l),k=POST[l];return w<B.post.min?0:k==='xp'?w*w*B.post.xp:k==='gold'?skippedGold(w)*B.post.gold:w*B.post[k]*(l==='maw'?2:1)};
@@ -909,11 +1066,12 @@ function checkOrders(cleared){
     const was=rank(),g=Math.round(skippedGold(S.bestWave)*B.order.gold+40),x=Math.round(S.bestWave**2*B.order.xp+20);S.bankedGold+=g;S.bankedXp+=x;S.ordersDone++;S.orderLv[id]=(S.orderLv[id]||0)+1;S.orders.splice(S.orders.indexOf(id),1);dealOrders();sfx('pick');
     say(`Order done: ${FW.fmt(g)} gold and ${FW.fmt(x)} XP banked.`);if(rank()>was){if(S.ascensions||S.reshapes){S.stars++;S.starsEver++}say(`Road rank ${rank()}: trail limit +1 for good${S.ascensions||S.reshapes?', and a star':''}.`)}saveSoon=true}
 }
-function nextGoal(){
+function nextGoal(){const r1=S.run;
   if(starGain()&&!S.ascensions)return `Ascend for ${starGain()} stars`;
   if(S.oath||S.oath2)return 'Swear to a school under Stars';
   if(workLeft()&&!S.work)return 'Choose a great work under Stars';
   if(S.reshapes&&S.ascBest>=B.asc.wave&&workLeft())return `Great work ${WORKS[S.work].n}: ${Object.keys(S.workGot).length} of ${WORKS[S.work].need}`;
+  if(life()>0&&nextArm()&&!r1.under){let w=Math.max(nextArm().w,Math.ceil(r1.wave/B.boss.every)*B.boss.every);if(w-r1.wave<10)return `Wave ${w}: its boss carries a weapon`}
   const g=GOALS.find(g=>S.bestWave<g.w);
   if(!g||g.w>20&&S.ascBest<B.asc.wave)return S.ascBest<B.asc.wave?`Wave ${B.asc.wave}: ${S.ascensions?'ascend again':'ascension'}`:leyGain()?`Reshape for ${leyGain()} ley stones`:`Wave ${reWave()}: reshaping`;
   return `Wave ${g.w}: ${g.n}`;
@@ -945,13 +1103,16 @@ const LESSONS=[
   {id:'sigs',when:r=>r.phase==='PREP'&&!U.sigBox.hidden,t:'Some road shapes are signs with a power. See Run.',at:'run'},
   {id:'orders',when:r=>r.phase==='PREP'&&S.runs>0&&r.wave>=2,t:'Orders are small jobs that pay banked gold. See Run.',at:'run'},
   {id:'speed',when:r=>S.bestWave>=10&&r.phase==='PREP',t:'⏩ makes waves run faster.',at:'speed'},
+  {id:'arms',soon:1,when:r=>life()>0&&r.phase==='PREP'&&!U.kit.hidden,t:'Swap your weapon before any wave. Each has its own trick.',at:'arm'},
+  {id:'flask',soon:1,when:r=>life()>2&&r.phase==='PREP'&&r.flasks>0&&r.wave>1&&!U.kit.hidden,t:'Three flasks: heal, fill mana, or tar your road. Bosses fill them again.',at:'kit'},
+  {id:'home',when:r=>r.phase==='PREP'&&r.wave>5&&isBossWave(r.wave-1),t:'Right after a boss you can go home with all your loot. See Run.',at:'run'},
   {id:'ascend',when:r=>starGain()>0&&!S.ascensions,t:'You can start over for stars, which last. See Stars.',at:'stars'},
   {id:'heat',when:r=>S.ascensions>0&&r.phase==='SETUP',t:'Heat makes enemies tougher and loot better. See Gear.',at:'gear'},
   {id:'reshape',when:r=>leyGain()>0,t:'You can reshape the land, a deeper reset. See Stars.',at:'stars'},
   {id:'posts',when:r=>S.reshapes>0,t:'Heroes you aren’t playing can hold outposts. See Posts.',at:'posts'},
 ];
 let LES=null,lesT=0,hintAt=-99,introShown=false;
-const lessonEl=k=>({mp:U.hud.mp,trail:U.hud.trail,wave:U.hud.wave,flow:U.hud.flow,mark:U.hud.mark,start:U.start,ask:U.ask,shop:U.shopBox,skills:U.skillBox,auto:U.autoRail,totem:U.heldBox,speed:U.speed2,run:U.tabs.prep,heroes:U.tabs.heroes,stars:U.tabs.perks,gear:U.tabs.armory,posts:U.tabs.posts})[k];
+const lessonEl=k=>({mp:U.hud.mp,trail:U.hud.trail,wave:U.hud.wave,flow:U.hud.flow,mark:U.hud.mark,start:U.start,ask:U.ask,shop:U.shopBox,skills:U.skillBox,auto:U.autoRail,totem:U.heldBox,arm:U.armB.b,kit:U.kit,speed:U.speed2,run:U.tabs.prep,heroes:U.tabs.heroes,stars:U.tabs.perks,gear:U.tabs.armory,posts:U.tabs.posts})[k];
 /* the one line at the top: a hint, else what just happened, else the next goal */
 function lineUi(){
   const r=S.run;if(LES&&(anim-lesT>11||anim-lesT>2.5&&!LES.when(r))){LES=null;hintAt=anim}
@@ -964,9 +1125,8 @@ function lineUi(){
 function roadPicture(p){
   const c=FW.ui.el('canvas',p,'roadpic');c.width=880;c.height=150;c.setAttribute('role','img');c.setAttribute('aria-label','A road of tiles. The two oldest are marked with a cross and fall away, the third becomes the new start, enemies walk towards the hero at the other end.');
   const g=c.getContext('2d'),C=FW.css;g.scale(2,2);const tx=(s,x,y,col,f='bold 11px system-ui')=>{g.fillStyle=col;g.font=f;g.textAlign='center';g.fillText(s,x,y)};
-  for(let i=0;i<10;i++){const x=8+i*43,out=i<2,col=out?C('--muted'):i===2?C('--good'):C('--info');g.globalAlpha=out?.45:1;g.strokeStyle=col;g.lineWidth=2;g.setLineDash(out?[4,4]:[]);g.strokeRect(x,16,37,37);g.setLineDash([]);tx(out?'✕':i===2?'START':i===9?'':String(i-2),x+18,out?41:29,C('--fg'),out?'bold 20px system-ui':undefined);g.globalAlpha=1}
-  for(const i of [4,6]){g.fillStyle=C('--bad');g.fillRect(8+i*43+11,33,14,14)}
-  g.fillStyle=C('--info');g.beginPath();g.arc(8+9*43+18,35,14,0,7);g.fill();const sm=innerWidth<=700,f=sm?'bold 14px system-ui':undefined;sm?tx('★',8+9*43+18,41,C('--bg'),'bold 17px system-ui'):tx('HERO',8+9*43+18,39,C('--bg'),'bold 9px system-ui');
+  const P=pal(C),sm=innerWidth<=700,f=sm?'bold 14px system-ui':undefined;for(let i=0;i<10;i++)groundTile(g,P,i,2,8+i*42.5-3,9);
+  g.save();g.scale(.86,.86);g.translate(6,-10);const path=Array.from({length:10},(_,x)=>({x,y:0}));g.translate(0,20);drawRoad(g,P,path,2);for(let i=0;i<10;i++){if(i<2)tx('✕',i*50+25,35,C('--fg'),'bold 26px system-ui');if(i===2)gate(g,P,125,25)}for(const i of [4,6])drawFoe(g,P,{x:i,y:0},i*50+25,24,23,C('--bad'),1,'');drawHero(g,P,S.selectedHero,475,25,-1,0,0);g.restore();
   tx(sm?'oldest fall':'oldest tiles fall',sm?44:48,69,C('--muted'),f);tx('enemies walk this way →',215,69,C('--muted'),f);tx(sm?'you carve':'you carve here',sm?390:385,69,C('--muted'),f);
 }
 const WORDS=[
@@ -985,6 +1145,10 @@ const WORDS=[
   ['Boss','Comes every few waves, much tougher than the rest.',()=>S.bestWave>=4||S.runs>0,'bosses'],
   ['Sign','A road shape with a power of its own.',()=>Object.keys(S.sigs||{}).length>0||S.bestWave>=8,'signs|sigil|sigils'],
   ['Stars','Earned by starting over. They last.',()=>S.bestWave>=10||S.ascensions>0],
+  ['Weapon','Gives your hero’s own hits a trick. Swap it between waves.',()=>life()>0,'weapons'],
+  ['Cold','Slows a little more with every bolt. At ten the enemy freezes.',()=>life()>1],
+  ['Flask','Used between waves. Bosses fill one again.',()=>life()>2,'flasks'],
+  ['Swamp','Slows enemies to half speed and drains them.',()=>life()>2,'tar'],
   ['Outpost','A place a hero can hold while you play with others.',()=>S.reshapes>0,'outposts']];
 function openGuide(first){
   return FW.dialog.open(first?'How Path Carver works':'How to play',(b,close)=>{
@@ -996,9 +1160,9 @@ function openGuide(first){
     sec('The road has a limit',[`It holds ${B.trail.limit} tiles at first. When it is longer than that as a wave starts, the oldest tiles at START fall away and START moves up. The ✕ marks show which ones, before you start.`,'So a long road slowly crawls across the board. Fallen tiles are free to carve again, and sometimes grow ice, mountains or gold.','Some augments, perks and orders make the limit longer.']);
     {
       sec('Shapes',[['Lane',`${B.flow.laneMin} or more tiles in a straight line. More damage, and longer is better.`],['Bend','Any turn. It holds enemies up, makes them take more damage and gives mana.'],['Coil','Road beside road. You attack faster.']]);
-      sec('Tiles',[['❄ Ice','Enemies walk at half speed.'],['▲ Mountain','Stuns each enemy once. Costs 2 moves.'],['G Cache','Gold when you carve it.'],['A, B, C','Warps. Step on one and the road goes on at its twin.'],['Grey block','Rock. You can’t carve it.'],S.runs>1&&['? Stone','Lead your road past it to read it.']]);
-      sec('Enemies',[['Square','A plain enemy. Small ones run, big ones are tough.'],['Blue ring','Ignores ice, stuns and slowing.'],...(S.bestWave>=B.omen.from-2?OMENS.filter(o=>!o.late||S.bestWave>=B.lateOmen-2).map(o=>[`${o.i} ${o.n}`,o.desc[0].toUpperCase()+o.desc.slice(1)+'.']):[])]);
-      sec('Between runs',[['Bank','Gold and XP you keep. They buy gear, heroes and training.'],['Go home','From wave 3 you can end a run yourself and bank 75%, not 60%.'],S.bestWave>=10&&['Stars',`From wave ${B.asc.wave} you can start over for stars, which last.`],['Clock','Time counts only while a run is going.']]);
+      sec('Tiles',[['❄ Ice','Enemies walk at half speed.'],['▲ Mountain','Stuns each enemy once. Costs 2 moves.'],['Chest','Gold when you carve it.'],['A, B, C','Warps. Step on one and the road goes on at its twin.'],['Rocks',' You can’t carve it.'],S.runs>1&&['? Stone','Lead your road past it to read it.']]);
+      sec('Enemies',[['Goblins','Plain enemies. Thin ones run, big ones with a helmet are tough.'],['Blue ring','Ignores ice, stuns and slowing.'],...(S.bestWave>=B.omen.from-2?OMENS.filter(o=>!o.late||S.bestWave>=B.lateOmen-2).map(o=>[`${o.i} ${o.n}`,o.desc[0].toUpperCase()+o.desc.slice(1)+'.']):[])]);
+      sec('Between runs',[['Bank','Gold and XP you keep. They buy gear, heroes and training.'],['Go home','From wave 3 you can end a run yourself and bank 75%, not 60%.'+(S.bestWave>5?' Right after a boss it is 100%.':'')],S.bestWave>=10&&['Stars',`From wave ${B.asc.wave} you can start over for stars, which last.`],['Clock','Time counts only while a run is going.']]);
       sec('Keys',[['WASD, arrows','Carve'],['Space','Start wave, begin, new run'],['Z','Undo a step'],['1 to 4','Skills'],['M','Sound on or off'],['H','This page'],'You can change keys in ⚙ Settings.']);
     }
     const w=FW.ui.row(b);FW.ui.btn(w,'Close',()=>close(1)).setAttribute('autofocus','');
@@ -1029,13 +1193,13 @@ function wireTips(cv,at){
 function tileTip(x,y){
   if(!inBounds(x,y))return '';const r=S.run,c=r.grid[y][x],out=[],i=r.path.findIndex(p=>p.x===x&&p.y===y),h=heroPos(),n=i>=0?KIND[i]||{}:{};
   const en=r.enemies.filter(e=>Math.round(e.x)===x&&Math.round(e.y)===y&&e.hp>0);
-  for(const e of en.slice(0,3)){const o=OMENS.find(o=>o.k===e.om);out.push(`${e.sv?'Surveyor':e.boss?`Boss: ${bossOf(r.wave).n}, ${bossOf(r.wave).desc}`:o?`${o.n.slice(0,-1)}: ${o.desc}`:e.tank?'Tough enemy: more health, slower':e.run?'Runner: fast, little health':'Enemy'}. ${FW.fmt(Math.ceil(e.hp))} of ${FW.fmt(e.maxHp)} HP.${e.ward?' Ignores ice, stuns and slowing.':''}`)}
+  for(const e of en.slice(0,3)){const o=OMENS.find(o=>o.k===e.om);out.push(`${e.sv?'Surveyor':e.boss?`Boss: ${bossOf(r.wave).n}, ${bossOf(r.wave).desc}`:o?`${o.n.slice(0,-1)}: ${o.desc}`:e.tank?'Tough enemy: more health, slower':e.run?'Runner: fast, little health':'Enemy'}. ${FW.fmt(Math.ceil(e.hp))} of ${FW.fmt(e.maxHp)} HP.${e.ward?' Ignores ice, stuns and slowing.':''}${e.cold>=1?` Cold ${Math.floor(e.cold)} of ${B.cold.max}.`:''}${e.boss&&carries(r.wave)?` Carries a weapon: ${carries(r.wave).n}.`:''}`)}
   if(en.length>3)out.push(`And ${en.length-3} more.`);
   if(h.x===x&&h.y===y)out.push(`Your hero, ${HEROES[r.hero.id].n}. Hits enemies inside the dotted ${HEROES[r.hero.id].geom==='line'?'lines':'circle'}. Carve from here.`);
   if(i===0)out.push(falling()&&r.phase==='PREP'?'This start falls away when the wave begins.':'START: enemies come in here.');
   else if(i>0){const f=falling(),fall=r.phase==='PREP'&&i<f;out.push(fall?`Road tile ${i}. Falls away when the wave starts, because the road is over its limit of ${trailLimit()}.`:r.phase==='PREP'&&f&&i===f?'The new START after this wave begins.':`Road tile ${i} of ${r.path.length-1}.`);
     if(n.lane)out.push('Lane: adds damage.');if(n.bend)out.push('Bend: holds enemies up, they take more damage, and you gain mana.');if(n.coil)out.push('Coil: road beside road, faster attacks.')}
-  const T={[T_ROCK]:'Rock: you can’t carve here.',[T_ICE]:'Ice: enemies walk at half speed.',[T_MTN]:`Mountain: stuns each enemy once. Costs ${stepCost(x,y)} move${stepCost(x,y)>1?'s':''} to carve.`,[T_GOLD]:`Gold cache: about ${FW.fmt(Math.round((B.loot.cache+r.wave*B.loot.cacheWave)*lootMult()))} gold when you carve it.`,[T_WARP]:'Warp: carve it and the road goes on at the twin with the same letter. Enemies jump too.',[T_STONE]:'An old stone. Lead your road past it to read it.',[T_LAMP]:'A lamp: carve it for more light.',[T_DOOR]:'A door with no handle.'};
+  const T={[T_ROCK]:'Rock: you can’t carve here.',[T_ICE]:'Ice: enemies walk at half speed.',[T_BOG]:'Swamp: enemies walk at half speed, and each tile takes 3% of their HP, down to half.',[T_MTN]:`Mountain: stuns each enemy once. Costs ${stepCost(x,y)} move${stepCost(x,y)>1?'s':''} to carve.`,[T_GOLD]:`Gold cache: about ${FW.fmt(Math.round((B.loot.cache+r.wave*B.loot.cacheWave)*lootMult()))} gold when you carve it.`,[T_WARP]:'Warp: carve it and the road goes on at the twin with the same letter. Enemies jump too.',[T_STONE]:'An old stone. Lead your road past it to read it.',[T_LAMP]:'A lamp: carve it for more light.',[T_DOOR]:'A door with no handle.'};
   if(T[c])out.push(T[c]);
   if(c===T_LEY){const q=S.leyPos.find(q=>q.x===x&&q.y===y),l=q&&LEYS.find(l=>l.k===q.k);if(l)out.push(`${l.n} stone: ${l.desc}.`)}
   if(c===T_TOT){const q=r.totems.find(q=>q.x===x&&q.y===y),o=q&&TOTEMS.find(o=>o.id===q.k);if(o)out.push(`${o.n}: ${o.desc}${r.phase==='PREP'?' Tap to pick it up.':''}`)}
@@ -1070,7 +1234,7 @@ function setTips(){
   const FT={lane:'Blue tiles: straight pieces. The longer the straight, the more each tile adds.',bend:'Orange tiles: turns. Several turns in a row count for most.',coil:'Tiles with a second, inner frame: road that lies beside other road.',rock:'Rocks beside your road, in this territory only.'};U.flow.forEach(([k,e])=>tip(e,FT[k]));
   U.sigs.forEach(([k,b])=>tip(b,()=>k==='any'?'Follows any sigil you know, wherever it fits.':`${sigOf(k).desc} Pick it and dots show where it fits.`));
   U.trials.forEach(([k,b])=>tip(b,()=>{const t=TRIALS.find(t=>t.k===k);return t?`${t.rule} Reach wave ${trialWaveOf(t)} to win: ${t.win}.`:'A normal run.'}));
-  tip(U.cash,'Ends the run now and banks 75% of its loot. If you are defeated you bank 60%.');tip(U.rec,'Saves the steps you carved this wave as a style that your hero can repeat.');
+  U.flask.forEach((o,i)=>tip(o.b,()=>`${FLASKS[i].desc} The three flasks share one belt: ${S.run.flasks||0} left, and each boss fills one.`));tip(U.armB,()=>`${armOf(S.arm).n}. ${armOf(S.arm).desc} Tap to swap.`);tip(U.cash,()=>`Ends the run now and banks ${pct(homeShare())} of its loot. Right after a boss it is all of it. If you are defeated you bank 60%.`);tip(U.rec,'Saves the steps you carved this wave as a style that your hero can repeat.');
   tip(U.heroStats,'Range is how far the hero reaches from the end of the road.');tip(U.rank,'Every sixth order raises your road rank.');tip(U.stats,'Time counts only while a run is going.');
   tip(U.totAuto,'Puts it where it covers the most of your road.');tip(U.ascBtn,'Shows exactly what you gain and lose before anything happens.');tip(U.reBtn,'Shows exactly what you gain and lose before anything happens.');
 }
@@ -1098,7 +1262,7 @@ function foldable(c){const h=c.h,f=()=>{c.classList.toggle('shut');h.setAttribut
 /* a panel opens on what can be done now; the other boxes show their titles */
 function unfold(k){
   if(k==='heroes'||k==='posts')return;const l=[...U.panes[k].children].filter(q=>q.h&&!q.hidden),r=S.run,
-    need=new Set([U.setup,U.sealBox,U.markBox,k==='prep'&&S.trace&&U.sigBox,U.relicBox,U.lawBox&&S.lawOffer.length&&U.lawBox,(S.oath||S.oath2)&&U.schoolBox,S.stars>0&&PERKS.some(p=>!own(p.k)&&p.cost<=S.stars)&&U.perkBox,S.workOffer.length&&U.workBox,canFold()&&U.foldBox,starGain()>0&&U.ascBtn.parentNode,leyGain()>0&&U.reBox]);
+    need=new Set([life()>0&&U.armBox,U.setup,U.sealBox,U.markBox,k==='prep'&&S.trace&&U.sigBox,U.relicBox,U.lawBox&&S.lawOffer.length&&U.lawBox,(S.oath||S.oath2)&&U.schoolBox,S.stars>0&&PERKS.some(p=>!own(p.k)&&p.cost<=S.stars)&&U.perkBox,S.workOffer.length&&U.workBox,canFold()&&U.foldBox,starGain()>0&&U.ascBtn.parentNode,leyGain()>0&&U.reBox]);
   let n=l.filter(q=>need.has(q)).length;for(const q of l){const o=need.has(q)||!n&&q===l[0]||k==='goals'&&goalPart!=='waves'||k==='goals'&&q===l[0];q.classList.toggle('shut',!o);q.h.setAttribute('aria-expanded',!!o)}
 }
 function buildRail(p){
@@ -1106,6 +1270,7 @@ function buildRail(p){
   let g=el('div',p,'sub');U.undo=btn(g,'↩️ Undo',act(undoStep));U.ask=btn(g,'',()=>openStop());U.ask.className='ask';U.heldB=btn(g,'🗿 Place',act(()=>{S.run.later=false}));U.speed2=btn(g,'',act(speedUp));
   g=el('div',p,'tools');U.shopBox=el('div',g,'g4');U.shop=SHOP.map((it,i)=>two(U.shopBox,act(()=>buy(i))));
   U.skillBox=el('div',g,'g4');U.skills=[0,1,2,3].map(i=>two(U.skillBox,act(()=>castSkill(i))));
+  U.kit=el('div',g,'g4 kit');U.armB=two(U.kit,()=>openTab('armory'));U.flask=FLASKS.map((f,i)=>two(U.kit,act(()=>useFlask(i))));
   U.heldBox=el('div',g,'g4 held');U.totText=el('b',U.heldBox);U.totAuto=btn(U.heldBox,'📍 Place it for me',act(autoPlace));U.totLater=btn(U.heldBox,'✏️ Carve first',act(()=>{S.run.later=true}));
   U.autoRail=el('div',p,'autos');el('span',U.autoRail,'muted','Auto');U.auto.push(...autoBtns(U.autoRail));
 }
@@ -1116,7 +1281,7 @@ function railUi(){
 }
 /* ---------- choices: one box over the board, three at most in a row, after a boss. Anything not asked waits behind ✨ ---------- */
 const COL={pact:'--warn',evo:'--good',totem:'--info',border:'--accent',rift:'--special',stairs:'--special',relic:'--warn',keep:'--good'};
-const BRIEF={head:'More damage far away, kills ready a shot',cinder:'Hits burn for 3 seconds',over:'Tiles in two sigils strike twice',whirl:0,reaction:'Bigger, stronger explosions',maelstrom:'Every 8th attack sets off a Nova Pulse',railstorm:'Critical hits burst around them',glacier:'Ice tiles freeze enemies once',drum:'Keeps hitting enemies near it',frost:0,lens:0,hook:'Drags the front enemy back every 4 seconds',storm:'Strikes its whole row and column',bell:'Double gold for deaths near it',bends:'Each bend takes 5% of an enemy’s HP',chain:'Hits arc to 2 nearby enemies',blast:'Enemies explode when they die',spikes:'Every tile hurts enemies a little',exec:'Finishes enemies below 8% HP',crit:'15% chance for 2.5 times damage',undying:'Below half HP you take 45% less',plain:'What lies inside counts double',deeper:'Tougher enemies, +50% loot, broken seals to find',later:'Not this run',door:'Something strong waits behind it',jugg:'Stronger in a crowd, 30% less damage taken',capac:'+15% for each enemy the beam passes',inferno:0,toll:'Pays when enemies walk past',snare:'Holds each enemy for 2 seconds',forge:'+7% damage for each totem',chapel:'Deaths beside it heal you',watch:'Your hero also fights from here',mirror:'Sends the first enemy back. Loot -30%',scale:'+4% damage per tile of your rarest shape',ash:'Your twelve oldest tiles burn enemies',shadow:'A shadow hero guards the start',ink:'+7% damage for each new sigil'};
+const BRIEF={flurry:'Three enemies at once',shatter:'Cold enemies burst when they die',head:'More damage far away, kills ready a shot',cinder:'Hits burn for 3 seconds',over:'Tiles in two sigils strike twice',whirl:0,reaction:'Bigger, stronger explosions',maelstrom:'Every 8th attack sets off a Nova Pulse',railstorm:'Critical hits burst around them',glacier:'Ice tiles freeze enemies once',drum:'Keeps hitting enemies near it',frost:0,lens:0,hook:'Drags the front enemy back every 4 seconds',storm:'Strikes its whole row and column',bell:'Double gold for deaths near it',bends:'Each bend takes 5% of an enemy’s HP',chain:'Hits arc to 2 nearby enemies',blast:'Enemies explode when they die',spikes:'Every tile hurts enemies a little',exec:'Finishes enemies below 8% HP',crit:'15% chance for 2.5 times damage',undying:'Below half HP you take 45% less',plain:'What lies inside counts double',deeper:'Tougher enemies, +50% loot, broken seals to find',later:'Not this run',door:'Something strong waits behind it',jugg:'Stronger in a crowd, 30% less damage taken',capac:'+15% for each enemy the beam passes',inferno:0,toll:'Pays when enemies walk past',snare:'Holds each enemy for 2 seconds',forge:'+7% damage for each totem',chapel:'Deaths beside it heal you',watch:'Your hero also fights from here',mirror:'Sends the first enemy back. Loot -30%',scale:'+4% damage per tile of your rarest shape',ash:'Your twelve oldest tiles burn enemies',shadow:'A shadow hero guards the start',ink:'+7% damage for each new sigil'};
 const landShort=l=>{const s=LANDS[l].s;return !s?LANDS[l].desc:l==='maw'?'Every shape +30%. Enemies +50% HP':`${Object.keys(s).filter(k=>s[k]>1).map(k=>'▲ '+SHAPES[k])}  ${Object.keys(s).filter(k=>s[k]<1).map(k=>'▼ '+SHAPES[k])}`};
 let askN=0;
 const asks=()=>{if(skipAsk){skipAsk=false;return []}const n=waiting();return Array.from({length:n},(_,i)=>'q'+(askN+i))};
@@ -1170,6 +1335,7 @@ function buildSide(p){
   for(const [id,h] of Object.entries(HEROES)){c=card(panes.heroes,h.n);tip(el('div',c,'muted',h.desc),`Evolves at wave 20: ${EVOS[id].map(e=>e.n+', '+e.desc).join(' Or ')}`);g=el('div',c,'g2');
     U.heroes[id]={h:c.h,pick:btn(g,'',()=>pickHero(id)),train:btn(g,'',act(()=>{const cost=trainCost(id);if(!heroOpen(id)||S.bankedXp<cost)return;S.bankedXp-=cost;S.heroLv[id]++;rebuild()}))}}
   // gear
+  c=U.armBox=card(panes.armory,'🗡️ Weapon','special');U.armNote=el('div',c,'muted');g=el('div',c,'stack');U.arms=ARMS.map(a=>two(g,act(()=>setArm(a.id,true))));U.armAuto=btn(c,'🛒 The Quartermaster picks',act(()=>{S.armMine=false}));U.armAuto.className='wide';
   U.bankG=el('p',panes.armory,'bankline');c=card(panes.armory,'⚒️ Gear');g=el('div',c,'stack');
   U.armory=ARMORY.map(a=>two(g,act(()=>{const cost=armoryCost(a);if(S.bankedGold<cost)return;S.bankedGold-=cost;S.armory[a.k]++;rebuild()})));el('div',c,'muted','Counts from your next run.');
   c=U.relicBox=card(panes.armory,'🏺 Relics','special');U.relicNote=el('div',c,'muted');g=el('div',c,'stack');U.relics=RELICS.map(q=>two(g,act(()=>{if(canWear())wear(q.id)})));
@@ -1205,18 +1371,18 @@ function buildSide(p){
 }
 function pickHero(id){
   const h=HEROES[id];if(S.selectedHero===id)return;
-  if(!heroOpen(id)){if(h.trials||h.carver||S.bankedGold<h.unlockCost)return}
+  if(!heroOpen(id)){if(h.trials||h.carver||h.life||S.bankedGold<h.unlockCost)return}
   const go=()=>{if(!heroOpen(id)){S.bankedGold-=h.unlockCost;S.unlocked[id]=true}S.echo=S.selectedHero;S.selectedHero=id;for(const l in S.out)if(S.out[l]===id)delete S.out[l];if(S.run.phase==='PREP'&&!untouched()||S.run.phase==='COMBAT'){endRun(false);newRun()}else rebuild();done()};
   if(S.run.phase==='COMBAT'||S.run.phase==='PREP'&&!untouched())FW.dialog.confirm(`Switching to ${h.n} ends this run. You bank 60% of its loot, as in a defeat.`,'End run and switch','Keep playing').then(ok=>ok&&go());else go();
 }
 function askAscend(){const n=starGain();if(n<1)return;
-  FW.dialog.confirm(`You gain ${n} stars. Each star ever earned gives +${B.asc.power*100}% damage and +${B.asc.loot*100}% gold, and you spend them on the star map. You lose banked gold, XP, hero levels, gear and this run. You keep heroes, stars, trials and best wave.`,'Ascend').then(ok=>{if(ok){ascend();tab='perks';done()}})}
+  FW.dialog.confirm(`You gain ${n} stars. Each star ever earned gives +${B.asc.power*100}% damage and +${B.asc.loot*100}% gold, and you spend them on the star map. You lose banked gold, XP, hero levels, gear and this run. You keep heroes, stars, trials and best wave.${life()<9&&LIFE[S.ascensions+1]?` New in your next life: ${LIFE[S.ascensions+1]}.`:''}`,'Ascend').then(ok=>{if(ok){ascend();tab='perks';done()}})}
 function askReshape(){const n=leyGain();if(n<1)return;
   FW.dialog.confirm(`You gain ${n} ley stones to place on the board for good, and choose one law out of three. Trail tiles beside a stone count double for flow, and each stone gives +${B.re.stars*100}% stars. You lose all stars and star map perks except Blueprints and Quartermaster, plus gold, XP, levels and gear. You keep heroes and trials.`,'Reshape').then(ok=>{if(ok){reshape();tab='perks';done()}})}
 function askFold(f){if(!canFold()||fold(f.id))return;FW.dialog.confirm(`${f.n}: ${f.desc} You start over with +${pct(B.fold.dmg)} damage and loot for good. You lose stars, ley stones, laws, reshapes, outposts, gold, XP, levels and gear. You keep heroes, sigils, relics, school lessons, trials and four star map perks: Blueprints, Quartermaster, Endless March and Scribe.`,'Fold the map').then(ok=>{if(ok){foldMap(f.id);tab='perks';done()}})}
 const pct=v=>Math.round(v*100)+'%';
 const shares=by=>{const s=Object.values(by).reduce((a,b)=>a+b,0);return s>0?'\nDamage: '+Object.entries(by).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v/s>=.01).map(([k,v])=>`${({hero:'hero',trail:'trail',totem:'totems',skill:'skills',echo:'echo'})[k]} ${Math.round(v/s*100)}%`).join(', ')+'.':''};
-const TIPS=['Drag from the hero, '+(TOUCH?'or tap a tile, to carve.':'tap a tile, or use WASD to carve.')+' Your trail is the road the enemies walk.','Try carving right beside your own trail. Coils make you attack faster, and enemies pass you twice.','Four tiles in a straight line make a lane, and lanes add damage, more the longer they are. Snowflakes slow enemies, triangles stun them.','Each bend stalls enemies, makes them take more damage, and gives mana. Zigzags are the best bends. Spend gold in the shop before you start.','Letters are warps: step on one and the trail jumps to its twin. Watch the forecast for bosses.','New below: sigils. Some shapes have a power of their own. Tap one and a dotted line shows where to walk.','Close a rock, some ice or a gold cache in with your trail and you own a court. It works for you every wave.'];
+const TIPS=['Drag from the hero, '+(TOUCH?'or tap a tile, to carve.':'tap a tile, or use WASD to carve.')+' Your trail is the road the enemies walk.','Try carving right beside your own trail. Coils make you attack faster, and enemies pass you twice.','Four tiles in a straight line make a lane, and lanes add damage, more the longer they are. Ice slows enemies, mountains stun them.','Each bend stalls enemies, makes them take more damage, and gives mana. Zigzags are the best bends. Spend gold in the shop before you start.','Letters are warps: step on one and the trail jumps to its twin. Watch the forecast for bosses.','New below: sigils. Some shapes have a power of their own. Tap one and a dotted line shows where to walk.','Close a rock, some ice or a gold cache in with your trail and you own a court. It works for you every wave.'];
 function nowUi(){
     const r=S.run,boss=isBossWave(r.wave),over=r.phase==='GAME_OVER',setup=r.phase==='SETUP',prep=r.phase==='PREP',lim=trailLimit(),n=falling();
     const left=!prep?'':` ${r.mp>0?`You have ${r.mp} move${r.mp>1?'s':''} left to carve.`:'You have carved all your moves.'} ${n?`Your road is over its limit of ${lim}: the oldest ${n>1?n+' tiles fall':'tile falls'} when you start.`:lim-r.path.length<8&&!r.under?`Your road holds ${lim} tiles, ${lim-r.path.length} more and the start begins to fall away.`:''}`;
@@ -1239,7 +1405,8 @@ const TAB_UI={
     hide(U.autoBox,S.bestWave<5);U.auto.forEach(([k,b])=>{hide(b,!autoOwned(k));on(b,!!S.auto[k])});hide(U.speed,S.bestWave<10);for(const b of [U.speed,U.speed2]){set(b,`⏩ ×${S.speed}`);on(b,S.speed>1)}hide(U.autoRail,S.bestWave<5);
     hide(U.blueBox,!own('carve'));U.blue.forEach(([k,b])=>{on(b,S.blueprint===k);hide(b,k==='mine'&&!S.motif.length||k==='adapt'&&!own('adapt'))});hide(U.rec,!own('carve')||!prep);dis(U.rec,r.steps.length<2);
     railUi();
-    const nw=S.runs?9:r.wave;const fight=r.phase==='COMBAT',idle=autoOn('shop')&&autoOn('carve');const ask=r.held&&!r.later&&prep;hide(U.heldBox,!ask);hide(U.orderBox,!S.runs||fight);hide(U.flowBox,setup||over||fight||nw<2);hide(U.shopBox,!prep||nw<2||r.trial==='purse'||idle||!!ask);hide(U.skillBox,!fight||nw<3);hide(U.cash,!prep||r.wave<3);
+    const nw=S.runs?9:r.wave;const fight=r.phase==='COMBAT',idle=autoOn('shop')&&autoOn('carve');const ask=r.held&&!r.later&&prep;hide(U.heldBox,!ask);hide(U.orderBox,!S.runs||fight);hide(U.flowBox,setup||over||fight||nw<2);hide(U.shopBox,!prep||nw<2||r.trial==='purse'||idle||!!ask);hide(U.kit,setup||over||life()<1); /* stays during a wave, so the board on a phone keeps its size */
+    fill(U.armB,armOf(S.arm).n.split(' ')[0]+' Weapon',armOf(S.arm).n.replace(/^\S+ /,'')+(armRank(S.arm)?' '+armRank(S.arm):''),false);U.flask.forEach((o,i)=>{hide(o.b,life()<3||idle);fill(o,FLASKS[i].n,(r.flasks||0)+' left',!canFlask(i))});U.kit.classList.toggle('one',life()<3||idle);hide(U.skillBox,!fight||nw<3);if(!/again/.test(U.cash.textContent))set(U.cash,`🏠 Go home: bank ${pct(homeShare())} now`);hide(U.cash,!prep||r.wave<3);
     const say4={lane:`📏 ${f.lane} lane: +${pct(f.lane*(B.flow.lane+.015*aug('lanes')))} damage (straight, ${banner('rail')||sworn('line')?3:B.flow.laneMin} or more tiles, longer is better)`,bend:`🪤 ${f.bend} bend (back to back counts most): each one passed adds ${(B.flow.bendWeak*100*(ls.bend||1)*schoolFlow('bend')*(HEROES[H.id].aff==='bend'?2:1)).toFixed(0)}% damage taken, +${(f.bend*B.flow.bendMana).toFixed(1)} mana/s`,coil:`🌀 ${f.coil} coil: +${pct(haste()-1)} attack speed (trail beside trail)`,rock:`🏛️ ${f.rock} rocks: +${pct(f.rock*B.flow.rock)} damage`};
     U.flow.forEach(([k,e])=>{set(e,say4[k]+(ls[k]?ls[k]>1?' ▲ strong here':' ▼ weak here':''));if(k==='rock')hide(e,!land().rockDmg)});
     hide(U.sigBox,!prep||nw<4&&S.step<3);if(!U.sigBox.hidden){const act1=Object.keys(SIG_ON);set(U.sigNote,act1.length?`On your trail: ${act1.map(id=>sigOf(id).n).join(', ')}.${LIGS.filter(l=>ligOn(l.id)).map(l=>` ${l.n}!`).join('')}`:'Certain shapes are sigils with powers of their own. Pick one to see where it fits. Some are secret: clues are under Goals.');
@@ -1252,9 +1419,10 @@ const TAB_UI={
     const ak=JSON.stringify([r.aug,r.pacts,r.evo]);if(U.augKey!==ak){U.augKey=ak;U.augs.textContent='';for(const id in r.aug)FW.ui.el('span',U.augs,'tag',cardOf(id).n+(r.aug[id]>1?' '+r.aug[id]:''))._tip=cardOf(id).desc;for(const id of r.evo)FW.ui.el('span',U.augs,'tag evo',EVO.find(a=>a.id===id).n)._tip=EVO.find(a=>a.id===id).desc;for(const id of r.pacts)FW.ui.el('span',U.augs,'tag pact',PACTS.find(a=>a.id===id).n)._tip=PACTS.find(a=>a.id===id).desc}
   },
   heroes(){set(U.bankH,bankText());for(const [id,h] of Object.entries(HEROES)){const u=U.heroes[id],o=heroOpen(id),lv=S.heroLv[id],sel=S.selectedHero===id,c=trainCost(id);
-    set(u.h,o?`${h.n} (Lv ${lv})`:`🔒 ${h.n}`);set(u.pick,!o?(h.carver?'Not found yet':h.trials?`Win ${h.trials} trials`:`Unlock (${h.unlockCost}g)`):sel?'✔ Selected':'Select');hide(u.h.parentNode,!!h.carver&&!o);dis(u.pick,o?sel:!!h.trials||!!h.carver||S.bankedGold<h.unlockCost);
+    set(u.h,o?`${h.n} (Lv ${lv})`:`🔒 ${h.n}`);set(u.pick,!o?(h.carver?'Not found yet':h.trials?`Win ${h.trials} trials`:`Unlock (${h.unlockCost}g)`):sel?'✔ Selected':'Select');hide(u.h.parentNode,!!(h.carver||h.life)&&!o);dis(u.pick,o?sel:!!h.trials||!!h.carver||!!h.life||S.bankedGold<h.unlockCost);
     set(u.train,`Train to ${lv+1} (${FW.fmt(c)} XP)`);dis(u.train,!o||S.bankedXp<c)}},
-  armory(){set(U.bankG,bankText());hide(U.relicBox,!Object.keys(S.relics).length);set(U.relicNote,`Wear ${relicMax()} at a time.${canWear()?'':' You can change them between runs.'} ${Object.keys(S.relics).length} of ${RELICS.length} found.`);RELICS.forEach((q,i)=>{const o=U.relics[i];hide(o.b,!S.relics[q.id]);fill(o,q.n+(worn(q.id)?' ✔ worn':''),q.desc,!canWear());on(o.b,worn(q.id))});hide(U.heatBox,!S.ascensions&&!S.reshapes);set(U.heat,`Heat ${S.heat} of ${B.heat.max}: enemies +${pct(S.heat*B.heat.hp)} HP and +${pct(S.heat*B.heat.speed)} speed, loot +${pct(S.heat*B.heat.loot)}, stars +${pct(S.heat*B.heat.stars)}.`);dis(U.heatDn,S.heat<=0);dis(U.heatUp,S.heat>=B.heat.max);
+  armory(){set(U.bankG,bankText());hide(U.armBox,life()<1);const na=nextArm(),busy1=S.run.phase==='COMBAT';set(U.armNote,`${busy1?'You can swap between waves.':'Swap before any wave.'} A weapon grows with the furthest boss you beat while you hold it.${na?` Bosses from wave ${Math.max(10,na.w)} on carry another.`:''}`);ARMS.forEach((a,i)=>{const o=U.arms[i];hide(o.b,!hasArm(a.id));if(hasArm(a.id))fill(o,`${a.n}${armRank(a.id)?' · rank '+armRank(a.id):''}${S.arm===a.id?' ✔':''}`,`${a.desc}${armRank(a.id)?` +${pct(armPower(a.id)-1)} damage.`:''}`,busy1);on(o.b,S.arm===a.id)});hide(U.armAuto,!own('shop'));on(U.armAuto,!S.armMine);
+    hide(U.relicBox,!Object.keys(S.relics).length);set(U.relicNote,`Wear ${relicMax()} at a time.${canWear()?'':' You can change them between runs.'} ${Object.keys(S.relics).length} of ${RELICS.length} found.`);RELICS.forEach((q,i)=>{const o=U.relics[i];hide(o.b,!S.relics[q.id]);fill(o,q.n+(worn(q.id)?' ✔ worn':''),q.desc,!canWear());on(o.b,worn(q.id))});hide(U.heatBox,!S.ascensions&&!S.reshapes);set(U.heat,`Heat ${S.heat} of ${B.heat.max}: enemies +${pct(S.heat*B.heat.hp)} HP and +${pct(S.heat*B.heat.speed)} speed, loot +${pct(S.heat*B.heat.loot)}, stars +${pct(S.heat*B.heat.stars)}.`);dis(U.heatDn,S.heat<=0);dis(U.heatUp,S.heat>=B.heat.max);
     ARMORY.forEach((a,i)=>{const c=armoryCost(a);fill(U.armory[i],`${a.n} Lv ${S.armory[a.k]} · ${FW.fmt(c)}g`,a.desc,S.bankedGold<c)})},
   perks(){const n=starGain();set(U.asc,`Start over with stars. Best wave since your last ascension: ${S.ascBest}. ${n?'Going further first pays more.':`Opens at wave ${B.asc.wave}.`}`);
     set(U.ascBtn,n?`✨ Ascend for ${n} stars`:`🔒 Reach wave ${B.asc.wave}`);dis(U.ascBtn,n<1);
@@ -1267,9 +1435,9 @@ const TAB_UI={
     hide(U.foldBox,!S.carver);if(S.carver){set(U.foldNote,`${S.folds} of ${FOLDS.length} folds. Each gives +${pct(B.fold.dmg)} damage and loot for good, one on top of the other, and changes the board itself. It takes your stars, ley stones, laws and reshapes; you keep heroes, sigils, relics, lessons and trials. ${canFold()?'Pick a fold.':S.folds<FOLDS.length?'Beat the First Carver again to fold once more. He has a new name.':'The whole map is folded. It almost looks like a bird.'}`);FOLDS.forEach((f,i)=>fill(U.folds[i],f.n+(fold(f.id)?' ✔':''),f.desc,!canFold()||fold(f.id)))}
     hide(U.reBox,S.bestWave<30&&!S.reshapes);const l=leyGain();set(U.re,`A deeper reset. You place ley stones on the board, and write one law that changes every later run. After the first, each reshape also asks for great works: one at first, later two, then three.${S.ley?` You have ${S.ley}.`:''}`);set(U.reBtn,l?`💠 Reshape for ${l} ley stones`:S.ascBest>=reWave()?'🔒 Finish your great works':`🔒 Reach wave ${reWave()} in one ascension`);dis(U.reBtn,l<1)},
   posts(){set(U.postNote,`Heroes you aren't playing can hold a territory where they reached wave ${B.post.min}. Better records send more. ${Object.keys(S.out).length} of ${postSlots()} outposts manned, one more per reshape.`);
-    for(const l in U.posts){const u=U.posts[l],k=POST[l],cur=S.out[l];hide(u.c,l==='maw'&&stamps()<LANDS.maw.need);const f=v=>v<10?v.toFixed(2):FW.fmt(Math.round(v));
+    for(const l in U.posts){const u=U.posts[l],k=POST[l],cur=S.out[l];hide(u.c,!landOpen(l));const f=v=>v<10?v.toFixed(2):FW.fmt(Math.round(v));
       set(u.d,cur?`${HEROES[cur].n} sends ${f(postRate(cur,l))} ${POSTN[k]} an hour.`:`Sends ${POSTN[k]}.`);u.h.forEach(([h,b])=>{const w=recOf(h,l);hide(b,!heroOpen(h));set(b,`${HEROES[h].n} · ${w?'wave '+w:'none'}`);dis(b,h===S.selectedHero||w<B.post.min);on(b,cur===h)})}},
-  goals(){U.parts.forEach(([k,b])=>{on(b,goalPart===k);hide(b,k==='trials'&&S.bestWave<20||k==='maps'&&S.bestWave<15||k==='stones'&&!S.pages&&S.runs<2);if(b.hidden&&goalPart===k)goalPart='waves'});U.goalCards.forEach(([k,e])=>hide(e,k!==goalPart));U.banners.forEach(([k,e])=>set(e,`${banner(k)?'✔':'○'} ${HEROES[k].n}: ${BANNERS[k]}`));set(U.stamps,Object.keys(LANDS).filter(l=>l!=='maw'||stamps()>=LANDS.maw.need).map(l=>(S.stamps[l]?'✔ ':'○ ')+LANDS[l].n).join('   '));soundUi();GOALS.forEach((g,i)=>set(U.goals[i],`${S.bestWave>=g.w?'✔':'○'} Wave ${g.w}: ${g.n}`));
+  goals(){U.parts.forEach(([k,b])=>{on(b,goalPart===k);hide(b,k==='trials'&&S.bestWave<20||k==='maps'&&S.bestWave<15||k==='stones'&&!S.pages&&S.runs<2);if(b.hidden&&goalPart===k)goalPart='waves'});U.goalCards.forEach(([k,e])=>hide(e,k!==goalPart));U.banners.forEach(([k,e])=>hide(e,!!HEROES[k].life&&!heroOpen(k)));U.banners.forEach(([k,e])=>set(e,`${banner(k)?'✔':'○'} ${HEROES[k].n}: ${BANNERS[k]}`));set(U.stamps,Object.keys(LANDS).filter(landOpen).map(l=>(S.stamps[l]?'✔ ':'○ ')+LANDS[l].n).join('   '));soundUi();GOALS.forEach((g,i)=>set(U.goals[i],`${S.bestWave>=g.w?'✔':'○'} Wave ${g.w}: ${g.n}`));
     set(U.trialNote,S.bestWave<25?'Opens at wave 25.':`Pick one when you choose a territory, then reach its wave. Three wins unlock the Geomancer.`);
     SIGILS.forEach((s,i)=>{const k=sigKnown(s.id);set(U.codex[i].t,k?`${S.sig[s.id]?'✔':'○'} ${s.n}  ${arrows(s.t)}`:'❓ A secret sign');set(U.codex[i].d,k?s.desc:s.clue)});
     set(U.pages,S.pages?Array.from({length:S.pages},(_,i)=>`${i+1}. “${pageText(i)}”`).join('\n')+(S.pages<PAGES.length?`\n${PAGES.length-S.pages} more to find.`:'')+(S.archive?`\n✔ ${ARCHIVE.n}: ${ARCHIVE.desc}`:''):'Some territories hold a carved stone. Lead your trail past one to read it.');
@@ -1487,7 +1655,7 @@ const relicMax=()=>2+(S.folds?1:0),worn=id=>S.worn.includes(id);
 function wear(id){if(!S.relics[id]||S.run.phase==='COMBAT')return;if(worn(id))S.worn=S.worn.filter(q=>q!==id);else{if(S.worn.length>=relicMax())S.worn.shift();S.worn.push(id)}rebuild();calcFlow()}
 const canWear=()=>S.run.phase==='SETUP'||S.run.phase==='GAME_OVER'||untouched();
 /* ---------- courts: ground the trail closes in completely. What lies inside goes to work, and a court that stands three waves settles for the run. ---------- */
-const COURT_T={[T_ROCK]:'rock',[T_ICE]:'ice',[T_MTN]:'mtn',[T_GOLD]:'gold',[T_WARP]:'warp',[T_TOT]:'tot',[T_LEY]:'ley',[T_STONE]:'stone',[T_EMPTY]:'bare'};
+const COURT_T={[T_ROCK]:'rock',[T_ICE]:'ice',[T_BOG]:'ice',[T_MTN]:'mtn',[T_GOLD]:'gold',[T_WARP]:'warp',[T_TOT]:'tot',[T_LEY]:'ley',[T_STONE]:'stone',[T_EMPTY]:'bare'};
 function calcCourts(){
   const r=S.run,seen=Array.from({length:ROWS},()=>Array(COLS).fill(0));r.path.forEach(p=>seen[p.y][p.x]=1);
   const flood=(x,y)=>{const out=[[x,y]];seen[y][x]=1;for(let i=0;i<out.length;i++)for(const [a,b] of DIRS){const u=out[i][0]+a,v=out[i][1]+b;if(inBounds(u,v)&&!seen[v][u]){seen[v][u]=1;out.push([u,v])}}return out};
@@ -1496,7 +1664,7 @@ function calcCourts(){
   CT={rock:0,mtn:0,gold:0,bare:0};NEAR={};for(const t of r.totems)t.sh=0;
   for(const c of [...COURTS,...r.keeps]){if(r.markOn&&r.markOn.k==='court'&&c.b!==undefined&&courtKey(c)===r.markOn.id)continue;for(const k in CT)CT[k]+=(c.n[k]||0)*(sworn('hollow')?2:1)*(c.b==='plain'?B.keep.plain:1)*(1+(c.tp||0));for(const [a,b] of c.cells){const t=c.n.tot&&r.totems.find(t=>t.x===a&&t.y===b);if(t)t.sh=1;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=NEAR[(a+i)+','+(b+j)]=NEAR[(a+i)+','+(b+j)]||{};if(c.b)q[c.b]=1;if(c.n.ice)q.ice=1;if(c.n.mtn)q.mtn=1}}}
 }
-const courtText=n=>[n.rock&&`${n.rock} rock${n.rock>1?'s':''}: +${pct(n.rock*B.court.rock)} damage`,n.ice&&'ice: enemies beside it 25% slower',n.mtn&&'mountain: a rockfall stuns enemies beside it every 5s',n.gold&&`cache: pays ${pct(B.court.gold*n.gold)} of a cache every wave`,n.bare&&`bare ground: heals ${pct(B.court.heal*n.bare)} after each wave`,n.tot&&'totem: reach +1, and twice as strong',n.warp&&'a gate: something hums under it',n.stone&&'an old stone'].filter(Boolean).join(', ');
+const courtText=n=>[n.rock&&`${n.rock} rock${n.rock>1?'s':''}: +${pct(n.rock*B.court.rock)} damage`,n.ice&&'ice or swamp: enemies beside it 25% slower',n.mtn&&'mountain: a rockfall stuns enemies beside it every 5s',n.gold&&`cache: pays ${pct(B.court.gold*n.gold)} of a cache every wave`,n.bare&&`bare ground: heals ${pct(B.court.heal*n.bare)} after each wave`,n.tot&&'totem: reach +1, and twice as strong',n.warp&&'a gate: something hums under it',n.stone&&'an old stone'].filter(Boolean).join(', ');
 const settleAt=c=>sworn('hollow')||c.cells.length===1&&SIG_ON.eye?1:B.court.settle;
 function courtsAfterWave(){
   const r=S.run,age={};
@@ -1539,14 +1707,14 @@ function tracePlan(){
 const arrows=t=>shapeCells(0,0,[1,0],t).map(c=>c[2]?c[2]>0?'→':'←':c[3]>0?'↓':'↑').join('');
 
 const GAME={
-  id:'path-carver',name:'Path Carver',version:'v23',gameFirst:true,saveTag:'PCARVE1',saveVersion:10,slots:3,offlineCapSec:B.offline.cap,prefs:{notation:'suf'},
+  id:'path-carver',name:'Path Carver',version:'v24',gameFirst:true,saveTag:'PCARVE1',saveVersion:11,slots:3,offlineCapSec:B.offline.cap,prefs:{notation:'suf'},
   legacy:{key:'pathCarverV4'},
   layout:{areas:'"hud hud" "main bar" "main tabs"',cols:'minmax(0,1fr) calc(214px*var(--fs,1))',rows:'auto minmax(0,1fr) auto',
     /* phones and squarish windows get rows under the board, wide ones a rail beside it */
     mobile:{get maxWidth(){return innerWidth>innerHeight*1.45?0:4000},areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
     panes:{hud:{bare:true},main:{canvas:{w:800,h:500,fill:{minW:808,minH:508}},bare:true,label:'Battle grid. Carve with WASD or the arrow keys.'},bar:{bare:true},tabs:{bare:true},side:{}}},
   defaults:()=>({bankedGold:0,bankedXp:0,bestWave:1,ascBest:1,heat:0,stars:0,starsEver:0,ascensions:0,ascT:0,lastAscT:0,seen:{},tipsOff:false,ley:0,leyPos:[],reshapes:0,runs:0,selectedHero:'vanguard',unlocked:{vanguard:true},
-    heroLv:{vanguard:1,sniper:1,pyro:1,rail:1,geo:1,wander:1},armory:{dmg:0,spd:0,hp:0,gold:0},perkOwned:{},trials:{},banners:{},stamps:{},motif:[],sig:{},lig:{},archive:0,step:0,sv:{dodge:0,hold:0,lost:0},trace:'',oath:false,oath2:false,school:'',school2:'',free:false,mast:{},laws:{},lawOffer:[],echo:'sniper',work:'',workCount:0,workTries:0,last:null,workGot:{},workOffer:[],worksDone:[],rec:{},pages:0,name:'',under:0,relics:{},worn:[],folds:0,fold:{},carver:0,carverNow:0,pagesSeen:0,out:{},orders:[],orderLv:{},ordersDone:0,daily:0,sup:{star:0,ley:0},sound:true,auto:{start:false,carve:false,shop:false,cast:false,run:false},blueprint:'coil',speed:1,rate:{n:0,g:0,x:0},offers:null,run:null}),
+    heroLv:{vanguard:1,sniper:1,pyro:1,rail:1,geo:1,wander:1,cryo:1},arms:{},arm:'old',armMine:false,armory:{dmg:0,spd:0,hp:0,gold:0},perkOwned:{},trials:{},banners:{},stamps:{},motif:[],sig:{},lig:{},archive:0,step:0,sv:{dodge:0,hold:0,lost:0},trace:'',oath:false,oath2:false,school:'',school2:'',free:false,mast:{},laws:{},lawOffer:[],echo:'sniper',work:'',workCount:0,workTries:0,last:null,workGot:{},workOffer:[],worksDone:[],rec:{},pages:0,name:'',under:0,relics:{},worn:[],folds:0,fold:{},carver:0,carverNow:0,pagesSeen:0,out:{},orders:[],orderLv:{},ordersDone:0,daily:0,sup:{star:0,ley:0},sound:true,auto:{start:false,carve:false,shop:false,cast:false,run:false},blueprint:'coil',speed:1,rate:{n:0,g:0,x:0},offers:null,run:null}),
   /* v5 saves keep heroes, levels, gear and best wave; perk points already earned come back as stars; the open run starts over */
   migrations:{1:s=>{const cost={pathfinder:1,mountaineer:1,close:2,hunter:2};let n=+s.perks||0;for(const k in s.perkOwned||{})n+=cost[k]||0;
     s.stars=n;s.starsEver=n;s.perkOwned={};s.ascBest=Math.min(+s.bestWave||1,B.asc.wave);s.run=null;s.runs=Math.max(1,+s.runs||0);delete s.perks;delete s.wavePaid;return s},
@@ -1557,11 +1725,12 @@ const GAME={
     6:s=>{if(s.run&&s.run.hero)Object.assign(s.run,{under:null,sealPlan:null,rift:0,read:[],drawn:{}});return s},
     7:s=>{s.heroLv={...s.heroLv,wander:1};return s},
     8:s=>{s.step=s.ascensions||s.reshapes||s.folds?99:s.runs?4:0;if(s.run&&s.run.keeps)for(const c of s.run.keeps)c.b='';return s},
-    9:s=>{if(s.run&&s.run.hero)Object.assign(s.run,{mark:null,markOn:null,temper:{}});return s}},
+    9:s=>{if(s.run&&s.run.hero)Object.assign(s.run,{mark:null,markOn:null,temper:{}});return s},
+    10:s=>{s.heroLv={cryo:1,...s.heroLv};if(s.ascensions>1||s.reshapes||s.folds)s.unlocked={...s.unlocked,cryo:true};if(s.run&&s.run.hero)Object.assign(s.run,{flasks:0,brew:0});return s}},
   slotMeta:s=>`Best wave ${s.bestWave} · ${s.starsEver} stars · ${s.ley} ley stones`,
   /* a run that is missing or damaged starts again; everything banked is kept */
   afterLoad(s){
-    if(!HEROES[s.selectedHero]||!s.unlocked[s.selectedHero])s.selectedHero='vanguard';if(!BLUE[s.blueprint])s.blueprint='coil';s.speed=Math.max(1,Math.min(4,Math.floor(s.speed)));
+    if(!HEROES[s.selectedHero]||!s.unlocked[s.selectedHero])s.selectedHero='vanguard';if(!ARMS.some(a=>a.id===s.arm))s.arm='old';if(!BLUE[s.blueprint])s.blueprint='coil';s.speed=Math.max(1,Math.min(4,Math.floor(s.speed)));
     s.worn=s.worn.filter(k=>RELICS.some(q=>q.id===k)&&s.relics[k]);if(!/^[SLR]{9}$/.test(s.name))s.name=makeName();
     if(!SCHOOLS[s.school])s.school='';if(!SCHOOLS[s.school2])s.school2='';
     if(s.trace&&s.trace!=='any'&&!SIGILS.some(q=>q.id===s.trace))s.trace='';
@@ -1573,10 +1742,10 @@ const GAME={
   sound:{get:()=>!!S.sound,set:on=>{if(!!S.sound!==!!on)soundFlip()}},
   howtoOpen:()=>{if(S.seen.intro)return;S.seen.intro=1;introShown=true;live=false;return openGuide(true)},howtoTop:b=>roadPicture(b),
   howto:()=>[['The idea','Draw a road with your hero, a few tiles each wave. Enemies enter at START and walk that road, and your hero hits them by himself when they come close. The road stays between waves, so its shape becomes your strength.'],
-    ['Losing','Enemies that reach the hero take HP. At 0 the run ends and you keep 60% of its loot. From wave 3 you can go home yourself and keep 75%.'],
+    ['Losing','Enemies that reach the hero take HP. At 0 the run ends and you keep 60% of its loot. From wave 3 you can go home yourself and keep 75%'+(S.bestWave>5?', or all of it right after a boss.':'.')],
     ['The road has a limit',`It holds ${B.trail.limit} tiles at first. When it is longer than that as a wave starts, the oldest tiles at START fall away and START moves up. The ✕ marks show which ones.`],
     ['Shapes',`A lane is ${B.flow.laneMin} or more tiles in a straight line: more damage, and longer is better. A bend holds enemies up, makes them take more damage and gives mana. A coil is road beside road: you attack faster.`],
-    ['Tiles',`❄ Ice slows enemies to half speed. ▲ Mountains stun each enemy once and cost 2 moves. G is gold when you carve it. Letters are warps: the road goes on at the twin. Grey blocks are rock.${S.runs>1?' ? is a stone: lead your road past it to read it.':''}`],
+    ['Tiles',`Ice slows enemies to half speed. Mountains stun each enemy once and cost 2 moves. A chest is gold when you carve it. Letters are warps: the road goes on at the twin. Rocks are in the way.${S.runs>1?' ? is a stone: lead your road past it to read it.':''}`],
     ['Enemies','Small ones run, big ones are tough. A blue ring ignores ice, stuns and slowing.'],
     ...(S.bestWave>=B.omen.from-2?OMENS.filter(o=>!o.late||S.bestWave>=B.lateOmen-2).map(o=>[`${o.i} ${o.n}`,o.desc[0].toUpperCase()+o.desc.slice(1)+'.']):[]),
     ['Between runs',`The gold and XP you keep buy gear, heroes and training. Time counts only while a run is going.${S.bestWave>=10?` From wave ${B.asc.wave} you can start over for stars, which last.`:''}`],
@@ -1644,29 +1813,34 @@ function drawBoard(g){
   const box=(x,y,pad,fill,a,stroke)=>{A(a,()=>{g.fillStyle=fill;g.fillRect(x+pad,y+pad,T-2*pad,T-2*pad)});if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.strokeRect(x+pad,y+pad,T-2*pad,T-2*pad)}};
   const circle=(x,y,rad)=>{g.beginPath();g.arc(x,y,rad,0,7)};
   const fg=C('--fg'),bg=C('--bg'),info=C('--info'),warn=C('--warn'),bad=C('--bad'),good=C('--good'),sp=C('--special');
-  wilds(g,V,C,A);
+  const P=pal(C),still=FW.reducedMotion(),tm=still?0:anim;wilds(g,V,C,A,P);
+  const flat=(px,py,f)=>up(px+25,py+25,f); // on a turned board figures stand upright
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-    const px=x*T,py=y*T,c=r.grid[y][x];g.fillStyle=(x+y)%2?C('--card'):C('--panel');g.fillRect(px,py,T,T);
-    if(c===T_ROCK)box(px,py,5,C('--border-strong'),1,C('--muted'));
+    const px=x*T,py=y*T,c=r.grid[y][x];flat(px,py,()=>{groundTile(g,P,x,y,px,py);if(c===T_ROCK)rockTile(g,P,x,y,px,py);else if(c===T_ICE)iceTile(g,P,x,y,px,py);else if(c===T_BOG)bogTile(g,P,x,y,px,py,tm);else if(c===T_MTN)mtnTile(g,P,x,y,px,py);else if(c===T_GOLD)chestTile(g,P,px,py,warn);else if(c===T_WARP)warpTile(g,P,px,py,tm)});
+    if(c===T_ROCK);
     else if(c===T_LEY){g.fillStyle=C((LEYS.find(l=>(S.leyPos.find(q=>q.x===x&&q.y===y)||{}).k===l.k)||LEYS[0]).col);g.beginPath();g.moveTo(px+25,py+6);g.lineTo(px+42,py+25);g.lineTo(px+25,py+44);g.lineTo(px+8,py+25);g.closePath();g.fill();text((LEYS.find(l=>(S.leyPos.find(q=>q.x===x&&q.y===y)||{}).k===l.k)||LEYS[0]).n.toUpperCase(),px+25,py+28,bg,'bold 9px system-ui')}
-    else if(c===T_STONE){box(px,py,7,C('--accent'),.3,C('--accent'));text(r.read.includes(x+','+y)?'✓':'?',px+25,py+33,fg,'bold 22px system-ui')}
+    else if(c===T_STONE){flat(px,py,()=>{blob(g,px+25,py+44,17,4,P.dark);poly(g,[[px+10,py+44],[px+12,py+14],[px+25,py+5],[px+38,py+14],[px+40,py+44]],P.stoneD,C('--accent'),2)});text(r.read.includes(x+','+y)?'✓':'?',px+25,py+33,fg,'bold 22px system-ui')}
     else if(c===T_SEAL){const s=r.under&&r.under.seals.find(s=>s.x===x&&s.y===y);box(px,py,3,sp,.4,sp);if(s)text(SEALS[s.k].s,px+25,py+33,fg,'bold 24px system-ui')}
     else if(c===T_DOOR){box(px,py,1,C('--accent'),.6,fg);text('▯',px+25,py+34,bg,'bold 26px system-ui')}
     else if(c===T_LAMP){g.fillStyle=warn;circle(px+25,py+25,8);g.fill();A(.25,()=>{circle(px+25,py+25,17);g.fill()})}
-    else if(c===T_KEEP){const mk=r.mark&&r.mark.k==='court'&&(markCourt(r.mark)||{cells:[]}).cells.some(q=>q[0]===x&&q[1]===y);box(px,py,2,mk?bad:good,.35,mk?bad:good);text(({toll:'$',snare:'#',forge:'⚒',mill:'✣',chapel:'✚',watch:'◉',archive:'👁'})[(r.keeps.find(c=>c.cells.some(q=>q[0]===x&&q[1]===y))||{}).b]||'♜',px+25,py+35,good,'bold 26px system-ui')}
-    else if(c===T_TOT){const q=TOTEMS.find(z=>z.id===(r.totems.find(t=>t.x===x&&t.y===y)||{}).k)||TOTEMS[0];g.fillStyle=C(q.col);up(px+25,py+25,()=>{g.beginPath();g.moveTo(px+4,py+46);g.lineTo(px+9,py+8);g.lineTo(px+41,py+8);g.lineTo(px+46,py+46);g.closePath();g.fill()});text(q.s,px+25,py+32,bg,'bold 11px system-ui');A(.35,()=>{g.setLineDash([3,5]);g.strokeStyle=C(q.col);g.lineWidth=1.5;circle(px+25,py+25,B.totem.reach*T);g.stroke();g.setLineDash([])})}
-    else if(c===T_ICE){box(px,py,3,info,.22);text('❄',px+25,py+42,info,'bold 24px system-ui')}
-    else if(c===T_MTN){box(px,py,3,warn,.25);text('▲',px+25,py+43,warn,'bold 24px system-ui')}
-    else if(c===T_GOLD){g.fillStyle=warn;circle(px+25,py+25,10);g.fill();text('G',px+25,py+30,bg,'bold 14px system-ui')}
-    else if(c===T_WARP){g.strokeStyle=sp;g.lineWidth=2.5;circle(px+25,py+25,13);g.stroke();text('ABC'[(r.warps.find(w=>w.x===x&&w.y===y)||{p:0}).p],px+25,py+31,fg,'bold 17px system-ui')}
+    else if(c===T_KEEP){const mk=r.mark&&r.mark.k==='court'&&(markCourt(r.mark)||{cells:[]}).cells.some(q=>q[0]===x&&q[1]===y);flat(px,py,()=>towerTile(g,P,px,py,mk?bad:good));text(({toll:'$',snare:'#',forge:'⚒',mill:'✣',chapel:'✚',watch:'◉',archive:'👁'})[(r.keeps.find(c=>c.cells.some(q=>q[0]===x&&q[1]===y))||{}).b]||'♜',px+25,py+37,P.iceL,'bold 22px system-ui')}
+    else if(c===T_TOT){const q=TOTEMS.find(z=>z.id===(r.totems.find(t=>t.x===x&&t.y===y)||{}).k)||TOTEMS[0];flat(px,py,()=>totemTile(g,P,px,py,C(q.col)));text(q.s,px+25,py+37.5,'#fff','bold 11px system-ui');A(.35,()=>{g.setLineDash([3,5]);g.strokeStyle=C(q.col);g.lineWidth=1.5;circle(px+25,py+25,B.totem.reach*T);g.stroke();g.setLineDash([])})}
+    else if(c===T_WARP){text('ABC'[(r.warps.find(w=>w.x===x&&w.y===y)||{p:0}).p],px+25,py+32,P.light?'#fff':fg,'bold 19px system-ui')}
   }
   for(const c of COURTS)for(const [x,y] of c.cells)A(.3,()=>{g.fillStyle=good;g.fillRect(x*T,y*T,T,T)});
+  /* small words on the road: outlined, so they read on every ground */
+  const tag=(s,x,y,a)=>{const px=Math.floor(x/T)*T,py=Math.floor(y/T)*T;A(a,()=>up(px+25,py+25,()=>{const z=Math.max(10.5,Math.min(20,10.5*big));g.font=`bold ${z}px system-ui`;g.textAlign=x-px>30?'right':'center';g.lineWidth=3;g.lineJoin='round';g.strokeStyle=bg;const u=x-px>30?px+T-3:x,v=x-px>30?py+3+z*.8:y;g.strokeText(s,u,v);g.fillStyle=fg;g.fillText(s,u,v)}))};
   const doomed=r.phase==='PREP'?r.path.length-trailLimit():0;
-  r.path.forEach((p,i)=>{const k=KIND[i]||{},col=!i?good:k.bend?warn:k.lane?info:C('--muted');A(i<doomed?.6:1,()=>{g.fillStyle=col;g.globalAlpha*=.2;g.fillRect(p.x*T+2,p.y*T+2,T-4,T-4);g.globalAlpha=i<doomed?.6:1;if(i<doomed)g.setLineDash([4,4]);g.strokeStyle=col;g.lineWidth=1.5;g.strokeRect(p.x*T+2,p.y*T+2,T-4,T-4);
-    g.setLineDash([]);if(k.coil){g.strokeStyle=sp;g.strokeRect(p.x*T+6,p.y*T+6,T-12,T-12)}i<doomed?text('✕',p.x*T+25,p.y*T+34,fg,'bold 26px system-ui'):text(i&&i===doomed?'NEXT':i?String(i):S.run.path.length>1?'START':'',p.x*T+25,p.y*T+(big>1.3?21:16),fg,'bold 10.5px system-ui')})});
+  drawRoad(g,P,r.path,Math.max(0,doomed));
+  r.path.forEach((p,i)=>{const px=p.x*T,py=p.y*T,c=r.grid[p.y][p.x];
+    if(c===T_ICE||c===T_MTN||c===T_BOG)A(i<doomed?.35:.75,()=>flat(px,py,()=>(c===T_ICE?iceTile:c===T_MTN?mtnTile:bogTile)(g,P,p.x,p.y,px,py,tm)));
+    if(c===T_WARP&&i){flat(px,py,()=>warpTile(g,P,px,py,tm));text('ABC'[(r.warps.find(w=>w.x===p.x&&w.y===p.y)||{p:0}).p],px+25,py+32,P.light?'#fff':fg,'bold 19px system-ui')}
+    roadMark(g,P,r.path,i,KIND[i]||{},i<doomed?.3:1);
+    if(i<doomed)A(.75,()=>{g.setLineDash([4,4]);g.strokeStyle=warn;g.lineWidth=1.5;g.strokeRect(px+3,py+3,T-6,T-6);g.setLineDash([])});
+    if(!i&&r.path.length>1)A(doomed>0?.45:1,()=>flat(px,py,()=>gate(g,P,px+25,py+25)));
+    if(i<doomed)text('✕',px+25,py+34,fg,'bold 26px system-ui');else if(i<r.path.length-1){const s=i&&i===doomed?'NEXT':i?String(i):'START',z=i&&i!==doomed;tag(s,z?px+T-9:px+25,py+(z?14:46),z?.8:1)}});
   if(doomed>0){const q=r.path[Math.min(doomed,r.path.length-1)];g.strokeStyle=good;g.lineWidth=3;g.strokeRect(q.x*T+1,q.y*T+1,T-2,T-2)}
-  A(.5,()=>{g.strokeStyle=info;g.lineWidth=3;if(!FW.reducedMotion()){g.setLineDash([12,8]);g.lineDashOffset=-(anim*24)%20}g.beginPath();r.path.forEach((p,i)=>g[i&&!p.warped?'lineTo':'moveTo'](p.x*T+25,p.y*T+25));g.stroke();g.setLineDash([])});
-  for(const id in SIG_ON)A(.75,()=>{g.strokeStyle=r.mark&&r.mark.id===id?bad:C('--accent');g.lineWidth=5;g.beginPath();for(let i=SIG_ON[id].a;i<=SIG_ON[id].b;i++){const p=r.path[i];if(p)g[i===SIG_ON[id].a?'moveTo':'lineTo'](p.x*T+25,p.y*T+25)}g.stroke()});
+  for(const id in SIG_ON)A(.6,()=>{g.strokeStyle=r.mark&&r.mark.id===id?bad:C('--accent');g.lineWidth=4;g.beginPath();for(let i=SIG_ON[id].a;i<=SIG_ON[id].b;i++){const p=r.path[i];if(p)g[i===SIG_ON[id].a?'moveTo':'lineTo'](p.x*T+25,p.y*T+25)}g.stroke()});
   if(r.plan&&S.trace&&r.phase==='PREP'){let {x,y}=h;A(.9,()=>{g.fillStyle=C('--accent');for(const [a,b] of r.plan.steps){for(const f of [.5,1]){circle((x+a*f)*T+25,(y+b*f)*T+25,f===1?7:4);g.fill()}x+=a;y+=b}})}
   for(const [dx,dy] of DIRS)if(canStep(h.x+dx,h.y+dy)){g.setLineDash([4,4]);box((h.x+dx)*T,(h.y+dy)*T,4,good,.18,good);g.setLineDash([])}
   if(S.folds)for(const [a,b] of DIRS){const q=!canStep(h.x+a,h.y+b)&&foldStep(a,b);if(q){g.setLineDash([4,4]);box(q.x*T,q.y*T,4,C('--accent'),.25,C('--accent'));g.setLineDash([])}}
@@ -1675,18 +1849,21 @@ function drawBoard(g){
     if(HEROES[H.id].geom==='line'){g.strokeRect(0,h.y*T+10,800,30);g.strokeRect(h.x*T+10,0,30,500)}
     else{const D=HEROES[H.id];circle(hx,hy,heroRange()*T);g.stroke();if(D.blind&&!own('close')){g.strokeStyle=bad;circle(hx,hy,D.blind*T);g.stroke()}}
     g.setLineDash([])});
-  if(worn('shadow')){const q=r.path[0];A(.6,()=>{g.fillStyle=sp;circle(q.x*T+25,q.y*T+25,13);g.fill()})}
-  if(law('echo')&&r.path.length>2){const q=echoPos();A(.6,()=>{g.fillStyle=sp;circle(q.x*T+25,q.y*T+25,13);g.fill();g.strokeStyle=fg;g.lineWidth=1.5;g.stroke();text(HEROES[echoHero()].n.slice(0,4).toUpperCase(),q.x*T+25,q.y*T+29,bg,'bold 9px system-ui')})}
+  if(worn('shadow')){const q=r.path[0];A(.6,()=>up(q.x*T+25,q.y*T+25,()=>drawHero(g,P,H.id,q.x*T+25,q.y*T+25,1,0,tm,true)))}
+  if(law('echo')&&r.path.length>2){const q=echoPos();A(.6,()=>{up(q.x*T+25,q.y*T+25,()=>drawHero(g,P,echoHero(),q.x*T+25,q.y*T+25,1,0,tm,true))})}
   if(!S.runs&&r.wave===1&&r.phase==='PREP'&&r.path.length<4){const t=r.path.length<2?'Drag from the hero to carve a road':'Keep going, then start the wave',z=Math.min(26,20*big),W=PORT?500:800,L=PORT?800:500,sx=PORT?500-hy:hx,sy=PORT?hx:hy;g.font=`bold ${z}px system-ui`;const w=(g.measureText(t).width||0)/2+8,x=hx+Math.max(w,Math.min(W-w,sx+20))-sx,y=hy+Math.min(L-10,sy+95)-sy;up(hx,hy,()=>{g.lineWidth=5;g.lineJoin='round';g.strokeStyle=bg;g.textAlign='center';g.strokeText(t,x,y);g.fillStyle=fg;g.fillText(t,x,y)})}
-  g.fillStyle=info;circle(hx,hy,big>1.15?18:15);g.fill();g.strokeStyle=fg;g.lineWidth=2;g.stroke();big>1.15?text('★',hx,hy+10,bg,'bold 28px system-ui'):text('HERO',hx,hy+4,bg);
+  {const sw=Math.max(0,1-(anim-SWING.t)/.22),e=SWING.e,b=r.path[r.path.length-2],dx=sw>0&&e?PORT?-(e.y-h.y):e.x-h.x:b&&!h.warped?PORT?-(h.y-b.y):h.x-b.x:1;if(Math.abs(dx)>.2)FACE=dx<0?-1:1;const z=big>1.15?1.15:1;
+    A(.9,()=>{g.strokeStyle=info;g.lineWidth=2.5;g.beginPath();g.arc(hx,hy,22,0,7);g.stroke()});up(hx,hy,()=>{g.save();g.translate(hx,hy);g.scale(z,z);drawHero(g,P,H.id,0,0,FACE,sw,tm);g.restore()})}
   if(r.burn>0)A(.22,()=>{g.fillStyle=bad;for(const p of r.path)g.fillRect(p.x*T+3,p.y*T+3,T-6,T-6)});
   for(const f of FXS)A(Math.max(0,Math.min(1,f.t*4)),()=>{g.strokeStyle=C(f.col);g.lineWidth=3;
-    if(f.ring)circle(f.x*T+25,f.y*T+25,f.r*T);else{g.beginPath();g.moveTo(f.x1*T+25,f.y1*T+25);g.lineTo(f.x2*T+25,f.y2*T+25)}g.stroke()});
-  turned=true;for(const e of r.enemies){const x=e.x*T+25,y=e.y*T+25;up(x,y,()=>{const s=e.boss?40:e.tank?28:e.run?16:22,w=e.boss?44:28;
-    g.fillStyle=e.hit>0?fg:e.stun>0?warn:e.slow>0?info:e.boss||e.tank?sp:bad;g.beginPath();if(e.om==='charge'){g.moveTo(x,y-s*.62);g.lineTo(x+s*.6,y+s*.5);g.lineTo(x-s*.6,y+s*.5);g.closePath()}else if(e.om==='leap')g.arc(x,y,s*.55,0,7);else if(e.om==='knot'){g.moveTo(x,y-s*.7);g.lineTo(x+s*.7,y);g.lineTo(x,y+s*.7);g.lineTo(x-s*.7,y);g.closePath()}else g.rect(x-s/2,y-s/2,s,s);g.fill();g.strokeStyle=fg;g.lineWidth=e.boss?2.5:1.2;g.stroke();
-    if(e.sv){text('✜',x,y+7,fg,'bold 22px system-ui');g.strokeStyle=C('--accent');g.lineWidth=3;circle(x,y,s);g.stroke()}
-    if(e.ward&&!e.boss){g.strokeStyle=info;circle(x,y,s*.8);g.stroke()}if(e.om==='gnaw'||e.om==='hex')text(OMENS.find(o=>o.k===e.om).i,x,y+5,bg,'bold 14px system-ui');if(e.think)text(SEALS[e.think].s,x,y+8,fg,'bold 26px system-ui');else if(e.boss)text(bossOf(r.wave).n.toUpperCase(),x,y+4,fg,'bold 9px system-ui');
-    g.fillStyle=bg;g.fillRect(x-w/2,y-s/2-7,w,4);g.fillStyle=good;g.fillRect(x-w/2,y-s/2-7,w*Math.max(0,e.hp/e.maxHp),4)})}
+    if(f.ring&&f.col==='--info'&&H.id==='vanguard'&&f.x===h.x&&f.y===h.y&&f.t<=.16){const a=(1-f.t/.16)*6;g.lineWidth=7;g.beginPath();g.arc(hx,hy,f.r*T*.8,a-1.6,a);g.stroke();g.lineWidth=2;circle(hx,hy,f.r*T)}else if(f.ring&&f.col==='--warn'){g.globalAlpha*=.3;g.fillStyle=C(f.col);circle(f.x*T+25,f.y*T+25,f.r*T);g.fill();g.globalAlpha/=.3;g.stroke()}
+    else if(f.ring)circle(f.x*T+25,f.y*T+25,f.r*T);else{g.beginPath();g.moveTo(f.x1*T+25,f.y1*T+25);g.lineTo(f.x2*T+25,f.y2*T+25)}g.stroke()});
+  const mini=(s,x,y)=>{g.font=`bold ${Math.max(10,Math.min(17,10*big))}px system-ui`;g.textAlign='center';g.lineWidth=3;g.lineJoin='round';g.strokeStyle=bg;g.strokeText(s,x,y);g.fillStyle=fg;g.fillText(s,x,y)};
+  turned=true;for(const e of r.enemies){const x=e.x*T+25,y=e.y*T+25;up(x,y,()=>{const s=e.boss?38:e.tank?30:e.run?18:23,w=e.boss?44:28,q=r.path[Math.min(e.idx,r.path.length-1)],dx=PORT?-(q.y-e.y):q.x-e.x;if(Math.abs(dx)>.05)e.f=dx<0?-1:1;
+    const col=e.hit>0?'#ffffff':e.boss||e.tank?sp:bad;drawFoe(g,P,e,x,y,s,col,e.f||1,e.boss?bossOf(r.wave).n:'');
+    if(e.sv){g.strokeStyle=C('--accent');g.lineWidth=3;circle(x,y,s);g.stroke();text('✜',x+s*.8,y-s*.5,fg,'bold 16px system-ui')}
+    if(e.ward&&!e.boss){g.strokeStyle=info;g.lineWidth=2;circle(x,y,s*.85);g.stroke()}if(e.om&&!e.boss)mini(OMENS.find(o=>o.k===e.om).i,x+s*.62,y-s*.5);if(e.think)text(SEALS[e.think].s,x,y-s*.95,fg,'bold 26px system-ui');else if(e.boss)mini(bossOf(r.wave).n.toUpperCase(),x,y+s*.62+8);if(e.boss&&carries(r.wave))mini('🗡️',x+s*.7,y-s*.6);
+    g.fillStyle=bg;g.fillRect(x-w/2-1,y-s*.7-9,w+2,6);g.fillStyle=good;g.fillRect(x-w/2,y-s*.7-8,w*Math.max(0,e.hp/e.maxHp),4)})}
   for(const f of FLO)A(Math.min(1,f.t*2),()=>up(f.x*T+25,f.y*T+25,()=>text(f.s,f.x*T+25,f.y*T+8-(.8-f.t)*30,C(f.col),`bold ${f.big?16:12}px system-ui`)));
   if(r.phase==='GAME_OVER')A(.6,()=>{g.fillStyle=bg;g.fillRect(0,0,800,500)});FW.fx.draw(g);g.restore();
 }
@@ -1700,9 +1877,9 @@ function fit(){
 /* keys follow the screen, also when the board is turned */
 const stepTo=(x,y)=>PORT?tryStep(y,-x):tryStep(x,y);
 /* the land goes on past the board, dimmer, up to the edge of the pane */
-function wilds(g,V,C,A){
+function wilds(g,V,C,A,P){
   const T=TILE,[x0,x1,y0,y1]=PORT?[V.y0,V.y0+V.h,500-V.x0-V.w,500-V.x0]:[V.x0,V.x0+V.w,V.y0,V.y0+V.h];
-  if(x0<-6||y0<-6||x1>806||y1>506)A(.45,()=>{for(let y=Math.floor(y0/T);y*T<y1;y++)for(let x=Math.floor(x0/T);x*T<x1;x++){if(inBounds(x,y))continue;g.fillStyle=(x+y)%2?C('--card'):C('--panel');g.fillRect(x*T,y*T,T,T);const q=((x*73856093^y*19349663)>>>0)%17;if(q<3){g.fillStyle=C(q?'--border':'--border-strong');g.fillRect(x*T+9,y*T+9,T-18,T-18)}}});
+  if(x0<-6||y0<-6||x1>806||y1>506)A(.45,()=>{for(let y=Math.floor(y0/T);y*T<y1;y++)for(let x=Math.floor(x0/T);x*T<x1;x++){if(inBounds(x,y))continue;groundTile(g,P,x,y,x*T,y*T);if(hash(x,y,7)%6===0)rockTile(g,P,x,y,x*T,y*T)}});
   g.strokeStyle=C('--border-strong');g.lineWidth=3;g.strokeRect(-1.5,-1.5,803,503);
 }
 function hudUi(){
