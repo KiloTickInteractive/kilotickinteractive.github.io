@@ -73,6 +73,15 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
 #splashMore{display:flex;gap:8px}
+/* shared pieces (Dec 27): messages, marks, words, touch */
+#fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
+.fwMk{position:relative}.fwMk[data-mark]::before{content:"◆";position:absolute;z-index:2;top:2px;left:4px;font-size:12px;line-height:1;color:var(--accent);text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);pointer-events:none}
+.fwMsg{padding:6px 0;border-bottom:1px solid var(--border)}.fwMsg p{margin:0;white-space:pre-line}.fwMsg .h{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:calc(12px*var(--fs))}.fwMsg .h b{color:var(--accent)}.fwMsg.small p{color:var(--muted)}.fwMsg button{margin-left:auto;padding:.15em .6em}
+@media(max-width:480px){#fwBar{gap:2px}#fwBar button{padding:.25em .42em}}
+.fwWord{border-bottom:1px dotted var(--accent);cursor:help}
+.fwWords p{margin:5px 0}
+#toast div.tap{pointer-events:auto;cursor:pointer}#toast div.tap::after{content:"  ×";color:var(--muted)}
+.fwStop .left{height:3px;margin:8px 0 0;border-radius:2px;background:var(--border)}.fwStop .left i{display:block;height:100%;border-radius:2px;background:var(--warn)}
 /* game first (GAME.gameFirst): hints, one message at a time at the top edge, a closed panel, one stop for all choices */
 .fwHint{display:flex;gap:8px;align-items:center;padding:5px 6px 5px 11px;border:1px solid var(--accent);border-left-width:4px;border-radius:8px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--fg);font-size:calc(13px*var(--fs));line-height:1.3;animation:toastIn .25s ease-out}
 .fwHint.loose{position:fixed;left:50%;bottom:calc(var(--fw-toast,16px) + 4px);transform:translateX(-50%);z-index:44;width:max-content;max-width:min(520px,92vw)}
@@ -504,7 +513,7 @@ const HINT={ // one short sentence each; the whole text stays in Field notes
   deep:'Down here the combo is your life',
   twi:'This age can end now. See the Fate tab',
   creed:'You can swear a creed. Read them in the Fate tab'};
-const HINTS=Object.keys(TIPS).map(k=>({id:k,soon:URGENT.has(k),when:()=>S.tips[k]===1&&(k==='road'?!!W.road:k==='deep'?!!S.deep:k==='oath'?S.gauge>=100:k==='three'||k==='guard'?!!W.foe:k==='band'&&S.stat.combo>9||k==='train'&&Object.values(S.lv).some(x=>x)?false:calm()),t:()=>{S.tips[k]=2;FW.save();const h=HINT[k];return typeof h==='function'?h():h}}));
+const HINTS=Object.keys(TIPS).map(k=>({id:k,soon:URGENT.has(k),when:()=>S.tips[k]===1&&(k==='road'?!!W.road:k==='deep'?!!S.deep:k==='oath'?S.gauge>=100:k==='three'||k==='guard'?!!W.foe:k==='band'&&S.stat.combo>9||k==='train'&&Object.values(S.lv).some(x=>x)?false:calm()),t:()=>{S.tips[k]=2;FW.save();const h=HINT[k];return typeof h==='function'?h():h},long:()=>TIPS[k][0]+'. '+TIPS[k][1]}));
 /* ===== CREEDS: sworn once, at the first Twilight. One closes the others until the saga ends ===== */
 const CREED={
   pack:{name:'Creed of the Pack',rule:'Foes come two at a time. A launch takes both up, a blow strikes both when both hang near a band, and the chain lives while either is in the air. Only here: hit them as they pass each other for a Crash',col:'--good'},
@@ -581,8 +590,41 @@ const AUTOS={macro:['Auto-combo','Runs your macro over and over'],buy:['Auto-tra
 const AK=['a','b','c','d','e'];
 const G=430,FX=545,MID=38; // floor line, foe x, foe centre above its feet
 
+/* one plain sentence for each word of the game, and when a player has met it */
+const past=()=>S.dawns||S.ages||S.sagas,WORDS=[
+  ['Valor','Foes pay it when they fall. It buys training, and it is gone when a run ends.'],
+  ['Training','Makes a warrior hit 10% harder, or gives you more health, until the run ends.'],
+  ['Launch','Two different warriors who land together throw a foe into the air. Some foes need three.',null,'launches|launched'],
+  ['Glowing band','The stripe in the air. A hit in it while the foe falls is Perfect.',null,'band'],
+  ['Perfect','A hit in the glowing band while the foe falls. More damage and a full lift.',null,'Perfect hit|Perfect hits'],
+  ['Combo','The hits in this chain. More hits mean more damage. It ends when a foe touches the floor.'],
+  ['Shield wall','Your health. Train it under the last button.'],
+  ['Oathfall','All four strike at once. Your hits fill its bar.'],
+  ['Jarl','The big foe of every fifth wave. Three different warriors must land together to launch him.',()=>S.best>=3||past(),'Jarls'],
+  ['Lawstone','A stone that bends one rule for you (▲) and one for the foes (▼).',()=>S.offer||S.own||S.best>=2||past(),'Lawstones'],
+  ['Altar','Where Lawstones work. Each socket holds one.',()=>S.offer||S.own||S.best>=2||past(),'socket|sockets'],
+  ['Fork','After a Jarl the road splits. ▼ is a hardship until the next Jarl falls, ▲ a prize for the whole run.',()=>S.fork||S.best>=5||past()],
+  ['Opening','A ! over a warrior. Press him in time for a great blow.',()=>S.best>=6||past(),'openings'],
+  ['Macro','The order your four fight in by themselves.',()=>S.best>=N.auto.macro||past(),'Auto-combo'],
+  ['Closing blow','Ends a long chain on purpose, for a reward. The longer the chain, the more it does.',()=>S.best>=N.close.from||past(),'Closing blows'],
+  ['Crown','The first socket. A stone there is half again as strong, for you and for the foes.',()=>S.best>=N.turn.from||past()],
+  ['Form','A choice for a trained warrior that lasts for this run.',()=>Object.values(S.lv).some(x=>x>=N.form[0])||past(),'forms'],
+  ['Line-up','From wave 16 each five waves hold a guard that is weak to one way of juggling.',()=>S.best>=15||past(),'line-ups'],
+  ['Duet','Two warriors who do something more together. The Hall keeps a hint for each pair.',()=>Object.keys(S.duos).length||past(),'duets'],
+  ['Dawn','A start over that pays Renown. You lose the run and come back stronger.',()=>S.best>=N.dawn.wave-1||past()],
+  ['Renown','Earned at dawn, spent in the Hall. The more you ever earned, the stronger you are.',()=>S.best>=N.dawn.wave-1||past()],
+  ['Bond','A rank for one warrior, bought with Renown. More damage until the age ends.',()=>!!past(),'bonds'],
+  ['Vow','A harder run, taken at dawn, for a gift that stays.',()=>!!past(),'vows'],
+  ['Errand','What warriors who stay home can do for you.',()=>S.dawns>1||S.ages||S.sagas,'errands'],
+  ['High Table','A warrior who sits there stops fighting until the age ends. The others get a gift for it.',()=>S.dawns>1||S.ages||S.sagas],
+  ['Titan','The great foe at the end of an age. He is a Jarl of all kinds, one after the other.',()=>S.best>=35||S.ages||S.sagas],
+  ['Fate','What the end of an age pays. It buys lasting powers in the Fate tab.',()=>S.marks.home||S.fateTot||S.ages||S.sagas],
+  ['Creed','A law for how you juggle. It holds until the saga ends.',()=>S.ages||S.sagas,'creeds'],
+  ['Loom','Lasting powers, bought with Fate.',()=>S.ages||S.sagas],
+  ['Mark','Proof that a world\'s Titan fell. It brings a gift, and opens the Last Field.',()=>Object.keys(S.marks).length||S.ages||S.sagas,'marks']];
+
 const GAME={
-  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.22',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
+  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.23',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
   layout:{
     areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
@@ -674,8 +716,8 @@ const GAME={
     el('h3',p,'','The Loom');el('p',p).id='loTxt';let last='';for(const [k,o] of Object.entries(LOOM)){if(o.path!==last){last=o.path;el('b',p,'path',o.path)}line(p,'l_'+k,o.name,act(()=>buyLoom(k)));FW.ui.text('l_'+k+'D',o.desc)}
     el('b',p,'path','Without end');line(p,'l_thread','Thread of Kinship',act(buyThread));
     overlay(P.main);{const h=el('h3',pg.hall,'','Who holds the road');document.getElementById('muH').before(h,document.getElementById('hostTxt'))}for(const k of ['macro','hall','fate'])foldify(pg[k]);
-    FW.hints(HINTS,{gap:60,show:11,host:document.getElementById('hintAt')});addTips(P);
-    STOP=FW.stops({pending:pendStop,all:chAll,show:askCard,gap:120,max:2,away:180,onlater:k=>{if(k!=='fork')later.add(kid(k));else if(S.deep)takeDark('climb');else takePath('straight')}});
+    FW.hints(HINTS,{gap:60,show:11,host:document.getElementById('hintAt')});addTips(P);for(const k in TABN)FW.markOn(document.getElementById('t_'+k),k);FW.taps(P.main.canvas,field);
+    STOP=FW.stops({pending:pendStop,all:chAll,show:askCard,gap:120,max:2,away:180,onlater:k=>{if(k!=='fork')later.add(kid(k));else if(S.deep)takeDark('climb');else takePath('straight')},onidle:l=>l.forEach(k=>later.add(kid(k)))});
     tab(S.camp?'hall':'');
   },
   update(dt){if(!halted())step(dt*pace())},
@@ -684,6 +726,9 @@ const GAME={
     if(p==='carve'){S.awayT.carve+=sec;let n=0;while(S.awayT.carve>=N.away.carve){S.awayT.carve-=N.away.carve;n++}S.gifts+=n;if(n)deal();m+=n?` and ${n} Lawstone ${n>1?'offers':'offer'} carved`:`. Carving goes on: ${FW.hms(N.away.carve-S.awayT.carve)} to the next stone`}
     return m+(em?'.'+em:'')},
   render(g){draw(g)},
+  smooth:()=>[[W,'t','aim','fly'],[W.foe,'x','h','rot'],[W.foe2,'x','h','rot'],...W.w.map(w=>[w,'p','rec']),...W.txt.map(p=>[p,'y'])],
+  recap:()=>[S.camp?'It is dawn. Choose your four, then march.':S.deep?`You are in the Unlit Hall, floor ${S.deep.f}.`:`You are on wave ${S.wave}. Your best is ${S.best}.`,(x=>x&&!S.camp?'Next: '+x[0].toLowerCase()+x.slice(1)+'.':'')(String(nextThing()||'').replace(/\.$/,''))],
+  words:WORDS,
   ui(){
     const t=FW.ui.text,$=id=>document.getElementById(id),f=x=>FW.fmt(Math.floor(x)),off=(id,v)=>{$(id).disabled=v},hide=(id,v)=>{$(id).hidden=v};
     t('hWave',S.deep?`Floor ${S.deep.f} · ${S.deep.n} names`:S.mu?`Muster ${FW.hms(Math.max(0,S.mu.t))} · wave ${S.wave}`:S.camp?'Dawn':W.road?WAY[W.road].name+' '+(W.size-W.left+1)+'/'+W.size:'Wave '+S.wave+(isTitan(S.wave)?' (Titan)':isBoss(S.wave)?' (Jarl)':''));t('hVal','Valor '+f(S.valor));t('hRen',S.total?'Renown '+S.renown:'');$('hRen').classList.toggle('camp',S.camp);
@@ -833,7 +878,7 @@ const worldName=()=>S.world==='end'&&!S.camp?'The Last Field, '+(endLaw()[0]==='
 const hasWar=k=>S.mu?!WAR[k].secret:WAR[k].deed?!!S.deeds[WAR[k].deed]:!WAR[k].cost||!!S.war[k]||!!S.heir.blood;
 const inSquad=k=>slotOf(k)>=0&&live(slotOf(k));
 const vanStep=()=>S.deeds.swift?4:3;
-function deed(k){if(S.deeds[k]||S.mu)return;S.deeds[k]=1;FW.toast(`Deed done: ${DEED[k].name}. ${DEED[k].gift}.`,7000);sfx('dawn')}
+function deed(k){if(S.deeds[k]||S.mu)return;S.deeds[k]=1;FW.toast(`Deed done: ${DEED[k].name}. ${DEED[k].gift}.`,7000,{at:'hall'});sfx('dawn')}
 const slotOf=k=>[0,1,2,3].findIndex(i=>S.squad['w'+i]===k);
 const squadFull=()=>[0,1,2,3].every(i=>wr(i));
 const bonus=k=>(1+N.dawn[k]*S.total)*(1+N.twi[k]*S.fateTot)*(1+N.saga[k]*S.sagas)*(1+.05*(S.mu?0:S.litany));
@@ -983,7 +1028,7 @@ function sfx(k,man,arm){if(S.sound==='off'||typeof AudioContext==='undefined'||d
 /* ===== waves ===== */
 const isTitan=w=>!S.deep&&w%N.twi.wave===0;
 /* ===== old ways and hidden roads ===== */
-function way(k){const n=!S.ways[k];show(WAY[k].name);if(!n||S.mu)return;S.ways[k]=1;FW.toast(`Old way found: ${WAY[k].name}. ${WAY[k].gift}.`,7000);sfx('dawn');FW.save()}
+function way(k){const n=!S.ways[k];show(WAY[k].name);if(!n||S.mu)return;S.ways[k]=1;FW.toast(`Old way found: ${WAY[k].name}. ${WAY[k].gift}.`,7000,{at:'fight'});sfx('dawn');FW.save()}
 /* a Perfect order across the four; anything less breaks it */
 function wayHit(i,clean,f,w){let k=1;W.hitT[i]=W.t;W.used.includes(i+1)||(W.used+=i+1);W.taken=0;
   if(!clean){W.seq=''}else{W.seq=(W.seq+(i+1)).slice(-8);if(W.seq.endsWith('1234321')){way('stair');k*=N.way.stair;f.hits=Math.max(0,f.hits-6);W.seq=''}
@@ -1015,8 +1060,8 @@ function kill(){const f=W.foe,m0=mods(),v=(f.id==='gilded'?N.road.gildPay:1)*f.k
   if(W.left<=0){const w=S.wave,two=!W.byMac&&W.used.length===2&&W.size>=4&&!isBoss(w)&&[0,1,2,3].filter(live).length>2,hush=W.quiet;let m='';const c=W.combo,L=mods().law.chain;if(!L){endCombo();if(mark('roots'))W.combo=Math.floor(c/2)}sfx('clear');if(isBoss(w)&&w>10&&!W.drops)deed('clean');if(w>=16&&!S.lv.vig)deed('bare');if(w>=20&&S.handRun)deed('hand');if(w>=20&&S.time.run<=420)deed('swift');if(w>S.ageBest)S.ageBest=w;if(w>S.best){S.best=w;m=unlocks().filter(x=>x[0]===w).map(x=>x[1]).join(', ');if(m)m='New: '+m}
     if(w>S.run){S.run=w;if(S.shape==='night'&&w%5===0){const r=Math.max(1,Math.floor((w<20?1.5:2*(gainAt(w)-gainAt(w-5)))*gainMul(w)));S.renown+=r;S.total+=r;FW.toast(`+${r} Renown. The night goes on.`,3500)}deal();if(S.offer&&N.offers.includes(w))m=m||'A Lawstone waits';if(w===N.dawn.wave&&!S.dawns&&!S.ages)m='You can rise at dawn now: see the Hall'}
     if(w===(S.world==='end'?N.last:N.twi.wave)&&!mark(S.world)){if(S.world==='end'&&!S.altar.a&&ST[S.altar.b]&&S.altar.b!==S.graft){S.seedling=S.altar.b;FW.toast(`${ST[S.altar.b].name} slips from the altar into the grass, and is gone.`,7000)}
-      if(S.world==='tree'&&S.tree){S.graft=S.tree.k;S.tree=null;FW.toast(`${ST[S.graft].name} is part of the hall now. It needs no socket, ever again.`,8000)}else if(S.tree&&S.world!=='end'&&stones().includes(S.tree.k)&&!treeUp()){S.tree.w[S.world]=1;FW.toast(treeUp()?'The tree beside the altar stands taller than the roof. Something is up there.':'The tree beside the altar drinks, and grows.',7000)}
-      S.marks[S.world]=1;S.newMark=true;if(marksHeld()>=3)deed('thrones');m=`The Titan of ${WORLD[S.world].name} falls`;FW.toast(m+'. See the Fate tab.',6000)}
+      if(S.world==='tree'&&S.tree){S.graft=S.tree.k;S.tree=null;FW.toast(`${ST[S.graft].name} is part of the hall now. It needs no socket, ever again.`,8000,{at:'fight'})}else if(S.tree&&S.world!=='end'&&stones().includes(S.tree.k)&&!treeUp()){S.tree.w[S.world]=1;FW.toast(treeUp()?'The tree beside the altar stands taller than the roof. Something is up there.':'The tree beside the altar drinks, and grows.',7000)}
+      S.marks[S.world]=1;S.newMark=true;if(marksHeld()>=3)deed('thrones');m=`The Titan of ${WORLD[S.world].name} falls`;FW.toast(m+'. See the Fate tab.',6000,{at:'fate'})}
     if(S.vow&&!S.vows[S.vow]&&w>=VOW[S.vow].goal){S.vows[S.vow]=1;if(Object.keys(S.vows).length>=3)deed('word');m=VOW[S.vow].name+' kept';FW.toast(m+': '+VOW[S.vow].gift)}
     if(m)say(m,3.5);
     if(!bur('wind')&&!m0.noheal)S.hp=Math.min(maxHp(),S.hp+maxHp()*N.healOnClear);const pz=S.path&&w>=S.pathEnd?endPath():'';S.wave++;startWave();if(pz)say(pz,3.5);W.news=[/^A Lawstone/.test(m)?'':m,pz].filter(Boolean).join('. ');if(isBoss(w)&&S.wave>w)swapFours();if(isBoss(w)&&S.wave>w&&!W.road)openFork();if(two)openRoad('narrow');else if(hush)openRoad('quiet');FW.save();
@@ -1135,7 +1180,7 @@ function doorPlan(){const r=rng(777+(S.doorSeed||1)*31),k=Object.keys(DOORV),a=k
 const doorLines=()=>S.doorOpen?3:clamp(1+Math.floor((secrets()-N.door.near)/N.door.more),1,3);
 function doorText(){const p=doorPlan(),n=doorLines(),o=[`Crown ${DOORV[p.a][p.ta]}.`];if(n>1)o.push(`Beside it, in the second socket, ${DOORV[p.b][p.tb]}.`);if(n>2)o.push('Then one voice, three times, by your own hand.');return o}
 function doorFits(){const p=doorPlan();return S.altar.a===p.a&&S.altar.b===p.b&&+turned(p.a)===p.ta&&+turned(p.b)===p.tb}
-function knock(){if(S.mu||S.deep||W.road||!doorSeen()||S.doorOpen||!doorFits())return;S.doorOpen=1;W.knock=1;FW.toast('The altar slides aside. There are stairs under it.',7000)}
+function knock(){if(S.mu||S.deep||W.road||!doorSeen()||S.doorOpen||!doorFits())return;S.doorOpen=1;W.knock=1;FW.toast('The altar slides aside. There are stairs under it.',7000,{at:'fight'})}
 const deepWave=f=>Math.max(8,S.deep.base)+Math.round((f-1)*N.deep.step);
 function canDown(){return S.doorOpen>0&&!S.camp&&!S.mu&&!S.deep&&!W.road&&!S.roadRun.includes('deep')&&S.run>=10&&W.down<=0}
 function startDeep(){if(!canDown()&&!S.doorOpen||S.deep||S.camp)return false;endCombo();S.fork='';S.roadRun+='deep ';S.deep={f:1,n:0,g:'',back:S.wave,base:Math.max(8,S.run-N.deep.base),c:N.deep.start};S.wave=deepWave(1);W.mk='-';W.oaths=0;W.ravens=[];startWave();W.combo=S.deep.c;say('Down here the chain is your life. If it reaches zero, you are thrown out',5);sfx('twilight');FW.save();return true}
@@ -1148,7 +1193,7 @@ function deepFloor(){const d=S.deep;d.n+=floorPay(d.f);S.stat.deep=Math.max(S.st
 function nextFloor(){const d=S.deep;d.f++;d.c=W.combo;S.wave=deepWave(d.f);W.oaths=0;startWave();say(`Floor ${d.f}. You hold ${d.n} names`,2);FW.save()}
 function takeDark(k){if(!S.deep||!S.fork.split(' ').includes(k))return false;S.fork='';if(k==='climb'){endDeep(true);return true}S.deep.g=(S.deep.g+' '+k).trim();W.mk='-';sfx('launch');nextFloor();return true}
 function endDeep(won){const d=S.deep;if(!d)return;const n=won?d.n:Math.floor(d.n/2),f=d.f;S.deep=null;S.fork='';S.wave=d.back;S.names+=n;W.mk='-';W.combo=0;W.lastP='';W.kept=0;W.oaths=0;W.ravens=[];W.foe=W.foe2=null;W.w.forEach(w=>{w.on=false;w.wind=w.buf=0});S.hp=maxHp();S.gauge=Math.max(S.gauge,50);startWave();
-  const m=won?`Back in the light with ${n} names`:`The dark throws you out at floor ${f}. You keep ${n} names`;say(m,4);W.news=m;FW.toast(m+'. The Fate tab has songs for them.',6000);sfx(won?'dawn':'fall');FW.save()}
+  const m=won?`Back in the light with ${n} names`:`The dark throws you out at floor ${f}. You keep ${n} names`;say(m,4);W.news=m;FW.toast(m+'. The Fate tab has songs for them.',6000,{at:'fate'});sfx(won?'dawn':'fall');FW.save()}
 const litCost=()=>60+20*S.litany;
 function buyLit(){if(!S.songs[4]||S.names<litCost())return false;S.names-=litCost();S.litany++;W.mk='-';sfx('pick');FW.save();return true}
 function buySong(i,x){const o=SONG[i];if(!S.songs[i]){if(S.names<o.cost||i&&!S.songs[i-1])return false;S.names-=o.cost;S.songs[i]=1}else if(!S.camp)return false;if(S.song[i]===x)return false;S.song=S.song.slice(0,i).padEnd(i,'-')+x+S.song.slice(i+1);W.mk='-';sfx('pick');FW.save();return true}
@@ -1167,7 +1212,7 @@ function fillFours(){if(S.shape!=='halls'){S.four2='';return}const now=Object.va
 function swapFours(){if(S.shape!=='halls'||S.mu)return;fillFours();if(!S.four2)return;const n=S.four2.split(' '),o=Object.values(S.squad);n.forEach((k,i)=>S.squad['w'+i]=k);S.four2=o.join(' ');W.mp=0;W.open=null;W.mk='-';W.w.forEach(w=>{w.on=false;w.wind=w.rec=w.buf=0})}
 /* ===== duets ===== */
 function duet(i,f,w){const id=S.squad['w'+i],b=W.lastP;W.lastP=id;if(!b||b===id)return 1;const k=Object.keys(DUO).find(k=>DUO[k].a.includes(id)&&DUO[k].a.includes(b));if(!k||(W.duoT[k]||0)>W.t)return 1;if(!S.duos[k]){if(S.mu||S.best<N.duo.from)return 1;S.duoN[k]=(S.duoN[k]||0)+1;if(S.duoN[k]<({sky:6,kin:16,reach:27,mark:40}[k]||N.duo.tries))return 1}
-  const sw=k===S.sworn;W.duoT[k]=W.t+(sw?3:N.duo.cd);if(sw)W.swornN=Math.min(8,(W.swornN||0)+1);if(!S.duos[k]&&!S.mu){S.duos[k]=1;FW.toast(`Duet found: ${DUO[k].name}. ${DUO[k].you}.`,6000);say(DUO[k].name,2.5);sfx('twilight')}show(DUO[k].name);S.stat.duets=(S.stat.duets||0)+1;
+  const sw=k===S.sworn;W.duoT[k]=W.t+(sw?3:N.duo.cd);if(sw)W.swornN=Math.min(8,(W.swornN||0)+1);if(!S.duos[k]&&!S.mu){S.duos[k]=1;FW.toast(`Duet found: ${DUO[k].name}. ${DUO[k].you}.`,6000,{at:'hall'});say(DUO[k].name,2.5);sfx('twilight')}show(DUO[k].name);S.stat.duets=(S.stat.duets||0)+1;
   const o=W.w[slotOf(b)],rest=()=>W.w.forEach(z=>{z.rec=0});let x=1;
   if(k==='sky')W.still=Math.max(W.still,.6);else if(k==='mark')x=3;else if(k==='kin'){w.rec=0;if(o)o.rec=0}else if(k==='reach')W.wide=6;else if(k==='carry')W.combo+=6;else if(k==='music')rest();
   else if(k==='wings'){f.burn=N.burn.max;x=2}else if(k==='anvil'){S.hp=Math.min(maxHp(),S.hp+maxHp()*.06);W.combo+=3}else if(k==='points')W.ward=5;else if(k==='flock')f.hits=Math.max(0,f.hits-5);
@@ -1219,7 +1264,7 @@ function crownStone(k){const at=AK.find(s=>S.altar[s]===k);if(!at||at==='a'||S.b
 function restone(fn,msg){if(S.deep){FW.toast('The altar is far above you');return false}const n0=mods().count;fn();
   if(mods().count!==n0&&!isBoss(S.wave)&&!mods().law.giants){W.left=Math.max(alive()||1,Math.round(W.left*mods().count/n0));W.size=Math.max(W.size,W.left)}
   both(()=>{const f=W.foe,r=f.hp/f.max;f.max=f.k.hp*(W.mass>1?W.mass*N.law.giantHp:1)*grow('hp',S.wave)*mods().hp*bossMul(f.k);f.hp=f.max*r});
-  for(const r in mods().res)if(!S.res[r]){S.res[r]=1;if(Object.keys(S.res).length>=5)deed('lore');FW.toast(`Resonance found: ${RES[r].name}. ${RES[r].you}.`,7000);say(RES[r].name,3);sfx('twilight')}
+  for(const r in mods().res)if(!S.res[r]){S.res[r]=1;if(Object.keys(S.res).length>=5)deed('lore');FW.toast(`Resonance found: ${RES[r].name}. ${RES[r].you}.`,7000,{at:'fight'});say(RES[r].name,3);sfx('twilight')}
   if(W.combo)S.stat.drops++;endCombo();freshLab();FW.announce(msg);FW.save();return true}
 function buy(k){const c=cost(k);if(S.camp||S.valor<c)return false;S.valor-=c;const r=S.hp/maxHp();S.lv[k]++;if(k==='vig')S.hp=maxHp()*r;FW.save();return true}
 
@@ -1288,7 +1333,7 @@ function setOff(){const w=waits();if(w==='camp'){if(squadFull())march();else tab
 const press=f=>FW.reading&&FW.reading()?false:f();
 const spaceKey=()=>W.pause?(W.pause=false,GAME.ui(),false):DR&&DR.cur&&halted()?(tab(''),false):resting()&&W.down<=0?(W.hold||W.restT>.6)&&go():oathfall();
 /* what waits for an answer, most important first. Nothing here ever has to be answered */
-const later=new Set(),kid=k=>k==='offer'?k+S.offer:k;
+const later=new Set(),kid=k=>k==='offer'?k+S.offer:k==='fork'?k+Math.floor((S.wave-1)/5):k;
 function chAll(){const o=[];if(S.camp)return o;if(S.fork)o.push('fork');if(S.mu||S.deep||on('steward'))return o;if(S.offer)o.push('offer');if(S.best>=N.close.from&&!S.closer)o.push('close');const f=wantsForm();if(f>=0)o.push('form'+f);return o}
 function pendStop(){return S.wait?chAll().filter(k=>!later.has(kid(k))):[]}
 function askNow(){tab('');if(STOP)STOP.open()}
@@ -1316,13 +1361,16 @@ const FOLDS=[],OPEN=/^(Auto-combo order|Automation|Rise at dawn|Altar|Twilight)?
 function foldify(p){let d=null;for(const n of [...p.children]){if(n.tagName==='H3'){d=document.createElement('details');d.className='fold';d.open=OPEN.test(n.textContent)||n.id==='sqH'&&S.camp;n.before(d);const s=FW.ui.el('summary',d);s.append(n);FOLDS.push({d,h:n,new:/^(Hall of Renown|Vows)$/.test(n.textContent)})}else if(d)d.append(n)}}
 function foldUi(){const vet=S.camp||S.dawns||S.ages||S.sagas;for(const f of FOLDS){const v=f.h.hidden||f.new&&!vet;if(f.d.hidden!==v)f.d.hidden=v}}
 function howto(){const k=i=>keyName(i);return [
-  ['The goal','The dead come in waves. Your four warriors throw them into the air and keep them there. Clear wave after wave. At wave 20 you can rise at dawn: start over, but stronger.'],
-  ['Throw him up',`${TOUCH?'Each warrior has a button under the hall.':`Each warrior has a key: ${k('w1')}, ${k('w2')}, ${k('w3')}, ${k('w4')}, or the buttons under the hall.`} Two different warriors who land together launch a foe. Jarls and Brutes need three.`],
+  ['The goal','The dead come in waves. Your four warriors throw them into the air and keep them there. Clear wave after wave.'+(S.best>=N.dawn.wave-1||past()?' At wave 20 you can rise at dawn: start over, but stronger.':'')],
+  ['Throw him up',`${TOUCH?'Each warrior has a button under the hall, or tap him in the hall.':`Each warrior has a key: ${k('w1')}, ${k('w2')}, ${k('w3')}, ${k('w4')}, the buttons under the hall, or a click on him.`} Two different warriors who land together launch a foe. ${S.best>=3||past()?'Jarls and other big ones need three.':'Big ones need three.'}`],
   ['Keep him up','Hit him again as he falls through the glowing band. That is a Perfect hit. The number under a warrior lights up when a press now would be Perfect, and the ring around it shows his rest. The longer the combo, the harder you hit.'],
   ['Oathfall',`Your hits fill the oath bar. When it is full, ${TOUCH?'the star button':k('oath')} makes all four strike at once.`],
   ['How you lose','A foe on the floor swings at you after a red !, and a hit far from the band lets him strike back. At 0 health you fall back three waves. You keep your training, and there is no game over.'],
-  ['Between waves',`Waves follow one another. Spend valor on training under the warrior buttons whenever you like. After a Jarl the fight waits for your choices, and other choices wait behind a button in the hall. ${TOUCH?'❚❚ at the top':k('pause')} pauses.`],
-  ['Help','Point at anything to see what it does, or hold a finger on it. 🔊 at the top turns sound off, ? opens this page, ⚙ has colours, text size and keys. Field notes in the Battle tab keeps every explanation.']]}
+  ['Between waves',`Waves follow one another. Spend valor on training under the warrior buttons whenever you like. ${S.best>=5||past()?'After a Jarl the fight waits for your choices. With no answer it goes on by itself, and they wait behind a button in the hall.':'Choices wait behind a button in the hall.'} ${TOUCH?'❚❚ at the top':k('pause')} pauses.`],
+  ['Help','Point at anything to see what it does, or hold a finger on it. 🔊 at the top turns sound off, the envelope keeps every message, ? opens this page, ⚙ has colours, text size and keys. Field notes in the Battle tab keeps every explanation.']]}
+/* what can be touched in the hall: a warrior strikes, the altar opens the Battle tab */
+function field(){if(!(V.w>0))return [];const l=[];for(let i=0;i<4;i++)if(wr(i)&&live(i)&&!S.camp)l.push({x:HOME[i][0]+2,y:G+34,r:28,top:118,run:()=>press(()=>strike(i,true))});
+  if(S.own||S.offer)l.push({x:AX+48,y:G-10,r:NAR?26:44,top:120,run:()=>{if(S.offer)askNow();else DR.toggle('fight')}});return l}
 /* what is under the pointer in the hall */
 function sceneTip(x,y){const f=seen(W.foe),f2=seen(W.foe2),X=545+SH,l=x-V.x0,u=y-V.y0,near=(a,b,r)=>Math.hypot(x-a,y-b)<r;
   if(l<270&&u<40)return `Health: ${FW.fmt(Math.ceil(S.hp))} of ${FW.fmt(maxHp())}. A cleared wave heals a fifth. At 0 you fall back three waves.`;
@@ -1336,15 +1384,16 @@ function sceneTip(x,y){const f=seen(W.foe),f2=seen(W.foe2),X=545+SH,l=x-V.x0,u=y
   if(f&&f.air&&Math.abs(x-X)<80&&y>G+56)return 'Weight: every hit makes him heavier, so he falls faster.';
   if(f&&Math.abs(x-X)<150&&Math.abs(y-(G-MID-band()))<50)return 'The band. A hit in here while he falls is Perfect: more damage and a full lift.';return ''}
 function heroTip(i){const o=wr(i);if(!o)return 'Nobody has this key.';return `${o.name}, ${o.arm.toLowerCase()}. Key ${keyName('w'+(i+1))}.\n${FW.fmt(atk(i))} damage. Lands ${o.wind} s after the press, then rests ${o.rec} s.\n${o.trait}.`+(live(i)?'':'\nDoes not fight now.')}
+const formSay=()=>Object.values(S.lv).some(x=>x>=N.form[0])||past()?`At steps ${N.form.join(' and ')} a form can be chosen.`:`Something new comes at step ${N.form[0]}.`;
 function addTips(P){const $=id=>document.getElementById(id),tip=(id,x)=>FW.tip($(id),x);FW.tipArea(P.main.canvas,sceneTip);
   const need=(have,c,what)=>have>=c?'':`\nYou need ${FW.fmt(Math.ceil(c-have))} more ${what}.`;
-  tip('hWave','The wave you are on. Every fifth has a Jarl, wave 40 a Titan.');tip('hVal','Valor. Foes pay it, training costs it. It is gone when a run ends.');tip('hRen','Renown to spend in the Hall. You earn it when you rise at dawn, and the more you ever earned, the stronger you are.');tip('nextB','One good thing to do next.');
-  for(let i=0;i<4;i++){tip('b'+i,()=>W.op===i?'An opening! Press now for a great blow.':heroTip(i));tip('u_w'+i,()=>heroTip(i));tip('u_w'+i+'B',()=>`One step of training: 10% more damage for ${wr(i)?wr(i).name:'this warrior'}, until the run ends. At steps ${N.form.join(' and ')} a form can be chosen.`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')))}
-  for(let i=0;i<4;i++)tip('x_w'+i,()=>`Training. ${wr(i)?wr(i).name:'This warrior'} hits 10% harder for this run: ${FW.fmt(atk(i))} to ${FW.fmt(atk(i)*N.up.war.mult)}. At steps ${N.form.join(' and ')} a form can be chosen.`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')));tip('x_vig',()=>`Shield wall. Health ${FW.fmt(maxHp())} to ${FW.fmt(maxHp()*N.up.vig.mult)} for this run.`+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));tip('pzB',()=>W.pause?'Go on':'Stops the fight and every clock.'+(TOUCH?'':' Key '+keyName('pause')));tip('chB','Nothing here has to be chosen now. The fight waits while you look.');tip('altH','Each stone changes the rules for you and for the foes. The crown ♛ is the first socket: a stone there is half again as strong for both, and one without numbers lends 20% damage. Swapping ends the combo.');
+  tip('hWave',()=>'The wave you are on.'+(S.best>=3||past()?' Every fifth has a Jarl'+(S.best>=35||S.ages||S.sagas?', wave 40 a Titan.':'.'):' Every fifth brings a big one.'));tip('hVal','Valor. Foes pay it, training costs it. It is gone when a run ends.');tip('hRen','Renown to spend in the Hall. You earn it when you rise at dawn, and the more you ever earned, the stronger you are.');tip('nextB','One good thing to do next.');
+  for(let i=0;i<4;i++){tip('b'+i,()=>W.op===i?'An opening! Press now for a great blow.':heroTip(i));tip('u_w'+i,()=>heroTip(i));tip('u_w'+i+'B',()=>`One step of training: 10% more damage for ${wr(i)?wr(i).name:'this warrior'}, until the run ends. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')))}
+  for(let i=0;i<4;i++)tip('x_w'+i,()=>`Training. ${wr(i)?wr(i).name:'This warrior'} hits 10% harder for this run: ${FW.fmt(atk(i))} to ${FW.fmt(atk(i)*N.up.war.mult)}. ${formSay()}`+(S.camp?'\nFirst march.':need(S.valor,cost('w'+i),'valor')));tip('x_vig',()=>`Shield wall. Health ${FW.fmt(maxHp())} to ${FW.fmt(maxHp()*N.up.vig.mult)} for this run.`+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));tip('pzB',()=>W.pause?'Go on':'Stops the fight and every clock.'+(TOUCH?'':' Key '+keyName('pause')));tip('chB','Nothing here has to be chosen now. The fight waits while you look.');tip('altH','Each stone changes the rules for you and for the foes. The crown ♛ is the first socket: a stone there is half again as strong for both, and one without numbers lends 20% damage. Swapping ends the combo.');
   tip('u_vigB',()=>'One step of training: 10% more health, until the run ends.'+(S.camp?'\nFirst march.':need(S.valor,cost('vig'),'valor')));
   tip('bOath',()=>noOath()?'Oathfall is forbidden now.':'Oathfall: all four strike at once, the foe flies up and loses half his weight.'+(S.gauge>=100?'\nReady.':`\nThe bar is at ${Math.floor(S.gauge)}%. Hits fill it.`));
   tip('bClose',()=>S.closer?`${CLOSE[S.closer].name}: ${CLOSE[S.closer].desc}. Ends the chain, from a combo of ${N.close.min} on.`:'Choose a closing blow first: see the choices button.');
-  tip('t_fight','Training, Lawstones, and what comes next');tip('t_macro','The order your four fight in by themselves, and what else runs alone');tip('t_hall','Dawn, warriors, vows and everything Renown buys');tip('t_fate','Twilight, creeds, worlds and the Loom');
+  tip('t_fight',()=>(S.offer||S.own||S.best>=2||past()?'Training, Lawstones, and what comes next':'Training and what comes next'));tip('t_macro','The order your four fight in by themselves, and what else runs alone');tip('t_hall','Dawn, warriors, vows and everything Renown buys');tip('t_fate','Twilight, creeds, worlds and the Loom');
   for(const k in ST){tip('s_'+k,()=>face(k).rule+'.');tip('s_'+k+'B',()=>stones().includes(k)?'Takes the stone out of the altar. Ends the chain.':stones().length>=slots()?'Every socket is filled. Remove another stone first.':'Puts the stone to work. Ends the chain.');tip('s_'+k+'T','Turns the stone over: the other side of the same law. Free, but ends the chain.');tip('s_'+k+'C','Moves it to the first socket, where it is half again as strong for both sides.')}
   tip('seq','The order the macro follows, from left to right, again and again.');tip('recB',''+(TOUCH?'Saves the warriors you press':'Saves the keys you press')+' in your next juggle as the order.');
   for(const k in AUTOS)tip('a_'+k+'B',()=>S.best<N.auto[k]?`Opens when you have cleared wave ${N.auto[k]}.`:AUTOS[k][1]+'.');tip('a_stewardB',()=>S.hall.steward?'Plays whole runs by himself.':'The Hall sells him for Renown.');
@@ -1494,7 +1543,7 @@ function plates(g,c,f){if(W.chant){g.textAlign='center';txt(g,c,W.chant>1?'Next 
   for(let i=0;i<4;i++){const w=W.w[i],o=wr(i),x=HOME[i][0]+2,y=G+34;let hot=false;if(!o||!live(i))continue;
   if(f&&ready(i)&&S.path!=='night'&&!W.w.some(z=>z.on))both(()=>{const f=W.foe;if(!f.air||f.bounce)return;const t=o.wind,q=gravity(),h=f.h+f.vy*t-q*t*t/2;if(f.vy-q*t<=0&&(Math.abs(h-band())<=pw(true,i)||crd('skies')&&Math.abs(h-high())<=pw(true,i)))hot=true});
   if(W.op===i){const r=clamp(W.opT/N.opening.stay,0,1);g.strokeStyle=c('--accent');g.lineWidth=6;g.beginPath();g.arc(x,y,27+r*16,0,7);g.stroke();hot=true;g.textAlign='center';txt(g,c,'!',x,y-126,36,'--accent')}
-  g.beginPath();g.arc(x,y,21,0,7);g.fillStyle=c(hot?'--accent':'--panel');g.fill();g.lineWidth=4;g.strokeStyle=c('--border-strong');g.stroke();
+  g.beginPath();g.arc(x,y,21,0,7);g.fillStyle=c(hot?'--accent':'--panel');g.fill();g.lineWidth=4;g.strokeStyle=c('--border-strong');g.stroke();if(hot&&W.held!==i&&W.op!==i)FW.ready(g,x,y,23);
   if(W.held===i)hot=false;const p=W.held===i?0:w.on?0:1-w.rec/o.rec;g.beginPath();g.arc(x,y,21,-Math.PI/2,-Math.PI/2+p*Math.PI*2);g.strokeStyle=c(o.col);g.stroke();
   g.textAlign='center';g.font='700 23px system-ui,sans-serif';g.fillStyle=hot?c('--on-accent'):c(p>=1?'--fg':'--muted');g.fillText(keyName('w'+(i+1)),x,y+8);if(W.held===i){g.strokeStyle=c('--bad');g.lineWidth=5;g.beginPath();g.moveTo(x-15,y-15);g.lineTo(x+15,y+15);g.moveTo(x+15,y-15);g.lineTo(x-15,y+15);g.stroke();g.textAlign='center';txt(g,c,'held',x,y-112,18,'--bad')}}}
 function foe(g,c,f,T){const s=f.k.s*1.15*(W.mass>1?1.3:1),cy=G-f.h-MID*(f.air?1:s);g.fillStyle=c('--bg');g.globalAlpha=.4;g.beginPath();g.ellipse(f.x,G+4,30*s*(1-f.h/600),6,0,0,7);g.fill();g.globalAlpha=1;
@@ -1549,10 +1598,10 @@ function css(name){const t=performance.now();if(t-_cssT>500){for(const k in _css
 /* ---------- device preferences (shared by all slots) ---------- */
 const PREF_DEF={theme:'dark',custom:{bg:'#0b0f19',panel:'#111827',card:'#172033',border:'#334155',fg:'#f8fafc',accent:'#38bdf8'},
   uiScale:'1',textScale:'1',cb:'none',motion:'auto',particles:'full',shake:true,flashes:true,
-  fps:'vsync',res:'auto',notation:'sci',hotkeys:true,confirmMs:3500,announce:true,tapTips:false,saverMin:0,showFps:false,keys:{}};
+  fps:'vsync',res:'auto',notation:'sci',hotkeys:true,confirmMs:3500,announce:true,tapTips:false,msgTime:'normal',stopHide:'30',lift:'normal',saverMin:0,showFps:false,keys:{}};
 const ENUMS={theme:['dark','obsidian','light','contrast','custom'],uiScale:['.85','.9','1','1.1','1.25','1.5'],textScale:['.9','1','1.15','1.3','1.5'],
   cb:['none','protan','deutan','tritan','mono'],motion:['auto','full','reduced'],particles:['full','reduced','off'],
-  fps:['vsync','60','30','eco'],res:['auto','1','1.5','2'],notation:['sci','eng','suf']};
+  fps:['vsync','60','30','eco'],msgTime:['short','normal','long','tap'],stopHide:['15','30','60','0'],lift:['off','small','normal','large'],res:['auto','1','1.5','2'],notation:['sci','eng','suf']};
 if(GAME.look)ENUMS.theme.push('game');
 Object.assign(PREF_DEF,GAME.prefs||{});
 let P=loadPrefs();
@@ -1581,29 +1630,51 @@ let lessonHold=false,stopHold=false;
 /* ---------- sound switch: GAME.sound={get(),set(on)} puts a button in the top bar and on the title screen ---------- */
 const sndBtns=[];
 function soundSync(){if(!GAME.sound)return;const on=!!safe(()=>GAME.sound.get(),true);for(const [b,long] of sndBtns){const x=(on?'🔊':'🔇')+(long?on?' Sound is on':' Sound is off':'');if(b.textContent!==x){b.textContent=x;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Sound is on':'Sound is off');b.title=on?'Turn sound off':'Turn sound on'}}}
-function soundBtn(host,long){const b=document.createElement('button');b.type='button';b.onclick=()=>{GAME.sound.set(!GAME.sound.get());soundSync();if(booted)save()};host.prepend(b);sndBtns.push([b,long]);return b}
+/* "start all games muted" on the front page: localStorage 'library:mute' = '1'. The game starts silent, its own button still turns sound on, and once the front page's switch is off the game sounds as it did before */
+function soundLibrary(){if(!GAME.sound)return;const m=safe(()=>localStorage.getItem('library:mute'),null)==='1',on=!!safe(()=>GAME.sound.get(),true);if(m&&on){GAME.sound.set(false);store.set('libmute','1')}else if(!m&&store.get('libmute')){store.del('libmute');if(!on)GAME.sound.set(true)}}
+function soundBtn(host,long){const b=document.createElement('button');b.type='button';b.onclick=()=>{GAME.sound.set(!GAME.sound.get());store.del('libmute');soundSync();if(booted)save()};host.prepend(b);sndBtns.push([b,long]);return b}
 
 /* ---------- how to play: GAME.howto=[[title,text],...] or a function. Opens by itself the first time, then from ? ---------- */
 function howto(first){if(first&&GAME.howtoFirst)return dialog.open('How to play',(b,close)=>{const d=ui.el('div',b,'fwHow');for(const t of GAME.howtoFirst)ui.el('p',d,'',t).style.margin='6px 0';ui.btn(ui.row(b),'Got it',()=>close(1)).setAttribute('autofocus','')});
   const l=typeof GAME.howto==='function'?GAME.howto():GAME.howto;if(!l)return Promise.resolve();
-  return dialog.open('How to play',(b,close)=>{const d=ui.el('div',b,'fwHow');for(const [h,t] of l){ui.el('h3',d,'',h);ui.el('p',d,'',t)}const r=ui.row(b);ui.btn(r,'Got it',()=>close(1)).setAttribute('autofocus','');
+  return dialog.open('How to play',(b,close)=>{const ws=words(),tb=ws.length?ui.el('div',b,'tabs'):null,d=ui.el('div',b,'fwHow');
+    const play=()=>{d.replaceChildren();const now=recap();if(now.length){ui.el('h3',d,'','Right now');for(const x of now)rich(ui.el('p',d),x)}for(const [h,t] of l){ui.el('h3',d,'',h);rich(ui.el('p',d),t)}},
+    list=()=>{d.replaceChildren();const w=ui.el('div',d,'fwWords');for(const x of ws){const p=ui.el('p',w);ui.el('b',p,'',x.w+': ');p.append(x.d)}if(ws.length<(GAME.words||[]).length)ui.el('p',w,'muted','More words appear here as you meet them.')};
+    if(tb){const bs=[['How to play',play],['Words',list]].map(([n,f],i)=>ui.btn(tb,n,()=>{bs.forEach((q,j)=>q.classList.toggle('on',j===i));f()}));bs[0].classList.add('on')}play();
+    const r=ui.row(b);ui.btn(r,'Got it',()=>close(1)).setAttribute('autofocus','');
     if(lessons.list.length||hints.list.length)ui.btn(r,hints.list.length?'Show the hints again':'Show the lessons again',()=>{store.set('lessons:'+slot,'{}');lessons.off=false;close(1)})})}
+/* one word list per game: GAME.words=[[word, one plain sentence, ()=>player has met it, 'other forms|of it']]. It fills the Words page behind ?, and rich(element, text) makes those words in a text tappable.
+   A word nobody has met yet is neither listed nor explained; words.js lists texts that use one too early */
+const words=()=>(GAME.words||[]).map(([w,d,when,also])=>({w,d,when,also})).filter(x=>!x.when||safe(()=>x.when(),false));
+let _wRe=null,_wKey='';
+function rich(e,s){s=String(s);const l=words(),k=l.map(x=>x.w).join('|');if(k!==_wKey){_wKey=k;_wRe=l.length?new RegExp('\\b('+l.flatMap(x=>[x.w,...(x.also||'').split('|')]).filter(Boolean).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi'):null}
+  e.textContent='';if(!_wRe){e.textContent=s;return e}const done=new Set;let i=0;for(const m of s.matchAll(_wRe)){const f=m[0].toLowerCase(),x=l.find(q=>[q.w,...(q.also||'').split('|')].some(z=>z.toLowerCase()===f));if(!x||done.has(x))continue;done.add(x);e.append(s.slice(i,m.index));const b=ui.el('span',e,'fwWord',m[0]);b.tabIndex=0;tip(b,x.w+': '+x.d);i=m.index+m[0].length}e.append(s.slice(i));return e}
+/* what the player was doing and what comes next: GAME.recap=()=>['line','line']. Shown behind ?, and by itself after most of a day away */
+const recap=()=>GAME.recap?(safe(()=>GAME.recap(),[])||[]).filter(Boolean):[];
+let welcome=null;
+function welcomeBack(){const w=welcome;welcome=null;if(!w)return Promise.resolve();return dialog.open('Welcome back',(b,close)=>{ui.el('p',b,'muted','You were away for '+ago(w.sec)+'.').style.margin='0 0 6px';for(const x of recap())rich(ui.el('p',b),x).style.margin='6px 0';if(w.msg)rich(ui.el('p',b),w.msg).style.margin='6px 0';ui.btn(ui.row(b),'Go on',()=>close(1)).setAttribute('autofocus','')})}
+const ago=s=>s<45?'a moment':s<90?'a minute':s<5400?Math.round(s/60)+' minutes':s<129600?Math.round(s/3600)+' hours':Math.round(s/86400)+' days';
 
 /* ---------- hover tips: tip(element, text or function), tipArea(canvas, (x,y)=>text) in logical units. Hover, keyboard focus, or hold a finger ---------- */
-const _tips=new WeakMap();let tipEl=null,tipT=0,tipHold=0;
+const _tips=new WeakMap();let tipEl=null,tipT=0,tipHold=0,tipAt={by:''};
 const tip=(e,s)=>{if(e){_tips.set(e,s);wireTips()}return e},tipArea=(c,f)=>{if(c){c._tipArea=f;wireTips()}return c};
 function tipText(t,x,y){for(let e=t;e&&e!==document.body;e=e.parentElement){
     if(e._tipArea)return safe(()=>e._tipArea(...Object.values(toLogical(e,{clientX:x,clientY:y}))),'')||'';
     for(const c of e.children||[])if(c.disabled&&_tips.has(c)){const b=c.getBoundingClientRect();if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){const s=_tips.get(c);return typeof s==='function'?safe(s,''):s}}
     if(_tips.has(e)){const s=_tips.get(e);return typeof s==='function'?safe(s,''):s}}return ''}
-function showTip(s,x,y){if(!tipEl)return;tipEl.hidden=!s;if(!s)return;tipEl.textContent=s;const b=tipEl.getBoundingClientRect();tipEl.style.left=Math.max(6,Math.min(innerWidth-b.width-6,x+14))+'px';tipEl.style.top=(y+18+b.height>innerHeight?Math.max(6,y-b.height-10):y+18)+'px'}
+function showTip(s,x,y,by='hover'){if(!tipEl)return;tipEl.hidden=!s;tipAt={x,y,by:s?by:''};if(!s)return;tipEl.textContent=s;const b=tipEl.getBoundingClientRect();tipEl.style.left=Math.max(6,Math.min(innerWidth-b.width-6,x+14))+'px';tipEl.style.top=(y+18+b.height>innerHeight?Math.max(6,y-b.height-10):y+18)+'px'}
+/* a tip belongs to the place under the pointer, not to one element: a bar that is rebuilt while its tip is open keeps the tip, with the newest text */
+function tipTick(){if(!tipEl||tipEl.hidden||tipAt.by!=='hover'||!document.elementFromPoint)return;const t=document.elementFromPoint(tipAt.x,tipAt.y);if(!t)return;const s=tipText(t,tipAt.x,tipAt.y);if(s!==tipEl.textContent)showTip(s,tipAt.x,tipAt.y)}
+let tipDown=()=>{};
 function wireTips(){if(tipEl)return;tipEl=document.createElement('div');tipEl.className='fwTip';tipEl.setAttribute('role','tooltip');tipEl.hidden=true;document.body.append(tipEl);
   const off=()=>{clearTimeout(tipT);clearTimeout(tipHold);showTip('')};
   addEventListener('pointermove',e=>{if(e.pointerType==='touch'){clearTimeout(tipHold);return}if(e.buttons){off();return}clearTimeout(tipT);const t=e.target,x=e.clientX,y=e.clientY,go=()=>showTip(tipText(t,x,y),x,y);if(tipEl.hidden)tipT=setTimeout(go,180);else go()},{passive:true});
-  addEventListener('pointerdown',e=>{off();if(e.pointerType==='touch'){const t=e.target,x=e.clientX,y=e.clientY;tipHold=setTimeout(()=>showTip(tipText(t,x,y),x-30,y-70),P.tapTips?60:480)}},{passive:true});
-  addEventListener('pointerup',e=>{clearTimeout(tipHold);if(e.pointerType==='touch'&&!tipEl.hidden)setTimeout(()=>showTip(''),2600)},{passive:true});
+  tipDown=e=>{off();if(e.pointerType==='touch'){const t=e.target,x=e.clientX,y=e.clientY,w=t.closest&&t.closest('.fwWord');tipHold=setTimeout(()=>showTip(tipText(t,x,y),x-30,y-70,'touch'),P.tapTips||w?60:480)}};addEventListener('pointerdown',e=>tipDown(e),{passive:true});
+  addEventListener('pointerup',e=>{const w=e.target.closest&&e.target.closest('.fwWord');if(!w)clearTimeout(tipHold);if(e.pointerType==='touch'&&(w||!tipEl.hidden)){clearTimeout(tipT);tipT=setTimeout(()=>showTip(''),Math.max(2600,tipEl.textContent.length*60))}},{passive:true});
   document.addEventListener('pointerleave',off);addEventListener('blur',off);addEventListener('wheel',off,{passive:true});
-  addEventListener('focusin',e=>{const t=e.target;if(_tips.has(t)&&t.matches(':focus-visible')){const b=t.getBoundingClientRect();showTip(tipText(t,b.left,b.top),b.left,b.bottom-14)}});addEventListener('focusout',()=>showTip(''))}
+  addEventListener('focusin',e=>{const t=e.target;if(_tips.has(t)&&t.matches(':focus-visible')&&(tipEl.hidden||tipAt.by!=='hover')){const b=t.getBoundingClientRect();showTip(tipText(t,b.left,b.top),b.left,b.bottom-14,'focus')}});
+  /* only a tip that keyboard focus opened goes with the focus: a redrawn bar drops and restores focus several times a second */
+  addEventListener('focusout',()=>{if(tipAt.by==='focus')showTip('')})}
 
 /* ---------- lessons: explain a thing the first time it matters. lessons([{id,when(),t,d,hold}]). The game waits while one is up unless hold:false ---------- */
 const lessons=Object.assign(l=>{lessons.list=l},{list:[],off:false,el:null,cur:null});
@@ -1621,15 +1692,41 @@ function lessonTick(){if(lessons.cur||!lessons.list.length||reading())return;con
 let _annT=0;
 /* One message at a time. It sits just above the action bar (pane "bar"), or with GAME.gameFirst at the top edge of the play area (GAME.toastDrop() px lower).
    With gameFirst only the first sentence shows; the whole text is kept in FW.news for a panel. */
-const news=[],_tq=[];let _tc=null;
+/* rule for every game: a popup never holds anything a player needs. Every message goes into FW.news, behind the envelope button with a count, and stays there.
+   toast(text, ms, {keep, at, sys}): keep counts it on the button (default: any message a game gave 5000 ms or more); at:'tab key' marks that tab with a diamond until it is opened (see markOn) and adds "Show me";
+   sys is for answers to a press in a menu ("Saved") and isn't listed. note(text,{keep,at}) lists it with no popup. How long a popup stays follows its length and the player's setting, not ms;
+   its time stands still while a menu is open, while the page is hidden and under the mouse */
+const news=[],_tq=[];let _tc=null,_msgB=null;
 const mainPane=()=>Object.values(panes).filter(p=>p.canvas).sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)[0];
 function toastSpot(){const b=panes.bar&&panes.bar.getBoundingClientRect(),st=document.body.style;st.setProperty('--fw-toast',(b&&b.height?Math.round(Math.max(16,Math.min(innerHeight*.75,innerHeight-b.top+6))):16)+'px');
-  if(GAME.gameFirst){const m=mainPane();st.setProperty('--fw-top',Math.round((m?m.getBoundingClientRect().top:0)+8+(document.querySelector('.modal')?-1e3:safe(()=>GAME.toastDrop(),0)))+'px')}}
-const brief=t=>{const m=t.match(/^.{12,}?[.!?](?= )/);return t.length>64&&m?m[0].replace(/\.$/,''):t};
-function toast(t,ms=3200){t=String(t);news.unshift({t,at:Date.now()});news.length=Math.min(news.length,20);announce(t);const s=GAME.gameFirst?brief(t):t;
-  if(_tc&&_tc.s===s){_tc.end=Date.now()+ms;return}if(_tq.some(q=>q.s===s))return;_tq.push({s,ms:GAME.gameFirst?Math.min(ms,4200):ms});while(_tq.length>3)_tq.shift();toastNext()}
-function toastNext(){const n=Date.now();if(_tc){const at=_tq.length?Math.min(_tc.end,_tc.at+1900):_tc.end;if(n<at){clearTimeout(_tc.t);_tc.t=setTimeout(toastNext,at-n+5);return}clearTimeout(_tc.t);_tc.e.remove();_tc=null}
-  const q=_tq.shift();if(!q){toastSpot();return}const e=document.createElement('div');e.textContent=q.s;$('toast').replaceChildren(e);_tc={s:q.s,e,at:n,end:n+q.ms};_tc.t=setTimeout(toastNext,q.ms+5);toastSpot();if(_tq.length)toastNext()}
+  if(GAME.gameFirst){const m=mainPane(),dlg=document.querySelector('.modal');st.setProperty('--fw-top',Math.round(dlg?_tc&&_tc.sys?innerHeight-56:-1e3:(m?m.getBoundingClientRect().top:0)+8+safe(()=>GAME.toastDrop(),0))+'px')}}
+const brief=t=>{const m=t.match(/^.{12,}?[.!?](?= )/);return t.length>64&&m?m[0].replace(/\.$/,'')+' …':t};
+function note(t,o={}){t=String(t);const i=news.findIndex(x=>x.t===t),was=i>=0?news.splice(i,1)[0]:null;news.unshift({t,at:Date.now(),n:was?was.n+1:1,keep:!!o.keep||!!(was&&was.keep),seen:!o.keep&&(!was||was.seen),go:o.at||(was&&was.go)||''});if(news.length>60)news.length=60;if(o.at)mark(o.at);msgSync()}
+function toast(t,ms=3200,o={}){t=String(t);announce(t);const keep=o.keep===undefined?ms>=5000:o.keep;if(!o.sys)note(t,{keep,at:o.at});const s=GAME.gameFirst?brief(t):t;
+  if(_tc&&_tc.s===s){_tc.left=_tc.full;return}if(_tq.some(q=>q.s===s))return;_tq.push({s,keep,sys:!!o.sys});while(_tq.length>3){const i=_tq.findIndex(q=>!q.keep);_tq.splice(i<0?0:i,1)}if(!_tc||P.msgTime!=='tap'&&_tc.full-_tc.left>=toastMin())toastNext()}
+const toastMs=s=>Math.min(9000,2600+s.length*45)*({short:.6,long:2}[P.msgTime]||1),toastMin=()=>2200*({short:.7,long:1.5}[P.msgTime]||1);
+function toastNext(){if(_tc)_tc.e.remove();_tc=null;const q=_tq.shift();if(!q){toastSpot();return}const e=document.createElement('div'),full=toastMs(q.s);e.textContent=q.s;if(P.msgTime==='tap'){e.className='tap';e.onclick=toastNext}$('toast').replaceChildren(e);_tc={...q,e,full,left:full,held:0};toastSpot()}
+let _tk=0,_ptr={x:-1,y:-1};addEventListener('pointermove',e=>{_ptr=e.pointerType==='touch'?{x:-1,y:-1}:{x:e.clientX,y:e.clientY};lastMove=Date.now()},{passive:true,capture:true});let lastMove=0;
+function toastTick(){const n=Date.now(),d=Math.min(1200,n-_tk);_tk=n;const c=_tc;if(!c)return;if(P.msgTime==='tap'&&!c.sys)return;
+  const r=c.e.getBoundingClientRect(),over=_ptr.x>=r.left&&_ptr.x<=r.right&&_ptr.y>=r.top&&_ptr.y<=r.bottom&&r.width<innerWidth*.99,menu=!c.sys&&!!document.querySelector('.modal,#splash');
+  if(document.hidden||over||menu)return;if((drawers.some(q=>q.cur)||stopHold)&&c.held<20000){c.held+=d;if(!_tq.length)return}
+  c.left-=d;if(c.left<=0||_tq.length&&c.full-c.left>=toastMin())toastNext()}
+setInterval(toastTick,200);
+const unread=()=>news.filter(x=>x.keep&&!x.seen).length;
+function msgSync(){const b=_msgB;if(!b)return;const n=unread(),x=n?String(n):'';if(b.lastChild.textContent!==x)b.lastChild.textContent=x;b.lastChild.hidden=!n;b.classList.toggle('new',n>0);b.setAttribute('aria-label',n?`Messages, ${n} new`:'Messages')}
+function msgBtn(host){const b=_msgB=document.createElement('button');b.type='button';b.id='fwMsgB';b.title='Messages';b.innerHTML='<svg viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="15" rx="2"/><path d="M2 3l10 8 10-8"/></svg><b hidden></b>';b.onclick=()=>openNews();host.insertBefore(b,$('fwSettings'));msgSync()}
+function openNews(){const fresh=new Set(news.filter(x=>x.keep&&!x.seen));for(const x of news)x.seen=true;msgSync();return dialog.open('Messages',(b,close)=>{if(!news.length)ui.el('p',b,'muted','Nothing yet. What happens in the game is kept here, so you never have to catch a popup.');
+  for(const x of news){const d=ui.el('div',b,'fwMsg'+(x.keep?'':' small')),h=ui.el('div',d,'h');if(fresh.has(x))ui.el('b',h,'','◆ New');ui.el('span',h,'',ago((Date.now()-x.at)/1000)+' ago'+(x.n>1?' · '+x.n+' times':''));if(x.go&&(GAME.goTo||drawers.length))ui.btn(h,'Show me',()=>{close(1);goTo(x.go)});rich(ui.el('p',d),x.t)}
+  ui.btn(ui.row(b),'Close',()=>close(1)).setAttribute('autofocus','')})}
+const goTo=k=>GAME.goTo?GAME.goTo(k):drawers[0]&&drawers[0].cur!==k&&drawers[0].open(k);
+/* marks: markOn(element,'key') once, then mark('key') puts a diamond on it until looked('key'); pressing it or opening that drawer tab counts as looking */
+const marks={},_mks=[];
+function mark(k){if(drawers.some(d=>d.cur===k)&&!document.hidden)return;marks[k]=1;markSync()}
+function looked(k){if(marks[k]){delete marks[k];markSync()}}
+function markOn(e,k){if(e){e.classList.add('fwMk');_mks.push([e,k]);e.addEventListener('click',()=>setTimeout(()=>looked(k),0));markSync()}return e}
+function markSync(){for(const [e,k] of _mks){if(marks[k]){e.dataset.mark='1';e.setAttribute('aria-description','Something new here')}else if(e.dataset.mark){delete e.dataset.mark;e.removeAttribute('aria-description')}}}
+function newsSave(){store.set('news:'+slot,JSON.stringify({l:news,m:Object.keys(marks)}))}
+function newsLoad(){const o=safe(()=>JSON.parse(store.get('news:'+slot)||'{}'),{})||{};if(Array.isArray(o.l))for(const x of o.l.slice(0,60))if(x&&typeof x.t==='string')news.push({t:x.t,at:+x.at||Date.now(),n:+x.n||1,keep:!!x.keep,seen:!!x.seen,go:typeof x.go==='string'?x.go:''});if(Array.isArray(o.m))for(const k of o.m)marks[k]=1}
 function announce(t){if(!P.announce)return;const a=$('announcer');a.textContent='';clearTimeout(_annT);_annT=setTimeout(()=>a.textContent=t,30)}
 
 /* ---------- in-page dialogs (replace prompt/confirm) ---------- */
@@ -1643,9 +1740,9 @@ const dialog={
         const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}};
     addEventListener('keydown',key,true);m.addEventListener('pointerdown',e=>{if(e.target===m)close(null)});
     build(box,close);document.body.append(m);(box.querySelector('[autofocus]')||box.querySelector('button,textarea,input'))?.focus({preventScroll:true});box.scrollTop=0})},
-  confirm(msg,yes='Confirm',no='Cancel'){return dialog.open('Are you sure?',(b,close)=>{const p=document.createElement('p');p.textContent=msg;b.append(p);const r=ui.row(b);ui.btn(r,yes,()=>close(true)).setAttribute('autofocus','');ui.btn(r,no,()=>close(false))}).then(v=>!!v)},
+  confirm(msg,yes='Confirm',no='Cancel'){return dialog.open('Are you sure?',(b,close)=>{const p=document.createElement('p');rich(p,msg);b.append(p);const r=ui.row(b);ui.btn(r,yes,()=>close(true)).setAttribute('autofocus','');ui.btn(r,no,()=>close(false))}).then(v=>!!v)},
   text(title,value='',readonly=false){return dialog.open(title,(b,close)=>{const t=document.createElement('textarea');t.value=value;t.readOnly=readonly;t.setAttribute('autofocus','');b.append(t);const r=ui.row(b);
-    if(readonly){ui.btn(r,'Copy',()=>{t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('Copied'),()=>document.execCommand('copy'))});ui.btn(r,'Close',()=>close(null))}
+    if(readonly){ui.btn(r,'Copy',()=>{t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('Copied',3200,{sys:1}),()=>document.execCommand('copy'))});ui.btn(r,'Close',()=>close(null))}
     else{ui.btn(r,'OK',()=>close(t.value));ui.btn(r,'Cancel',()=>close(null))}})}};
 
 /* ---------- small UI helpers for games ---------- */
@@ -1667,22 +1764,26 @@ const ui={
    One at a time, about one a minute (soon:true may follow after 12 s), gone by itself, once done() is true, or on a press ---------- */
 const hints=Object.assign((l,o)=>{hints.list=l;Object.assign(hints.o,o)},{list:[],o:{gap:60,show:10,host:null},cur:null});let clock=0,_hintAt=-1e9;
 function hintEnd(){const c=hints.cur;if(!c)return;c.e.remove();hints.cur=null;_hintAt=clock}
-function hintTick(){const c=hints.cur;if(c){if(clock-c.at>hints.o.show||c.l.done&&safe(()=>c.l.done(),false))hintEnd();return}
+function hintTick(){const c=hints.cur;if(c){if(clock-c.at>hints.o.show*({short:.7,long:2,tap:1e6}[P.msgTime]||1)||c.l.done&&safe(()=>c.l.done(),false))hintEnd();return}
   if(!hints.list.length||reading())return;const seen=lessonSeen();if(seen._off)return;
   const l=hints.list.find(q=>!seen[q.id]&&clock-_hintAt>=(q.soon?Math.min(12,hints.o.gap):hints.o.gap)&&safe(()=>q.when(),false));if(!l)return;
-  seen[l.id]=1;store.set('lessons:'+slot,JSON.stringify(seen));const s=typeof l.t==='function'?safe(()=>l.t(),''):l.t;if(!s)return;
+  seen[l.id]=1;store.set('lessons:'+slot,JSON.stringify(seen));const s=typeof l.t==='function'?safe(()=>l.t(),''):l.t;if(!s)return;note(l.long?typeof l.long==='function'?safe(()=>l.long(),s):l.long:s);
   const e=ui.el('div',hints.o.host||document.body,'fwHint'+(hints.o.host?'':' loose'));e.setAttribute('role','status');ui.el('span',e,'',s);ui.btn(e,'×',hintEnd).setAttribute('aria-label','Close this hint');hints.cur={l,e,at:clock}}
 
 /* ---------- one stop for every waiting choice. const st=FW.stops({pending:()=>[keys, most important first], all:()=>[also the optional ones], show:key=>({t,note,cards:[{n,tag,tagc,d,more,c,on,off,sure,run}],later}), gap:120, max:2, away:180, side:'top' or 'bottom', whichever hides less of the game})
    At a natural break the game calls st.at(id) every step and stands still while it is true. It stops at most once per id, not within gap seconds of the last stop,
-   and not while nobody has touched anything for away seconds. What isn't asked waits: st.count(). st.open([keys]) is the player asking. sure:true needs a second press ---------- */
+   and not while nobody has touched anything for away seconds. What isn't asked waits: st.count(). st.open([keys]) is the player asking. sure:true needs a second press.
+   With no input for 30 s (a setting) the stop closes itself with nothing picked: onidle([keys]) or else onlater for each. The choices stay in the list, and no stop opens until there is input again ---------- */
 let _stop=null;
-function stops(o){o=Object.assign({gap:120,max:2,away:180,log:null,side:'top'},o);o.all=o.all||o.pending;let q=[],n=0,of=0,last=-1e9,lastId,el=null,pick=-1,more=false,at=0,html='';
+function stops(o){o=Object.assign({gap:120,max:2,away:180,log:null,side:'top'},o);o.all=o.all||o.pending;let gone=0,opened=0,q=[],n=0,of=0,last=-1e9,lastId,el=null,pick=-1,more=false,at=0,html='';
   const end=()=>{q=[];if(el){el.remove();el=null}removeEventListener('keydown',key,true);document.body.classList.remove('fwStopping');stopHold=false;last=clock;pick=-1;more=false},
-  start=l=>{q=l.slice();of=q.length;n=1;pick=-1;more=false;at=performance.now();if(!q.length)return;if(!el)addEventListener('keydown',key,true);stopHold=true;document.body.classList.toggle('fwStopping',o.side==='top');draw();announce(el?el.querySelector('b').textContent:'')},
+  start=l=>{opened=Date.now();q=l.slice();of=q.length;n=1;pick=-1;more=false;at=performance.now();if(!q.length)return;if(!el)addEventListener('keydown',key,true);stopHold=true;document.body.classList.toggle('fwStopping',o.side==='top');draw();announce(el?el.querySelector('b').textContent:'')},
   sync=()=>{if(!q.length)return;const a=o.all();let ch=false;while(q.length&&!a.includes(q[0])){q.shift();n++;ch=true}if(!q.length)return end();if(ch){pick=-1;more=false;at=performance.now()}draw()},
   press=(c,i)=>{if(performance.now()-at<350||c.off)return;if(c.sure&&pick!==i){pick=i;draw();return}c.run();save();sync()},
   later=()=>{if(performance.now()-at<350)return;if(o.onlater)o.onlater(q[0]);q.shift();n++;pick=-1;more=false;q.length?sync():end()},
+  idle=()=>{if(!q.length||!+P.stopHide||document.querySelector('.modal'))return;if(opened>lastMove&&opened>lastInput)lastMove=opened;const s=(Date.now()-Math.max(lastInput,lastMove))/1000,m=+P.stopHide;
+    if(s>=m){const l=q.slice(),t=safe(()=>o.show(l[0]).t,'');gone=Date.now();if(o.onidle)o.onidle(l);else if(o.onlater)l.forEach(k=>o.onlater(k));end();note(l.length>1?l.length+' choices wait for you.':'A choice waits for you: '+t,{keep:true});return}
+    if(!el)return;let b=el.querySelector('.left');if(s<3){if(b)b.remove();return}if(!b){b=ui.el('div',el,'left');b.setAttribute('role','timer');b.setAttribute('aria-label','Hides by itself. Any key or the mouse keeps it open');ui.el('i',b)}b.firstChild.style.width=Math.max(0,100*(1-(s-3)/(m-3)))+'%'},
   key=k=>{if(document.querySelector('.modal,#splash')||k.ctrlKey||k.metaKey||k.altKey||k.key==='Tab'||k.key==='Escape')return;if((k.key==='Enter'||k.code==='Space')&&el&&el.contains(document.activeElement))return;
     k.stopImmediatePropagation();k.preventDefault();const m=/^(?:Digit|Numpad)([1-9])$/.exec(k.code);if(m&&!k.repeat){const c=o.show(q[0]).cards[m[1]-1];if(c)press(c,m[1]-1)}},
   draw=()=>{const s=o.show(q[0]);if(!s){later();return}const touch=matchMedia('(hover:none)').matches,sig=JSON.stringify([q[0],n,pick,more,s.t,s.note,s.cards.map(c=>[c.n,c.tag,c.d,c.more,c.on,c.off])]);if(el&&el.isConnected&&sig===html)return;html=sig;
@@ -1694,14 +1795,14 @@ function stops(o){o=Object.assign({gap:120,max:2,away:180,log:null,side:'top'},o
       const t=ui.el('b',b,'',on?'Press again: '+c.n:c.n);if(!touch&&i<9)ui.el('span',t,'k',String(i+1));if(c.tag)ui.el('span',ui.el('span',b),'tag '+(c.tagc||''),c.tag);
       const full=c.more&&(more||on);ui.el('small',b,full?'x':'',full?c.more:c.d||'');if(c.d2&&!full)ui.el('small',b,'',c.d2);if(c.more&&!full)tip(b,c.more)});
     if(f>=0)el.querySelectorAll('button')[f]?.focus()};
-  return _stop={at(id){if(q.length){sync();return q.length>0}if(id===lastId)return false;lastId=id;if(clock-last<(typeof o.gap==='function'?o.gap():o.gap)||(Date.now()-lastInput)/1000>o.away)return false;const l=o.pending().slice(0,o.max);if(!l.length)return false;start(l);if(o.log)o.log(l);return true},
-    open(l){start((l||o.all()).filter(k=>o.all().includes(k)))},get cur(){return q[0]||''},count:()=>o.all().filter(k=>!q.includes(k)).length,sync,later}}
+  return _stop={at(id){if(q.length){sync();return q.length>0}if(id===lastId)return false;if(gone&&Math.max(lastInput,lastMove)<=gone+50)return false;lastId=id;if(clock-last<(typeof o.gap==='function'?o.gap():o.gap)||(Date.now()-lastInput)/1000>o.away)return false;const l=o.pending().slice(0,o.max);if(!l.length)return false;start(l);if(o.log)o.log(l);return true},
+    open(l){start((l||o.all()).filter(k=>o.all().includes(k)))},get cur(){return q[0]||''},count:()=>o.all().filter(k=>!q.includes(k)).length,sync,later,idle}}
 
 /* ---------- a panel that stays closed until a tab opens it. const d=FW.drawer('side',{title:k=>'Blade',w:420,above:'tabs',lift:true,onchange:k=>{}}); the pane is left out of layout.areas; put content in d.body ----------
    It lies over the right side of the play area; on a phone it is a sheet over the lower part, down to the pane named in above, and lift:true moves the picture up so that its lower part stays in sight. Escape closes it */
 const drawers=[];
 function drawer(name,o={}){const p=panes[name];p.classList.add('fwDrawer');p.hidden=true;p.setAttribute('role','region');const h=ui.el('div',p,'fwDH'),t=ui.el('span',h),x=ui.btn(h,'×',()=>d.close());x.setAttribute('aria-label','Close this panel');
-  const d={cur:'',body:ui.el('div',p,'fwDB'),open(k){d.cur=k;p.hidden=false;const s=o.title?o.title(k):k;t.textContent=s;p.setAttribute('aria-label',s);d.body.scrollTop=0;d.place();o.onchange&&o.onchange(k)},close(){if(!d.cur)return;d.cur='';p.hidden=true;d.place();o.onchange&&o.onchange('')},toggle(k){d.cur===k?d.close():d.open(k)},
+  const d={cur:'',body:ui.el('div',p,'fwDB'),open(k){d.cur=k;looked(k);p.hidden=false;const s=o.title?o.title(k):k;t.textContent=s;p.setAttribute('aria-label',s);d.body.scrollTop=0;d.place();o.onchange&&o.onchange(k)},close(){if(!d.cur)return;d.cur='';p.hidden=true;d.place();o.onchange&&o.onchange('')},toggle(k){d.cur===k?d.close():d.open(k)},
     place(){const m=mainPane(),r=m?m.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight},ph=GAME.layout.mobile&&innerWidth<=GAME.layout.mobile.maxWidth,fs=+P.uiScale*+P.textScale,w=Math.min((o.w||420)*Math.max(1,fs),r.width*.6),s=p.style,a=o.above&&panes[o.above]&&panes[o.above].getBoundingClientRect();
       document.body.style.setProperty('--fw-dr',d.cur&&!ph?Math.round(w+8)+'px':'0px');if(m&&o.lift)m.canvas.style.transform=ph&&d.cur?`translateY(-${Math.round(r.height*(1-(o.keep||.4)))}px)`:'';if(!d.cur)return;
       if(ph){s.left=s.right='4px';s.width='auto';s.top=Math.round(r.top+r.height*(o.keep||.4))+'px';s.bottom=Math.max(4,Math.round(innerHeight-(a&&a.height?a.top:innerHeight)+4))+'px'}
@@ -1725,7 +1826,7 @@ function resizeCanvases(){for(const p of Object.values(panes)){const c=p.canvas;
 /* ---------- effects helper (respects particle / shake / flash prefs) ---------- */
 const fx={parts:[],shakeT:0,
   burst(x,y,n=14,col){if(P.particles==='off'||document.hidden)return;if(P.particles==='reduced')n=Math.ceil(n/2);if(reducedMotion())n=Math.min(n,4);
-    for(let i=0;i<n&&fx.parts.length<400;i++){const a=Math.random()*7,s=60+Math.random()*160;fx.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.6,col})}},
+    const R=rec.free;for(let i=0;i<n&&fx.parts.length<400;i++){const a=R()*7,s=60+R()*160;fx.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.6,col})}},
   shake(t=.2){if(P.shake&&!reducedMotion())fx.shakeT=Math.max(fx.shakeT,t)},
   flash(){return P.flashes&&!reducedMotion()},   // games check before full-screen flashes
   step(dt){fx.shakeT=Math.max(0,fx.shakeT-dt);for(const p of fx.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}fx.parts=fx.parts.filter(p=>p.t>0)},
@@ -1753,13 +1854,13 @@ function migrate(w){let s=w.state,v=w.v|0;
 function parseWrapped(raw){const w=JSON.parse(raw);if(!w||w.game!==GAME.id||typeof w.state!=='object')throw new Error('not a save for this game');
   if((w.v|0)>GAME.saveVersion)throw new Error('save is from a newer version');return w}
 function readSlot(n){const raw=store.get(slotKey(n));if(!raw)return null;try{return parseWrapped(raw)}catch(e){return {broken:true,raw}}}
-function saveNow(){clearTimeout(_saveTimer);_saveTimer=0;if(noSave||!S)return;
+function saveNow(){clearTimeout(_saveTimer);_saveTimer=0;if(noSave||!S)return;newsSave();
   const own=store.get(slotKey(slot)+':owner');if(own&&own!==TAB){lostOwner();return}
   if(!store.set(slotKey(slot),JSON.stringify(wrap(S)))){const n=Date.now();if(n-_saveErrT>60000){_saveErrT=n;toast('⚠ Save failed: storage full or blocked. Export a backup now.',6000)}}}
 function save(){if(!noSave&&!_saveTimer)_saveTimer=setTimeout(saveNow,1000)}
 function lostOwner(){if(noSave)return;noSave=true;dialog.open('Opened in another tab',(b,close)=>{ui.el('p',b,'','This save slot was opened in another tab. This tab stopped saving so it can\'t overwrite that progress.');ui.btn(b,'Reload here',()=>location.reload())})}
 let _bootNote='',_lastSeen=Date.now();
-function loadActive(){slot=store.get('active')||'1';if(!slotIds().includes(slot))slot='1';
+function loadActive(){slot=store.get('active')||'1';if(!slotIds().includes(slot))slot='1';newsLoad();
   const w=readSlot(slot);
   if(!w){S=GAME.defaults();
     /* one-time import of a save from the pre-framework version of this game (slot 1 only) */
@@ -1777,20 +1878,20 @@ function decode(x){
   if(GAME.legacy&&String(x).trim().startsWith(GAME.legacy.tag+':')){const st=GAME.legacy.decode(String(x));return {game:GAME.id,v:GAME.saveVersion,state:st,last:Date.now(),t:Date.now()}}
   const [tag,h,b]=String(x).trim().replace(/^["'`]+|["'`]+$/g,'').replace(/\s+/g,'').split(':');
   if(tag!==GAME.saveTag)throw new Error(`not a ${GAME.name} save`);if(sum(b)!==h)throw new Error('the code is damaged or incomplete');return parseWrapped(b64d(b))}
-async function importSlot(x,n){let w;try{w=decode(x)}catch(e){toast('Import failed: '+e.message,5000);return}
+async function importSlot(x,n){let w;try{w=decode(x)}catch(e){toast('Import failed: '+e.message,5000,{sys:1});return}
   const cur=n===slot?JSON.stringify(wrap(S)):store.get(slotKey(n));
   if(cur&&!(await dialog.confirm(`Replace Slot ${n}? Its current data is kept as a backup.`,'Replace')))return;
   if(cur)store.set(slotKey(n)+':backup',cur);
-  if(!store.set(slotKey(n),JSON.stringify(w))){toast('Import failed: storage full.');return}
-  if(n===slot){noSave=true;location.reload()}else toast(`Imported into Slot ${n}`)}
-function download(n){const x=exportSlot(n);if(!x){toast('That slot is empty');return}const a=document.createElement('a');
+  if(!store.set(slotKey(n),JSON.stringify(w))){toast('Import failed: storage full.',3200,{sys:1});return}
+  if(n===slot){noSave=true;location.reload()}else toast(`Imported into Slot ${n}`,3200,{sys:1})}
+function download(n){const x=exportSlot(n);if(!x){toast('That slot is empty',3200,{sys:1});return}const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([x],{type:'text/plain'}));a.download=`${GAME.id}-${GAME.version}-slot${n}-${new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function pickFile(cb){const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.onerror=()=>toast('Could not read that file');r.readAsText(f)};i.click()}
+function pickFile(cb){const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.onerror=()=>toast('Could not read that file',3200,{sys:1});r.readAsText(f)};i.click()}
 function switchSlot(n){saveNow();store.del(slotKey(slot)+':owner');store.set('active',n);noSave=true;location.reload()}
 function restoreBackup(n){const b=store.get(slotKey(n)+':backup');if(!b)return;const cur=n===slot?JSON.stringify(wrap(S)):store.get(slotKey(n));
-  store.set(slotKey(n),b);if(cur)store.set(slotKey(n)+':backup',cur);if(n===slot){noSave=true;location.reload()}else toast(`Slot ${n} restored`)}
-function clearSlot(n){const cur=store.get(slotKey(n));if(cur)store.set(slotKey(n)+':backup',cur);store.del(slotKey(n));toast(`Slot ${n} cleared (Restore backup brings it back)`)}
-function eraseActive(){store.set(slotKey(slot)+':backup',JSON.stringify(wrap(S)));S=GAME.defaults();tele.reset();store.set(slotKey(slot),JSON.stringify(wrap(S)));noSave=true;location.reload()}
+  store.set(slotKey(n),b);if(cur)store.set(slotKey(n)+':backup',cur);if(n===slot){noSave=true;location.reload()}else toast(`Slot ${n} restored`,3200,{sys:1})}
+function clearSlot(n){const cur=store.get(slotKey(n));if(cur)store.set(slotKey(n)+':backup',cur);store.del(slotKey(n));store.del('news:'+n);toast(`Slot ${n} cleared (Restore backup brings it back)`,3200,{sys:1})}
+function eraseActive(){store.set(slotKey(slot)+':backup',JSON.stringify(wrap(S)));S=GAME.defaults();tele.reset();news.length=0;for(const k in marks)delete marks[k];newsSave();store.set(slotKey(slot),JSON.stringify(wrap(S)));noSave=true;location.reload()}
 
 /* ---------- telemetry: template hooks, games fill metrics in GAME.telemetry ---------- */
 const tele=(()=>{const buf=[],pool=[];let splits={},logs={},time={play:0,active:0,away:0,offline:0},frame={n:0,sum:0,worst:0,fps:0,ms:0,p95:0},ft=[];
@@ -1819,8 +1920,8 @@ const keyLabel=c=>!c?'—':c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^N
 ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastInput=Date.now();if(saverOn)exitSaver()},{passive:true,capture:true}));
 addEventListener('keydown',e=>{
   if(rebinding){e.preventDefault();e.stopImmediatePropagation();const a=rebinding;rebinding=null;
-    if(e.code==='Escape'){toast('Rebind cancelled')}else if(!KEY_OK.test(e.code)){toast('That key can\'t be used')}
-    else{const other=GAME.actions.find(x=>x!==a&&keyOf(x)===e.code),old=keyOf(a);P.keys[a.id]=e.code;if(other)P.keys[other.id]=old;savePrefs();toast(`${a.label}: ${keyLabel(e.code)}${other?' (swapped)':''}`)}
+    if(e.code==='Escape'){toast('Rebind cancelled',3200,{sys:1})}else if(!KEY_OK.test(e.code)){toast('That key can\'t be used',3200,{sys:1})}
+    else{const other=GAME.actions.find(x=>x!==a&&keyOf(x)===e.code),old=keyOf(a);P.keys[a.id]=e.code;if(other)P.keys[other.id]=old;savePrefs();toast(`${a.label}: ${keyLabel(e.code)}${other?' (swapped)':''}`,3200,{sys:1})}
     rebindSync&&rebindSync();return}
   if(e.code==='Escape'){if(document.querySelector('.modal'))return;const d=drawers.find(q=>q.cur);if(d)d.close();else openSettings();return}
   if(document.querySelector('.modal')||stopHold||!P.hotkeys||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
@@ -1835,13 +1936,20 @@ function exitSaver(){saverOn=false;$('saver').hidden=true}
 $('saver').onclick=exitSaver;
 
 /* ---------- main loop: fixed timestep sim + capped render ---------- */
-const STEP=1/60,MAX_STEPS=240;let acc=0,prev=0,lastDraw=0,uiT=0,saveT=0,teleT=0,booted=false,_errN=0,_errT=0;
-function advance(sec){if(reading()){acc=0;return}clock+=Math.min(sec,4);acc+=Math.min(sec,4);let n=0;while(acc>=STEP&&n<MAX_STEPS){GAME.update(STEP);fx.step(STEP);tele.tick(STEP,Date.now()-lastInput<60000&&!document.hidden);acc-=STEP;n++}if(acc>=STEP)acc=0}
-function draw(){for(const p of Object.values(panes)){if(!p.canvas)continue;const c=p.canvas,g=p.ctx;
+const STEP=1/60,MAX_STEPS=240;let acc=0,prev=0,lastDraw=0,uiT=0,saveT=0,teleT=0,booted=false,_errN=0,_errT=0,_runT=0;
+/* smooth drawing on 120 and 144 Hz screens: the game still steps 60 times a second, and what moves is drawn between its last two places.
+   GAME.smooth=()=>[[object,'x','y'],[camera,'x'],...] names what moves; a jump of more than 60 units in one step is drawn as a jump. Only the picture changes, never the game */
+const _was=new Map();let _mix=1;
+function smoothSnap(){_was.clear();if(GAME.smooth)for(const [o,...k] of safe(()=>GAME.smooth(),[]))if(o)_was.set(o,[k,k.map(q=>o[q])]);for(const p of fx.parts)_was.set(p,[['x','y'],[p.x,p.y]])}
+function smoothIn(){const back=[];if(_mix<1)for(const [o,[k,v]] of _was)for(let i=0;i<k.length;i++){const q=k[i],a=v[i],b=o[q];if(typeof b!=='number'||typeof a!=='number'||a===b||Math.abs(b-a)>60)continue;back.push(o,q,b);o[q]=a+(b-a)*_mix}return back}
+function smoothOut(l){for(let i=0;i<l.length;i+=3)l[i][l[i+1]]=l[i+2]}
+function advance(sec){if(reading()){acc=0;_mix=1;return}clock+=Math.min(sec,4);acc+=Math.min(sec,4);let n=0;while(acc>=STEP&&n<MAX_STEPS){if(acc<2*STEP&&!document.hidden)smoothSnap();rec.n++;GAME.update(STEP);fx.step(STEP);tele.tick(STEP,Date.now()-lastInput<60000&&!document.hidden);acc-=STEP;n++}if(acc>=STEP)acc=0;_mix=Math.min(1,acc/STEP)}
+function draw(){const back=smoothIn();rec.loose(true);try{drawAll()}finally{rec.loose(false);smoothOut(back)}}
+function drawAll(){for(const p of Object.values(panes)){if(!p.canvas)continue;const c=p.canvas,g=p.ctx;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
   const v=view(c);g.setTransform(v.s,0,0,v.s,v.ox,v.oy);
   if(fx.shakeT>0)g.translate((Math.random()-.5)*6,(Math.random()-.5)*6);
-  GAME.render(g,panes)}}
+  GAME.render(g,panes);touchDraw(c,g,v)}}
 /* letterbox: keep the logical aspect ratio, centre it in the pane.
    canvas:{w,h,fill:{minW,minH,ax,ay}} fills the pane instead and shows more of the world: at least minW x minH (default w x h) is in view, and the old w x h box sits at ax, ay in it
    (0 left or top, .5 middle, 1 right or bottom; default .5, .5). Draw from FW.view(canvas): x0, y0 is the top left corner in the old coordinates, w and h what is visible, s the CSS pixels per unit */
@@ -1850,25 +1958,60 @@ function view(c){if(c.fill){const f=c.fill,s=Math.min(c.width/(f.minW||c.logical
   const s=Math.min(c.width/c.logicalW,c.height/c.logicalH);return {s,ox:(c.width-c.logicalW*s)/2,oy:(c.height-c.logicalH*s)/2}}
 /* convert a pointer event to logical canvas coordinates */
 function toLogical(c,e){const r=c.getBoundingClientRect(),k=c.width/r.width,v=view(c);return {x:((e.clientX-r.left)*k-v.ox)/v.s,y:((e.clientY-r.top)*k-v.oy)/v.s}}
-function loopErr(e){console.error(GAME.name+' loop error',e);const n=performance.now();if(n-_errT>3000){_errT=n;_errN=0;toast('Recovered from an error: '+(e&&e.message||e))}}
+/* ---------- fingers ----------
+   aim(canvas,event): like toLogical, but for a finger the point lies a little above it, so what is steered or placed isn't hidden (Settings, Accessibility: off, small, normal, large). Near the lower edge the gap closes, so every spot can be reached.
+   A small cross shows where the finger acts. Use it in every pointerdown, pointermove and pointerup that steers or places; keep toLogical for taps on things.
+   taps(canvas,()=>[{x,y,r,top,run,off}]): things on the field that act when touched or clicked, in logical units. The area is at least 24 px around, the nearest one wins, top makes it a tall one (x, from y up to y-top). It acts on touch-down, for several fingers at once;
+   what it takes never reaches the game's own pointerdown. ready(g,x,y,r,part): the ready mark, a shape and not only a colour: a dashed ring that fills, then a double ring with four notches */
+const LIFT={off:0,small:28,normal:46,large:72};let _aim=null;const _press=[];
+function aim(c,e){const p=toLogical(c,e);if(e.pointerType!=='touch')return p;const L=LIFT[P.lift]||0,r=c.getBoundingClientRect(),up=L*Math.max(0,Math.min(1,(r.bottom-e.clientY)/(2*L||1))),q=toLogical(c,{clientX:e.clientX,clientY:e.clientY-up});if(/up|cancel/.test(e.type))_aim=null;else if(L)_aim={c,id:e.pointerId,...q,fy:p.y};return q}
+for(const v of ['pointerup','pointercancel'])addEventListener(v,e=>{if(_aim&&_aim.id===e.pointerId)_aim=null},{passive:true});
+function touchDraw(c,g,v){const px=(c.clientWidth?c.width/c.clientWidth:1)/v.s;if(_aim&&_aim.c===c){const a=_aim,q=9*px;g.save();g.lineCap='round';for(const [w,col] of [[5,'--bg'],[2,'--fg']]){g.strokeStyle=css(col);g.lineWidth=w*px;g.beginPath();g.arc(a.x,a.y,q,0,7);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(a.x+x*q*.5,a.y+y*q*.5);g.lineTo(a.x+x*q*1.7,a.y+y*q*1.7)}g.stroke()}g.restore()}
+  for(let i=_press.length-1;i>=0;i--){const p=_press[i],k=(performance.now()-p.t)/260;if(k>1){_press.splice(i,1);continue}if(p.c!==c)continue;g.save();g.globalAlpha=1-k;g.strokeStyle=css('--fg');g.lineWidth=3*px;g.beginPath();g.arc(p.x,p.y,p.r*(.8+.5*k),0,7);g.stroke();g.restore()}}
+function taps(c,list){const find=e=>{const p=toLogical(c,e),v=view(c),px=(c.clientWidth?c.width/c.clientWidth:1)/v.s;let b=null,bd=1e9;for(const q of safe(list,[])||[]){if(q.off)continue;const y=Math.max(q.y-(q.top||0),Math.min(q.y,p.y)),d=Math.hypot(p.x-q.x,p.y-y);if(d<=Math.max(q.r||0,24*px)&&d<bd){b=q;bd=d}}return b};
+  c.parentElement.addEventListener('pointerdown',e=>{if(e.target!==c||e.button>0||reading())return;const q=find(e);if(!q)return;e.stopPropagation();if(e.pointerType!=='touch')e.preventDefault();tipDown(e);_press.push({c,x:q.x,y:q.y-(q.top||0)/2,r:q.r||24,t:performance.now()});q.run(e);save()},true);
+  c.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons)return;const on=!!find(e);if(on!==c._fwT){c._fwT=on;c.style.cursor=on?'pointer':''}},{passive:true})}
+function ready(g,x,y,r,part=1,col='--accent'){g.save();g.strokeStyle=css(part>=1?col:'--muted');g.lineWidth=Math.max(2,r*.12);if(part<1){g.setLineDash([r*.22,r*.2]);g.globalAlpha=.8;g.beginPath();g.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,part));g.stroke()}
+  else{g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.lineWidth*=.6;g.beginPath();g.arc(x,y,r*1.22,0,7);g.stroke();g.lineWidth=Math.max(3,r*.2);for(let a=0;a<4;a++){const k=a*Math.PI/2+Math.PI/4;g.beginPath();g.moveTo(x+Math.cos(k)*r*1.1,y+Math.sin(k)*r*1.1);g.lineTo(x+Math.cos(k)*r*1.42,y+Math.sin(k)*r*1.42);g.stroke()}}g.restore()}
+
+/* ---------- recorded runs ----------
+   From the moment the page opens it keeps what is needed to play this session again: the save it started from, the seed of its chance, and every press with the step it came at (30 minutes at most, only in memory).
+   Settings, Stats, "Copy my run" gives it as text; framework/replay.js plays it on any version. Chance in the game (Math.random) comes from the seed; drawing uses its own, so a faster screen doesn't change the run */
+const rec=(()=>{const free=Math.random.bind(Math),R={n:0,free,on:true};let r=window.__runSeed===undefined?(free()*4294967296)|0:window.__runSeed;const seed=r,mine=()=>{r=(r+0x6D2B79F5)|0;let t=Math.imul(r^r>>>15,1|r);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};Math.random=mine;R.loose=v=>{Math.random=v?free:mine};
+  const ev=[],log=[],t0=Date.now(),p0=performance.now();let head=null,lastMv=0,lastP=0,lastN=0;
+  R.start=()=>{const st={};safe(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(GAME.id+':')&&!/:(owner|backup|v\d+)$/.test(k)&&(!/:slot\d+$/.test(k)||k===K(slotKey(store.get('active')||'1'))))st[k]=localStorage.getItem(k)}},0);head={v:1,game:GAME.id,ver:GAME.version,t0,seed,size:[innerWidth,innerHeight],touch:matchMedia('(hover:none)').matches?1:0,store:st}};
+  const add=(...a)=>{if(!R.on)return;const p=Math.round(performance.now()-p0);if(p>18e5||ev.length>15000){R.on=false;return}ev.push([p-lastP,R.n-lastN,...a]);lastP=p;lastN=R.n};
+  const near=e=>e.target.closest&&e.target.closest('button,summary,input,select,canvas,[data-a],[role=tab],.fwWord'),name=b=>{if(b.id)return '#'+b.id;const x=b.textContent.trim().slice(0,40),l=[...document.querySelectorAll(b.tagName)].filter(q=>q.textContent.trim().slice(0,40)===x);return b.tagName+'|'+x+'|'+l.indexOf(b)},yes=e=>e.isTrusted||window.__recAll;
+  const xy=(c,e)=>{const q=toLogical(c,e);return [Math.round(q.x*10)/10,Math.round(q.y*10)/10]},pane=c=>Object.keys(panes).find(k=>panes[k].canvas===c)||'';
+  for(const t of ['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(t,e=>{if(!R.on||!yes(e))return;const c=e.target.tagName==='CANVAS'?e.target:null;
+    if(t==='pointermove'){if(!c||e.timeStamp-lastMv<(e.buttons?50:120))return;lastMv=e.timeStamp}
+    if(c)add('p',t.slice(7),pane(c),...xy(c,e),e.button,e.buttons,(e.pointerType||'mouse')[0],e.pointerId);else if(t==='pointerdown'){const b=near(e);if(b)add('d',name(b),(e.pointerType||'mouse')[0])}},{passive:true,capture:true});
+  addEventListener('click',e=>{if(!yes(e))return;const b=near(e);if(b&&b.tagName!=='CANVAS')add('c',name(b),e.detail)},{passive:true,capture:true});
+  addEventListener('change',e=>{const b=e.target;if(yes(e)&&/^(SELECT|INPUT)$/.test(b.tagName)&&!/file|text/.test(b.type))add('v',name(b),b.type==='checkbox'?b.checked:b.value)},{passive:true,capture:true});
+  for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(yes(e)&&!e.repeat&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))add(t==='keydown'?'k':'u',e.code,e.key)},{passive:true,capture:true});
+  R.sample=()=>{if(R.on&&R.n)log.push([R.n,...Object.values(GAME.telemetry.metrics||{}).map(m=>+safe(m.get,0)||0)])};
+  R.data=()=>({...head,ev,n:R.n,log,end:safe(()=>GAME.slotMeta(S),'')});R.info=()=>`${hms(R.n/60)} of play, ${ev.filter(e=>e[2]!=='p'||e[3]!=='move').length} presses`;
+  R.text=async()=>{const s=JSON.stringify(R.data());if(window.CompressionStream)try{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let x='';for(const c of b)x+=String.fromCharCode(c);return 'RUN1:gz:'+btoa(x)}catch(e){}return 'RUN1:raw:'+b64e(s)};
+  return R})();
+function loopErr(e){console.error(GAME.name+' loop error',e);const n=performance.now();if(n-_errT>3000){_errT=n;_errN=0;toast('Recovered from an error: '+(e&&e.message||e),3200,{sys:1})}}
 function loop(now){
   try{const dt=Math.min(.25,Math.max(0,(now-prev)/1000));prev=now;advance(dt);
     const gap=P.fps==='vsync'?0:1000/({60:60,30:30,eco:10}[P.fps]);
     if(!saverOn&&now-lastDraw>=gap-2){if(lastDraw)tele.frame(now-lastDraw);lastDraw=now;draw()}
-    if((uiT+=dt)>.25){uiT=0;if(!document.hidden){GAME.ui(panes);fpsMeter();soundSync();lessonTick();hintTick();if(_stop)_stop.sync();if(GAME.gameFirst)toastSpot()}}
-    if((teleT+=dt)>=1){teleT=0;tele.sample();if(P.saverMin>0&&!saverOn&&Date.now()-lastInput>P.saverMin*60000)enterSaver()}
+    if((uiT+=dt)>.25){uiT=0;if(!document.hidden){rec.loose(true);try{GAME.ui(panes)}finally{rec.loose(false)}fpsMeter();soundSync();lessonTick();hintTick();if(_stop){_stop.sync();_stop.idle()}tipTick();if(GAME.gameFirst)toastSpot()}}
+    if((teleT+=dt)>=1){teleT=0;tele.sample();if(++_runT%30===0)rec.sample();if(P.saverMin>0&&!saverOn&&Date.now()-lastInput>P.saverMin*60000)enterSaver()}
     if((saveT+=dt)>12){saveT=0;save()}}
   catch(e){loopErr(e)}
   requestAnimationFrame(loop)}
 /* hidden tab: Blob Worker ticks are not throttled like timers, so the sim keeps running */
-function bgTicker(){const tick=()=>{if(!booted||!document.hidden)return;const now=performance.now(),dt=Math.min(2,(now-prev)/1000);prev=now;if(dt>0)try{advance(dt)}catch(e){loopErr(e)}if((saveT+=dt)>12){saveT=0;save()}};
+function bgTicker(){const tick=()=>{if(!booted||!document.hidden)return;const now=performance.now(),dt=Math.min(2,(now-prev)/1000);prev=now;if(dt>0)try{advance(dt);if(_stop)_stop.idle()}catch(e){loopErr(e)}if((saveT+=dt)>12){saveT=0;save()}};
   try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),50)'],{type:'text/javascript'}));const w=new Worker(u);URL.revokeObjectURL(u);w.onmessage=tick}catch(e){setInterval(tick,50)}}
 function fpsMeter(){let m=$('fwFps');if(!P.showFps){if(m)m.remove();return}if(!m){m=ui.el('div',document.body);m.id='fwFps';m.style.cssText='position:fixed;left:6px;bottom:6px;z-index:40;font:11px ui-monospace,monospace;background:#000a;color:#0f0;padding:2px 6px;border-radius:4px;pointer-events:none'}
   const f=tele.perf();m.textContent=`${f.fps.toFixed(0)} fps · ${f.ms.toFixed(1)}ms · p95 ${(f.p95||0).toFixed(1)}ms`}
 
 /* ---------- offline progress ---------- */
-function catchUp(){if(!GAME.offlineCapSec)return;const away=Math.min(GAME.offlineCapSec,(Date.now()-_lastSeen)/1000);_lastSeen=Date.now();
-  if(away<10)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(msg)toast(msg,6000)}
+function catchUp(){if(!GAME.offlineCapSec)return;const real=(Date.now()-_lastSeen)/1000,away=Math.min(GAME.offlineCapSec,real);_lastSeen=Date.now();
+  if(away<10)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(real>=72000&&GAME.recap&&!welcome){welcome={sec:real,msg};if(msg)note(msg)}else if(msg)toast(msg,6000)}
 
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
@@ -1897,6 +2040,9 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       ui.toggle(h,'Flashing effects',()=>P.flashes,v=>set('flashes',v));
       ui.toggle(h,'Screen reader announcements',()=>P.announce,v=>set('announce',v));
       ui.toggle(h,'Tap for tooltips (touch)',()=>P.tapTips,v=>set('tapTips',v));
+      ui.choice(h,'Messages stay',[['short','Short'],['normal','Normal'],['long','Long'],['tap','Until tapped']],()=>P.msgTime,v=>set('msgTime',v));
+      ui.choice(h,'Choices hide after',[['15','15 s'],['30','30 s'],['60','60 s'],['0','Never']],()=>P.stopHide,v=>set('stopHide',v));
+      ui.choice(h,'Aim above the finger (touch)',[['off','Off'],['small','A little'],['normal','Normal'],['large','More']],()=>P.lift,v=>set('lift',v));
       ui.choice(h,'Confirm window',[[3500,'3.5 s'],[8000,'8 s']],()=>P.confirmMs,v=>set('confirmMs',+v));
       ui.el('p',h,'muted','Settings here are saved on this device and apply to every save slot.')},
     controls(h){
@@ -1905,7 +2051,7 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       for(const a of GAME.actions){const r=ui.row(list,a.label),k=ui.el('b',r);k.style.cssText='min-width:60px;text-align:center;border:1px solid currentColor;border-radius:4px;padding:0 6px';
         const bt=ui.btn(r,'Rebind',()=>{rebinding=rebinding===a?null:a;rebindSync()});bt.setAttribute('aria-label','Rebind '+a.label);rows.push([a,k,bt])}
       rebindSync=()=>rows.forEach(([a,k,bt])=>{k.textContent=keyLabel(keyOf(a));bt.textContent=rebinding===a?'Press a key · Esc':'Rebind';bt.classList.toggle('on',rebinding===a)});rebindSync();
-      ui.btn(ui.row(h),'Reset keybinds',()=>{P.keys={};savePrefs();rebindSync();toast('Keybinds reset')});
+      ui.btn(ui.row(h),'Reset keybinds',()=>{P.keys={};savePrefs();rebindSync();toast('Keybinds reset',3200,{sys:1})});
       ui.el('p',h,'muted','Esc opens this menu.')},
     saves(h){
       ui.el('p',h,'muted','Each slot is a separate game. Export or import any slot without switching to it.');
@@ -1920,7 +2066,7 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
         ui.btn(r,'📥 Paste code',()=>dialog.text(`Paste a save code into Slot ${n}`).then(x=>{if(x)importSlot(x,n)}));
         if(store.get(slotKey(n)+':backup'))ui.btn(r,'↩ Restore backup',()=>restoreBackup(n));
         if(n!==slot&&w)ui.armBtn(r,'🗑 Clear',()=>{clearSlot(n);show('saves')},'Click again to clear')}
-      const r=ui.row(h,'Active slot');ui.btn(r,'Save now',()=>{saveNow();toast('Saved')});ui.armBtn(r,'🗑 Erase active slot',eraseActive,'Click again to wipe ALL progress')},
+      const r=ui.row(h,'Active slot');ui.btn(r,'Save now',()=>{saveNow();toast('Saved',3200,{sys:1})});ui.armBtn(r,'🗑 Erase active slot',eraseActive,'Click again to wipe ALL progress')},
     stats(h){
       const t=tele.time,f=tele.perf(),grid=ui.el('div',h,'grid');
       const card=(title,rows)=>{const c=ui.el('div',grid,'card');ui.el('b',c,'',title);const d=ui.el('div',c);d.style.whiteSpace='pre-wrap';d.textContent=rows.map(r=>r.join(': ')).join('\n')};
@@ -1929,6 +2075,8 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       card('Game',safe(GAME.telemetry.cards,[]));
       card('Splits',Object.entries(tele.splits).map(([k,v])=>[k,hms(v)]).concat(Object.keys(tele.splits).length?[]:[['—','none yet']]));
       for(const [type,a] of Object.entries(tele.logs))card('Log: '+type,a.slice().reverse().map(e=>[hms(e.play),Object.entries(e).filter(([k])=>k!=='t'&&k!=='play').map(([k,v])=>k+' '+v).join(', ')]));
+      const rr=ui.row(h,'This session');ui.el('span',rr,'muted',rec.info());ui.btn(rr,'📋 Copy my run',()=>rec.text().then(x=>dialog.text('My run',x,true)));ui.btn(rr,'💾 Save my run',()=>rec.text().then(x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/plain'}));a.download=`${GAME.id}-${GAME.version}-run.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}));
+      ui.el('p',h,'muted','A run holds the save you started from and what you pressed, so the same session can be played again on a newer version.');
       ui.btn(ui.row(h),'📋 Copy feedback report',()=>dialog.text('Feedback report',tele.report(),true))}};
   show(tab)})}
 $('fwSettings').onclick=()=>openSettings();
@@ -1938,16 +2086,17 @@ function splash(pct,txt){$('splashBar').style.width=pct+'%';$('splashTxt').textC
 function boot(){
   document.body.classList.toggle('gameFirst',!!GAME.gameFirst);document.title=GAME.name;$('splashTitle').textContent=GAME.name;applyPrefs();splash(20,'Loading save…');
   const step=(f)=>new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>{f();r()},0)));
+  rec.start();
   step(()=>{loadActive();safe(()=>GAME.afterLoad&&GAME.afterLoad(S),0);splash(50,'Building layout…')})
   .then(()=>step(()=>{buildLayout();GAME.init(panes);splash(80,'Catching up…')}))
   .then(()=>step(()=>{catchUp();store.set(slotKey(slot)+':owner',TAB);saveNow();booted=true;splash(100,'Ready');
     const go=$('splashGo');go.disabled=false;go.focus();
-    if(GAME.sound){soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
+    msgBtn($('fwBar'));if(GAME.sound){soundLibrary();soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
-    document.body.style.setProperty('--fw-bar',52+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
-    go.onclick=()=>{$('splash').remove();if(GAME.howto&&!store.get('howto')){store.set('howto','1');howto(1)}};if(store.get('autoplay')==='1')go.click();
+    document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
+    go.onclick=()=>{$('splash').remove();if(GAME.howto&&!store.get('howto')){store.set('howto','1');howto(1)}else if(welcome)welcomeBack()};if(store.get('autoplay')==='1')go.click();
     if(_bootNote)toast(_bootNote,8000);
     prev=performance.now();requestAnimationFrame(loop);bgTicker()}))
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
@@ -1957,7 +2106,7 @@ document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
 /* public API for the GAME block */
-return {get prefs(){return P},save,saveNow,toast,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
+return {get prefs(){return P},save,saveNow,toast,note,openNews,mark,markOn,looked,rich,aim,taps,ready,rec,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
 })();
 FW.boot();
 </script>
