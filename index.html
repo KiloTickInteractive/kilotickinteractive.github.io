@@ -62,11 +62,14 @@ const GAMES=[
  {dir:'Aether-Sovereign',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
  {dir:'Deception-Grid',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
  {dir:'Altered-Spirit',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+ {dir:'Cube-Rift',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
+  // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
+  on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
 ];
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read, never written
-const started=g=>!!get(g.id+':howto')&&[1,2,3,4,5,6].some(n=>get(g.id+':slot'+n));
+const started=g=>g.on?g.on():!!get(g.id+':howto')&&[1,2,3,4,5,6].some(n=>get(g.id+':slot'+n));
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),moveB=document.getElementById('move'),cbS=document.getElementById('cb');
 let stopped=get('library:stop'),seen=new Set();if(stopped===null)stopped=calm.matches?'1':'0';
