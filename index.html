@@ -37,13 +37,23 @@ article:hover{border-color:var(--border-strong);background:var(--hover)}
 .txt{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:14px 16px 16px}
 h2{margin:0;font-size:1.15rem;line-height:1.3}
 p{margin:0;color:var(--muted);font-size:.95rem;grid-column:1}
-.go{grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.go{grid-column:2;grid-row:1/3}
+.go,.go2{display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
 .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;padding:0;list-style:none;font-size:.82rem;color:var(--muted)}
 .tags li{padding:2px 9px;border:1px solid var(--border-strong);border-radius:99px}
 .tags .time{margin-left:auto;padding:0;border:0;color:var(--fg);font-variant-numeric:tabular-nums}
 .go::after{content:"";position:absolute;inset:0} /* the whole card opens the game */
-.go.on{background:transparent;border-color:var(--good);color:var(--fg)}
+.go.on,.go2.on{background:transparent;border-color:var(--good);color:var(--fg)}
 article:focus-within{border-color:var(--accent)}
+.more,.less{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px 0 11px;font:inherit;font-size:.9rem;font-weight:600;color:var(--fg);background:var(--bg);border:1px solid var(--fg);border-radius:8px;cursor:pointer}
+.more:hover,.less:hover{background:var(--hover)}
+.more svg,.less svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.more{position:absolute;right:10px;bottom:10px;z-index:2} /* above the link that covers the card */
+.back{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:16px 18px 16px;background:var(--card);overflow:hidden}
+.back p{flex:1 1 auto;color:var(--fg);font-size:1.2rem;line-height:1.45}
+.back .end2{display:flex;justify-content:space-between;gap:10px;flex:none}
+.turned .pic,.turned .txt{visibility:hidden} /* keeps the card's size; nothing on this side can be reached or read out */
+.pad :focus{outline:3px solid var(--accent);outline-offset:3px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 [hidden]{display:none!important}
 #say{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;width:max-content;max-width:min(560px,calc(100vw - 28px));padding:12px 16px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;box-shadow:0 8px 30px #000a}
@@ -62,7 +72,7 @@ dialog .end{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;f
 dialog .yes{color:var(--on-accent);background:var(--accent);border-color:var(--accent);font-weight:700}
 dialog .yes:hover{background:var(--accent)}
 dialog .yes:disabled{opacity:.45;cursor:default}
-@media (max-width:760px){.set{width:100%}.set>*{flex:1 1 auto;min-width:0}.set button,.set select,.set label{padding:0 9px;font-size:.85rem}header,main{padding-left:14px;padding-right:14px}header{padding-top:18px;padding-bottom:14px}h1{font-size:1.35rem;width:100%}main{grid-template-columns:minmax(0,1fr);gap:16px}.txt{padding:12px 14px 14px}}
+@media (max-width:760px){.set{width:100%}.set>*{flex:1 1 auto;min-width:0}.set button,.set select,.set label{padding:0 9px;font-size:.85rem}header,main{padding-left:14px;padding-right:14px}header{padding-top:18px;padding-bottom:14px}h1{font-size:1.35rem;width:100%}main{grid-template-columns:minmax(0,1fr);gap:16px}.txt{padding:12px 14px 14px}.back{padding:12px 14px 14px;gap:4px}.back p{font-size:1rem;line-height:1.4}}
 </style>
 </head>
 <body>
@@ -85,20 +95,36 @@ dialog .yes:disabled{opacity:.45;cursor:default}
 <script>
 /* Add a game: one line here, plus pictures/<folder>.mp4 and pictures/<folder>.jpg.
    tags: kind (Action, Defense, Idle, RPG), then Few, Some or Many taps, then Plays itself or Auto later if that is true, Early look for a game that isn't finished, and Controller when it reads one. Check them when a game changes.
-   dir = its folder on the site, id = the id in its GAME (its saves are stored under that name) */
+   dir = its folder on the site, id = the id in its GAME (its saves are stored under that name; six games got new names on Dec 27 and kept their old ids, so never "fix" one) */
+/* THE BACKS OF THE CARDS: change a word here. By id. Two to four plain sentences, about 330 letters at most so it fits a phone; no late bosses, no secrets */
+const ABOUT={
+ 'apex-evo':'You start out small in the sea and eat what you can catch. That pays for new body parts, which change how you look and how you fight. Beat the boss of each world and you move on to the next. If you die out you start again with something to keep. A first win takes about half an hour, over a few lives.',
+ 'bastion-breach':'Ships are coming for your island. You drop bricks to close walls around the Keep, put cannons on the ground inside, and patch the holes between attacks. Nothing moves until you start the next one. The first island holds for 20 to 40 minutes, and losing it helps you build the next one stronger.',
+ 'dungeonlair':'Heroes keep walking in to break your Heart. You mark rock, your imps dig it out, and you set traps along the way the heroes take. Nobody comes until you send the next wave. Each realm is a new map to dig. The first takes under 10 minutes, the later ones 10 to 25.',
+ 'sbb':'Your ninja runs and fights without you. You spend what the foes drop, choose what goes into the blade, and press once for a long cut when it is ready. The first seven bosses each give the blade a new branch. You can leave it running, and after about an hour you can start over with a stronger blade.',
+ 'path-carver':'You draw a road a few tiles at a time, and the enemies have to walk it. Your hero hits them as they pass. Straights, corners and tight coils each make him stronger in a different way, so no two roads play the same. A first run takes 6 to 10 minutes, and what you bring home helps the next one.',
+ 'chimera-spire':'You raise monsters on a ranch and send them up a spire that never ends. When two are grown, you can turn them into one child that takes after both and climbs higher. They only get older when they work, so you can think as long as you like. It takes about an hour to beat the first champion.',
+ 'einherjars-seal':'You have four warriors with one button each. Two of them together throw a foe into the air, and then you keep hitting him before he comes down. The longer he stays up, the harder you hit. Wave 20 is 10 to 15 minutes in, and from there you can start over with a better team.',
+ 'aether-sovereign':'You look after a small town from the sky. Rain, sun and storms clear the land, people move in, and the more of them there are, the stronger your Paladin gets. When you feel ready, you go down and fight the next boss by hand. The first four take about 10 minutes, and then you can start over stronger.',
+ 'deception-grid':'People keep breaking into your house, and you can’t fight. So you set off traps: a springboard under one man, spikes where he lands, a marble statue if he flies too far. Quick hits in a row pay the most. After about 10 minutes you can leave the house to an heir and start again with other traps.',
+ 'altered-spirit':'You walk down a lane and hit what comes at you. Foes drop orbs, and with enough of them you turn into a beast for about 14 seconds. Every fifth wave ends with a big one. It takes 10 to 20 minutes to reach wave 20, and then you can start a new life that is stronger for good.',
+ 'cubeRift':'Cubes fill the screen and you shoot them to pieces, wave after wave. Gold buys more weapons, and bit by bit the game does the shooting for you. It earns while you are away too. This is a long one to keep open beside something else: wave 100 is a few hours in, and there is a lot after that.',
+ 'sevenrunes2':'Seven runes woke up, and seven apprentices want them. You pick one of the seven, walk around town and the land outside, and fight in turns, with all the time you want to choose. The other six can join you or stand in your way. This is an early look with one town, a mine and one tower.',
+ 'stone-by-day':'You are a gargoyle who wakes up in a desert town. You glide, hold on to walls, and turn to stone when something is about to hit you. Some ways are only open by day, others only at night. This is a free demo of a longer game, with houses to rebuild and a few big guardians to beat.',
+};
 const GAMES=[
  {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
- {dir:'Bastion-Breach',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Bastion Breach',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Patch-the-Wall',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Patch the Wall',line:'Wall in your island and hold the Keep against the ships.'},
  {dir:'Dungeon-Lair',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'dungeonlair',name:'Dungeon Lair',line:'Dig a lair and trap the heroes who come for its Heart.'},
  {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself,Controller',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
  {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
   // it has no How to play, so it leaves no mark when Play is pressed
   on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
- {dir:'Chimera-Spire',best:'any',tags:'Idle,Few taps,Auto later,Controller',id:'chimera-spire',name:'Chimera Spire',line:'Train monsters, climb the spire and fuse the best.'},
- {dir:'Einherjars-Seal',best:'any',tags:'Action,Many taps,Auto later,Controller',id:'einherjars-seal',name:"Einherjar's Seal",line:'Four warriors who keep every foe in the air.'},
- {dir:'Aether-Sovereign',best:'keys',rough:1,tags:'Action,Many taps,Controller',id:'aether-sovereign',name:'Aether Sovereign',line:'Raise a town from the sky and fight beneath it.'},
- {dir:'Deception-Grid',best:'keys',tags:'Defense,Many taps,Controller',id:'deception-grid',name:'Deception Grid',line:'Spring traps on the intruders before they reach the lord.'},
- {dir:'Altered-Spirit',best:'keys',tags:'Action,Many taps,Auto later,Controller',id:'altered-spirit',name:'Altered Spirit',line:'Fight down the lane and wake the beast in you.'},
+ {dir:'Good-Monster',best:'any',tags:'Idle,Few taps,Auto later,Controller',id:'chimera-spire',name:'Good Monster',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Dont-Let-It-Land',best:'any',tags:'Action,Many taps,Auto later,Controller',id:'einherjars-seal',name:"Don't Let It Land",line:'Four warriors who keep every foe in the air.'},
+ {dir:'Pray-for-Rain',best:'keys',rough:1,tags:'Action,Many taps,Controller',id:'aether-sovereign',name:'Pray for Rain',line:'Grow a town from the sky, then go down and fight.'},
+ {dir:'Please-Come-In',best:'keys',tags:'Defense,Many taps,Controller',id:'deception-grid',name:'Please Come In',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Fist-and-Fang',best:'keys',tags:'Action,Many taps,Auto later,Controller',id:'altered-spirit',name:'Fist and Fang',line:'Punch your way down the lane, then turn into a beast.'},
  {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
@@ -111,6 +137,7 @@ const GAMES=[
    rough:1 = hard to play on a phone; on a touch screen the badge then says so. Check both again whenever a game's controls or phone layout change. */
 const ICON={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',keys:'<rect x="1.5" y="6" width="21" height="12" rx="2"/><path d="M5 10h.01M8.5 10h.01M12 10h.01M15.5 10h.01M19 10h.01M7 14h10"/>',mouse:'<rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/><path d="M12 6.5v3.5"/>',pad:'<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a2.6 2.6 0 0 1-4.6 1L15 15H9l-1.7 2a2.6 2.6 0 0 1-4.6-1l-.6-3A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>'};
 const BEST={any:['phone','Phone or computer'],keys:['keys','Best with a keyboard'],mouse:['mouse','Best with a mouse'],pad:['pad','Best with a controller'],all:['pad','Phone, computer or controller'],side:['pad','Keyboard or controller','Turn your phone sideways']};
+ICON.turn='<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.6L4 15.4M4 20v-4.6h4.6"/>';
 ICON.star='<path fill="currentColor" d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4-2.4 7.1-2.4-7.1L2.5 12l7.1-2.4z"/>'; // for "Updated"
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -124,12 +151,23 @@ for(const g of GAMES){
   const a=el('article'),pic=el('div','pic'),img=el('img'),txt=el('div','txt'),go=g.go=el('a','go');
   img.loading='lazy';img.decoding='async';img.alt='';img.src='pictures/'+g.dir+'.jpg';pic.append(img);
   go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));
-  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);const best=el('div','best'),[icon,pc,ph]=BEST[g.best],word=ph&&finger.matches?ph:pc,hard=g.rough&&finger.matches;best.classList.toggle('hard',!!hard);best.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[word===ph?'phone':icon]+'</svg>';best.append(el('span','',word+(hard?'. Hard on a phone':'')));pic.append(best);const nw=g.nw=el('div','best new');nw.hidden=true;nw.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON.star+'</svg>';nw.append(el('span','','Updated'));pic.append(nw);a.append(pic,txt);pic.g=g;g.pic=pic;
+  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);const best=el('div','best'),[icon,pc,ph]=BEST[g.best],word=ph&&finger.matches?ph:pc,hard=g.rough&&finger.matches;best.classList.toggle('hard',!!hard);best.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[word===ph?'phone':icon]+'</svg>';best.append(el('span','',word+(hard?'. Hard on a phone':'')));pic.append(best);const nw=g.nw=el('div','best new');nw.hidden=true;nw.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON.star+'</svg>';nw.append(el('span','','Updated'));pic.append(nw);
+  const turn=(c,word,say)=>{const b=el('button',c);b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON.turn+'</svg>';b.append(word);b.setAttribute('aria-label',say);b.onclick=()=>flip(g);return b};
+  const back=g.back=el('div','back'),end=el('div','end2'),go2=g.go2=el('a','go2');back.hidden=true;go2.href=go.href;g.card=a;end.append(g.less=turn('less','Flip back','Flip back, '+g.name),go2);back.append(el('h2','',g.name),g.about=el('p','',ABOUT[g.id]||g.line),end);
+  pic.append(g.more=turn('more','About','About '+g.name));a.onkeydown=e=>{if(e.key==='Escape'&&a.classList.contains('turned'))flip(g)};a.append(pic,txt,back);pic.g=g;g.pic=pic;
   document.getElementById('games').append(a);
 }
+/* the card turns over: half a turn, the other side is put there, half a turn more. Only one side is ever on the page to see, reach or read out, and the focus goes with it */
+const turned=g=>g.card.classList.contains('turned');
+function fit(g){const p=g.about;p.style.fontSize='';for(let s=parseFloat(getComputedStyle(p).fontSize);s>11&&g.back.scrollHeight>g.back.clientHeight+1;)p.style.fontSize=(s-=.5)+'px'} // so a long text or a narrow card never needs scrolling
+function flip(g){if(g.turning)return;const a=g.card,to=!turned(g),swap=()=>{a.classList.toggle('turned',to);g.back.hidden=!to;if(to)fit(g);run(g,seen.has(g));(to?g.less:g.more).focus({preventScroll:true})};
+  if(calm.matches||!a.animate){swap();return}
+  const half=(from,end,easing)=>a.animate([from,end].map(d=>({transform:`perspective(1400px) rotateY(${d}deg)`})),{duration:170,easing,fill:'forwards'}),s=to?1:-1,one=half(0,90*s,'ease-in');g.turning=true;
+  const rest=()=>{g.turning=false;for(const x of a.getAnimations())x.cancel()};one.finished.then(()=>{swap();return half(-90*s,0,'ease-out').finished}).then(rest,rest)}
+let sized;addEventListener('resize',()=>{clearTimeout(sized);sized=setTimeout(()=>GAMES.filter(turned).forEach(fit),100)});
 // a moving picture is only fetched when its card is in view, and only plays there
 function run(g,on){
-  if(on&&stopped!=='1'){if(!g.v){const v=g.v=el('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.poster=g.pic.firstChild.src;v.src='pictures/'+g.dir+'.mp4';v.onerror=()=>{v.remove();g.v=null};g.pic.append(v)}
+  if(on&&stopped!=='1'&&!turned(g)){if(!g.v){const v=g.v=el('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.poster=g.pic.firstChild.src;v.src='pictures/'+g.dir+'.mp4';v.onerror=()=>{v.remove();g.v=null};g.pic.append(v)}
     const p=g.v.play();if(p)p.catch(()=>{})}
   else if(g.v)g.v.pause();
 }
@@ -137,7 +175,7 @@ const eye=new IntersectionObserver(l=>l.forEach(e=>{const g=e.target.g;e.isInter
 GAMES.forEach(g=>eye.observe(g.pic));
 function show(){
   let sum=0,n=0;
-  for(const g of GAMES){const on=started(g),t=on?slots(g).reduce((a,s)=>a+s.sec,0):0;g.time.textContent=t>=60?hm(t)+' played':'';g.time.hidden=t<60;if(t>=60){sum+=t;n++}g.go.textContent=on?'Continue':'Play';g.go.classList.toggle('on',on);const nw=on&&behind(g);g.nw.hidden=!nw;g.go.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name+(nw?', updated since you last played':''))}
+  for(const g of GAMES){const on=started(g),t=on?slots(g).reduce((a,s)=>a+s.sec,0):0;g.time.textContent=t>=60?hm(t)+' played':'';g.time.hidden=t<60;if(t>=60){sum+=t;n++}for(const b of [g.go,g.go2]){b.textContent=on?'Continue':'Play';b.classList.toggle('on',on)}const nw=on&&behind(g);g.nw.hidden=!nw;g.go2.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name);g.go.setAttribute('aria-label',(on?'Continue ':'Play ')+g.name+(nw?', updated since you last played':''))}
   document.getElementById('all').textContent=n>1?`${hm(sum)} played in ${n} games`:'';document.getElementById('out').hidden=!GAMES.some(started);
   moveB.textContent=stopped==='1'?'Move pictures':'Stop pictures';for(const g of GAMES)run(g,seen.has(g));
 }
@@ -243,7 +281,23 @@ document.getElementById('in').onclick=()=>{const i=el('input');i.type='file';i.a
    Set MUTE to false to hide the switch until the public games have that part. */
 const MUTE=true,quiet=document.getElementById('mute');quiet.parentNode.hidden=!MUTE;quiet.checked=get('library:mute')==='1';
 quiet.onchange=()=>{if(quiet.checked)put('library:mute','1');else try{localStorage.removeItem('library:mute')}catch(e){}say(quiet.checked?'Every game now starts muted. You can still turn sound on inside a game.':'Games start with their own sound settings again.')};
-let later;addEventListener('pageshow',()=>{show();news()});addEventListener('storage',()=>{clearTimeout(later);later=setTimeout(show,300)});show();
+/* A controller walks this page: cross or stick moves, the bottom button presses, the right one flips a card back or closes a window. An unknown controller uses what the player taught it in any game (pads:<game>), or else a guess */
+const pads=()=>{try{return [...navigator.getGamepads()].filter(p=>p&&p.connected!==false)}catch(e){return []}};let padOn=false,padWas={},padNext=0;
+function padRead(){let taught={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pads:'))for(const [id,m] of Object.entries(JSON.parse(get(k))||{}))if(m&&m.b&&m.b.go!==undefined)taught[id]=m}}catch(e){}
+  const r={x:0,y:0,go:false,back:false};for(const p of pads()){const dn=i=>{const b=p.buttons[i];return !!b&&(b.pressed||b.value>.45)},std=p.mapping==='standard',m=taught[p.id],ax=(i,s=1)=>{const v=(p.axes[i]||0)*s;return Math.abs(v)>.6&&Math.abs(v)<1.05?Math.sign(v):0};
+    let x=ax(m?m.ax:0,m?m.sx:1),y=ax(m?m.ay:1,m?m.sy:1);if(std){x=x||dn(15)-dn(14);y=y||dn(13)-dn(12)}else{padHat[p.id]=padHat[p.id]||p.axes.findIndex(v=>Math.abs(v)>1.05);const v=p.axes[padHat[p.id]];if(padHat[p.id]<0)delete padHat[p.id];else if(v>=-1.05&&v<=1.05){const k=Math.round((v+1)*3.5);x=k>0&&k<4?1:k>4?-1:0;y=k<2||k===7?-1:k>2&&k<6?1:0}}
+    r.x=r.x||x;r.y=r.y||y;r.go=r.go||(m?dn(m.b.go):dn(0)||!std&&dn(2));r.back=r.back||(m?dn(m.b.back):dn(1))}return r}
+const padHat={};
+function padWalk(x,y){const box=askE.open?askE:document,l=[...box.querySelectorAll('button,a[href],input,select')].filter(b=>!b.disabled&&b.checkVisibility({visibilityProperty:true})),a=document.activeElement,to=b=>{if(!b)return;b.focus({preventScroll:true});b.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})};
+  if(!l.includes(a)){to(l.find(b=>{const r=b.getBoundingClientRect();return b.matches('.go,.go2')&&r.top>=0&&r.bottom<=innerHeight})||l[0]);return}
+  const A=a.getBoundingClientRect();let best=null,bd=1e9;for(const q of l){if(q===a)continue;const R=q.getBoundingClientRect(),dx=R.left+R.width/2-A.left-A.width/2,dy=R.top+R.height/2-A.top-A.height/2,al=dx*x+dy*y;if(al<4)continue;const d=al+(Math.abs(dx*y)+Math.abs(dy*x))*2.2;if(d<bd){bd=d;best=q}}to(best)}
+function padFrame(now){if(!pads().length){padOn=false;document.body.classList.remove('pad');return}requestAnimationFrame(padFrame);if(document.hidden||!document.hasFocus()){padWas={go:true,back:true};return}
+  const d=padRead(),a=document.activeElement;if(d.x||d.y||d.go||d.back)document.body.classList.add('pad');
+  if(!d.x&&!d.y)padNext=0;else if(now>padNext){padWalk(d.y?0:d.x,d.y);padNext=now+(padNext?150:360)}
+  if(d.go&&!padWas.go){if(!a||a===document.body)padWalk(0,1);else if(a===cbS){cbS.selectedIndex=(cbS.selectedIndex+1)%cbS.options.length;cbS.onchange()}else if(a.id==='in')say('Browsers only open the file list for a mouse, a finger or a key. Press Load saves with one of those.');else a.click()}
+  if(d.back&&!padWas.back){const g=GAMES.find(g=>g.card.contains(a));if(askE.open)askE.close();else if(g&&turned(g))flip(g)}padWas=d}
+const padGo=()=>{if(!padOn&&pads().length){padOn=true;padWas={go:true,back:true};requestAnimationFrame(padFrame)}};addEventListener('gamepadconnected',padGo);for(const e of ['pointerdown','keydown'])addEventListener(e,()=>document.body.classList.remove('pad'),true);
+let later;addEventListener('pageshow',()=>{show();news();padGo()});addEventListener('storage',()=>{clearTimeout(later);later=setTimeout(show,300)});show();
 </script>
 </body>
 </html>
