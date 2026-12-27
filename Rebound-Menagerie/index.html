@@ -797,9 +797,9 @@ haddle:{name:'Haddle',skin:'town',rows:[
 't,^^^^^^,,,,,,:,,,,,^^^^^,,t',
 't,^^^^^^,,l,,,:,,l,,^^^^^,,t',
 't,#wAww#,,,,,,:,,,,,#wBw#,,t',
-'t,,,:,,,,",,,,:,,",,,,:,,,,t',
+'t,,,:,,,,",,,,:,,",,G,:,,,,t',
 't,,,:::::::::::::::::::,,",t',
-'t,",,,,,,,:.......:,,,G,,,,t',
+'t,",,,,,,,:.......:,,,,,,,,t',
 't,,,,^^^^,:...F...:,^^^^^,,t',
 'tt,,,^^^^,:..u....:,^^^^^,,t',
 't,,,,#Dw#,:.......:,#wCw#,,t',
@@ -1263,7 +1263,7 @@ function pack(){if(!M||M.busy()||Fight.on||FW.reading())return;sweep();fitting=n
 function useItem(id){const q=ITEMS[id];if(!(S.map.bag[id]>0)||!q.heal)return;const m=me().mhp;S.pet.hp=Math.max(S.pet.hp,Math.min(m,S.pet.hp+q.heal));M.take({item:id});snd('heal');FW.save()}
 
 const GAME={
-  id:'reboundrpg',name:'Rebound Menagerie',version:'v0.19',saveTag:'RBM2',saveVersion:2,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
+  id:'reboundrpg',name:'Rebound Menagerie',version:'v0.20',saveTag:'RBM2',saveVersion:2,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   /* world: which version of the country you are in. Only 0 exists; see README, "Other times" */
