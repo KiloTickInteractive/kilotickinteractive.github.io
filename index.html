@@ -110,7 +110,7 @@ const ABOUT={
  'altered-spirit':'You walk down a lane and hit what comes at you. Foes drop orbs, and with enough of them you turn into a beast for about 14 seconds. Every fifth wave ends with a big one. It takes 10 to 20 minutes to reach wave 20, and then you can start a new life that is stronger for good.',
  'cubeRift':'Cubes fill the screen and you shoot them to pieces, wave after wave. Gold buys more weapons, and bit by bit the game does the shooting for you. It earns while you are away too. This is a long one to keep open beside something else: wave 100 is a few hours in, and there is a lot after that.',
  'sevenrunes2':'Seven runes woke up, and seven apprentices want them. You pick one of the seven, walk around town and the land outside, and fight in turns, with all the time you want to choose. The other six can join you or stand in your way. This is an early look with one town, a mine and one tower.',
- 'reboundrpg':'Something broke the wall and the animals got out. You walk around town and the land outside to bring them home. Fights are in a square room where all four walls bounce: you launch each of yours once, then the foes launch back. You see their lines first, so you can get out of the way. This is an early look.',
+ 'reboundrpg':'Something broke the wall and the animals got out. You walk around town and the land outside with Dumpling, who wears what others leave behind: a head, arms and a tail, each with its own attack. Fights are in a square room where all four walls bounce. You fly, then the foes fly along lines you can see. This is an early look.',
  'stone-by-day':'You are a gargoyle who wakes up in a desert town. You glide, hold on to walls, and turn to stone when something is about to hit you. Some ways are only open by day, others only at night. This is a free demo of a longer game, with houses to rebuild and a few big guardians to beat.',
 };
 const GAMES=[
@@ -130,7 +130,7 @@ const GAMES=[
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
  {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'},// id sevenrunes is the old tower climb
- {dir:'Rebound-Menagerie',best:'all',tags:'RPG,Some taps,Early look,Controller',id:'reboundrpg',name:'Rebound Menagerie',line:'Launch your animals off all four walls.'},// id rebound-menagerie is the old arena game, never public
+ {dir:'Rebound-Menagerie',best:'all',tags:'RPG,Some taps,Early look,Controller',id:'reboundrpg',name:'Rebound Menagerie',line:'Bounce off four walls. Wear what you beat.'},// id rebound-menagerie is the old arena game, never public
  {dir:'Stone-by-Day',best:'side',tags:'Action,Many taps,Early look: demo,Controller',id:'stone-by-day',name:'Stone by Day',line:'Statue by day, gargoyle by night.',
   // it leaves the mark as soon as its page opens, so "started" asks that the statue has woken once
   on:()=>slots(GAMES.find(g=>g.id==='stone-by-day')).some(s=>JSON.parse(s.raw).state.opened>0)},
