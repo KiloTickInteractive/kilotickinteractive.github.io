@@ -91,12 +91,14 @@ body.gameFirst #toast{left:8px;right:8px;transform:none;bottom:auto;top:var(--fw
 .fwDH{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--border);font-weight:700;font-size:calc(15px*var(--fs))}.fwDH button{margin-left:auto}
 .fwDB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px}
 .fwPad{position:absolute;inset:0 var(--fw-dr,0px) 0 0;pointer-events:none;z-index:5}
+.fwPadOn .ov.br{bottom:124px}
 .fwStick{position:absolute;left:78px;bottom:20px;width:112px;height:112px;margin-left:-56px;box-sizing:border-box;border:2px solid var(--border-strong,var(--border));border-radius:50%;background:color-mix(in srgb,var(--panel) 45%,transparent);opacity:.75}
 .fwStick.on{margin-top:-56px;border-color:var(--accent);opacity:1}.fwStick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:var(--muted)}
 button.fwPadB{position:absolute;right:14px;bottom:18px;width:88px;height:88px;min-width:0;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:700;line-height:1.1;color:var(--fg);background:color-mix(in srgb,var(--panel) 65%,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button.fwPadB[hidden]{display:none}button.fwPadB.n1{right:104px;bottom:10px;width:72px;height:72px}button.fwPadB.n2{right:84px;bottom:92px;width:66px;height:66px;font-size:12px}button.fwPadB.n3{right:10px;bottom:114px;width:62px;height:62px;font-size:12px}
 button.fwPadB.on{background:var(--accent);color:var(--on-accent,var(--bg))}.fwPadB svg{width:28px;height:28px;fill:currentColor}
 .fwPadAsk{position:absolute;left:0;right:0;top:20%;margin:auto;width:min(360px,90%);padding:14px;text-align:center;z-index:37;border:2px solid var(--accent);border-radius:12px;background:var(--panel)}.fwPadAsk b{display:block;margin-bottom:10px}
+.fwPadCur{position:fixed;left:-17px;top:-17px;width:34px;height:34px;z-index:38;pointer-events:none;box-sizing:border-box;border:3px solid var(--fg);border-radius:50%;outline:2px solid var(--bg);background:linear-gradient(var(--accent),var(--accent)) center/3px 13px no-repeat,linear-gradient(var(--accent),var(--accent)) center/13px 3px no-repeat}
 .fwPadFocus{outline:3px solid var(--accent)!important;outline-offset:2px}
 .fwStop{position:absolute;left:0;right:var(--fw-dr,0px);top:8px;z-index:36;margin:0 auto;width:min(960px,calc(100% - 16px - var(--fw-dr,0px)));max-height:calc(100% - 12px);overflow:auto;padding:8px 10px 10px;border:2px solid var(--warn);border-radius:12px;background:color-mix(in srgb,var(--panel) 95%,transparent);box-shadow:0 10px 34px #000a;font-size:calc(13px*var(--fs))}
 .fwSH{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px}.fwSH b{font-size:calc(15px*var(--fs))}.fwSH .sp{margin-left:auto;display:flex;gap:4px}
@@ -632,7 +634,7 @@ const past=()=>S.dawns||S.ages||S.sagas,WORDS=[
   ['Mark','Proof that a world\'s Titan fell. It brings a gift, and opens the Last Field.',()=>Object.keys(S.marks).length||S.ages||S.sagas,'marks']];
 
 const GAME={
-  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.25',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
+  id:'einherjars-seal',name:"Einherjar's Seal",version:'v0.26',look:true,gameFirst:true,saveTag:'EHS1',saveVersion:8,slots:3,offlineCapSec:8*3600,
   layout:{
     areas:'"hud hud" "main main" "bar tabs"',cols:'minmax(0,1fr) auto',rows:'auto minmax(0,1fr) auto',
     mobile:{maxWidth:900,areas:'"hud" "main" "bar" "tabs"',cols:'minmax(0,1fr)',rows:'auto minmax(0,1fr) auto auto'},
@@ -736,7 +738,7 @@ const GAME={
   render(g){draw(g)},
   smooth:()=>[[W,'t','aim','fly'],[W.foe,'x','h','rot'],[W.foe2,'x','h','rot'],...W.w.map(w=>[w,'+p']),...W.txt.map(p=>[p,'y'])],
   recap:()=>[S.camp?'It is dawn. Choose your four, then march.':S.deep?`You are in the Unlit Hall, floor ${S.deep.f}.`:`You are on wave ${S.wave}. Your best is ${S.best}.`,(x=>x&&!S.camp?'Next: '+x[0].toLowerCase()+x.slice(1)+'.':'')(String(nextThing()||'').replace(/\.$/,''))],
-  words:WORDS,
+  pad:{acts:{4:'w1',5:'w2',6:'w3',7:'w4',2:'oath',3:'close'}},words:WORDS,
   ui(){
     const t=FW.ui.text,$=id=>document.getElementById(id),f=x=>FW.fmt(Math.floor(x)),off=(id,v)=>{$(id).disabled=v},hide=(id,v)=>{$(id).hidden=v};
     t('hWave',S.deep?`Floor ${S.deep.f} · ${S.deep.n} names`:S.mu?`Muster ${FW.hms(Math.max(0,S.mu.t))} · wave ${S.wave}`:S.camp?'Dawn':W.road?WAY[W.road].name+' '+(W.size-W.left+1)+'/'+W.size:'Wave '+S.wave+(isTitan(S.wave)?' (Titan)':isBoss(S.wave)?' (Jarl)':''));t('hVal','Valor '+f(S.valor));t('hRen',S.total?'Renown '+S.renown:'');$('hRen').classList.toggle('camp',S.camp);
@@ -1655,10 +1657,10 @@ const hush=(()=>{const h={on:false,watch(){}},AC=window.AudioContext||window.web
   return h})();
 
 /* ---------- how to play: GAME.howto=[[title,text],...] or a function. Opens by itself the first time, then from ? ---------- */
-function howto(first){if(first&&GAME.howtoFirst)return dialog.open('How to play',(b,close)=>{const d=ui.el('div',b,'fwHow');for(const t of GAME.howtoFirst)ui.el('p',d,'',t).style.margin='6px 0';ui.btn(ui.row(b),'Got it',()=>close(1)).setAttribute('autofocus','')});
+function howto(first){if(first&&GAME.howtoOpen)return GAME.howtoOpen();if(first&&GAME.howtoFirst)return dialog.open('How to play',(b,close)=>{const d=ui.el('div',b,'fwHow');for(const t of GAME.howtoFirst)ui.el('p',d,'',t).style.margin='6px 0';ui.btn(ui.row(b),'Got it',()=>close(1)).setAttribute('autofocus','')});
   const l=typeof GAME.howto==='function'?GAME.howto():GAME.howto;if(!l)return Promise.resolve();
   return dialog.open('How to play',(b,close)=>{const ws=words(),tb=ws.length?ui.el('div',b,'tabs'):null,d=ui.el('div',b,'fwHow');
-    const play=()=>{d.replaceChildren();const now=recap();if(now.length){ui.el('h3',d,'','Right now');for(const x of now)rich(ui.el('p',d),x)}for(const [h,t] of l){ui.el('h3',d,'',h);rich(ui.el('p',d),t)}},
+    const play=()=>{d.replaceChildren();if(GAME.howtoTop)safe(()=>GAME.howtoTop(d),0);const now=recap();if(now.length){ui.el('h3',d,'','Right now');for(const x of now)rich(ui.el('p',d),x)}for(const [h,t] of _pad&&_pad.plugged()?[...l,['Controller',_pad.about()]]:l){ui.el('h3',d,'',h);rich(ui.el('p',d),t)}},
     list=()=>{d.replaceChildren();const w=ui.el('div',d,'fwWords');for(const x of ws){const p=ui.el('p',w);ui.el('b',p,'',x.w+': ');p.append(x.d)}if(ws.length<(GAME.words||[]).length)ui.el('p',w,'muted','More words appear here as you meet them.')};
     if(tb){const bs=[['How to play',play],['Words',list]].map(([n,f],i)=>ui.btn(tb,n,()=>{bs.forEach((q,j)=>q.classList.toggle('on',j===i));f()}));bs[0].classList.add('on')}play();
     const r=ui.row(b);ui.btn(r,'Got it',()=>close(1)).setAttribute('autofocus','');
@@ -1816,7 +1818,7 @@ function stops(o){o=Object.assign({gap:120,max:2,away:180,log:null,side:'top'},o
       const full=c.more&&(more||on);ui.el('small',b,full?'x':'',full?c.more:c.d||'');if(c.d2&&!full)ui.el('small',b,'',c.d2);if(c.more&&!full)tip(b,c.more)});
     if(f>=0)el.querySelectorAll('button')[f]?.focus()};
   return _stop={at(id){if(q.length){sync();return q.length>0}if(id===lastId)return false;if(gone&&Math.max(lastInput,lastMove)<=gone+50)return false;lastId=id;if(clock-last<(typeof o.gap==='function'?o.gap():o.gap)||(Date.now()-lastInput)/1000>o.away)return false;const l=o.pending().slice(0,o.max);if(!l.length)return false;start(l);if(o.log)o.log(l);return true},
-    open(l){start((l||o.all()).filter(k=>o.all().includes(k)))},get cur(){return q[0]||''},count:()=>o.all().filter(k=>!q.includes(k)).length,sync,later,idle}}
+    open(l){start((l||o.all()).filter(k=>o.all().includes(k)))},get cur(){return q[0]||''},get rest(){return !!gone&&Math.max(lastInput,lastMove)<=gone+50},count:()=>o.all().filter(k=>!q.includes(k)).length,sync,later,idle}}
 
 /* ---------- a panel that stays closed until a tab opens it. const d=FW.drawer('side',{title:k=>'Blade',w:420,above:'tabs',lift:true,onchange:k=>{}}); the pane is left out of layout.areas; put content in d.body ----------
    It lies over the right side of the play area; on a phone it is a sheet over the lower part, down to the pane named in above, and lift:true moves the picture up so that its lower part stays in sight. Escape closes it */
@@ -2000,16 +2002,19 @@ function ready(g,x,y,r,part=1,col='--accent'){g.save();g.strokeStyle=css(part>=1
   else{g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.lineWidth*=.6;g.beginPath();g.arc(x,y,r*1.22,0,7);g.stroke();g.lineWidth=Math.max(3,r*.2);for(let a=0;a<4;a++){const k=a*Math.PI/2+Math.PI/4;g.beginPath();g.moveTo(x+Math.cos(k)*r*1.1,y+Math.sin(k)*r*1.1);g.lineTo(x+Math.cos(k)*r*1.42,y+Math.sin(k)*r*1.42);g.stroke()}}g.restore()}
 
 /* ---------- thumbs and controllers ----------
-   const G=FW.pad({canvas,buttons:[{id:'jump',label:'Jump',icon:'<svg…>',pad:[0],hide:()=>false}],first:'pad'|'point',when:()=>true}) in GAME.bind, after FW.taps. For games you steer by hand.
-   G.x, G.y (-1 to 1), G.on (steering now), G.held.jump, G.hit.jump (true for the one step it went down), G.dev ('touch' or 'pad'): read them in GAME.update, never in render.
-   Touch: a stick under the left thumb and buttons on the right; a touch anywhere on the right half is the first button. first says what a phone starts with, Settings can change it; with 'point' the game's own pointer code gets the touches.
-   Controller: left stick or cross steers, pad lists the button numbers of a standard one, any other is asked for button by button and kept. In a window the cross walks over its buttons, A presses, B closes; Start does the same for the page itself */
+   Every game can be played with a controller, with nothing to add: the left stick moves a cross over the picture and A presses there (held works, so dragging does too); the d-pad walks a focus ring over buttons, tabs, choices and lists, A presses, B goes back or closes, the right stick scrolls.
+   GAME.pad={acts:{2:'rotate',3:'siege'},main:()=>button} : other buttons run the game's own actions by id (2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT), or ()=>id, main is what the ring starts on.
+   Games you steer or fight by hand add direct control, in GAME.bind after FW.taps:
+   const G=FW.pad({canvas,buttons:[{id:'jump',label:'Jump',icon:'<svg…>',pad:[0],hide:()=>false}],first:'pad'|'point',touch:true,when:()=>true})
+   G.x, G.y (-1 to 1), G.on (steering now), G.held.jump, G.hit.jump (true for the one step it went down), G.dev ('touch' or 'pad'): read them in GAME.update, never in render. when() false gives the cross and the ring back, Start does the same by hand.
+   Touch: a stick under the left thumb and buttons on the right; a touch anywhere on the right half is the first button. first says what a phone starts with, Settings can change it; with 'point' the game's own pointer code gets the touches; touch:false leaves the pad off the screen.
+   An unknown controller is asked for button by button, and kept */
 let _pad=null;
-function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons,LS='pads:'+GAME.id,s={x:0,y:0,on:false,dev:'',hit:{},held:{}};
+function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'+GAME.id,s={x:0,y:0,on:false,dev:'',hit:{},held:{}};
   let st=null,touched=matchMedia('(hover:none) and (pointer:coarse)').matches,fin={},tap={},mask=0,dev='',cur=null,nav=false,was={},rep=0,ask=null,wait=false,maps={};const hats={},own={};
   try{maps=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
   const box=ui.el('div',host,'fwPad'),knob=ui.el('div',box,'fwStick');ui.el('i',knob);box.hidden=true;
-  const thumbs=()=>(P.touch==='auto'?o.first||'pad':P.touch)==='pad',free=()=>!reading()&&!ask&&(!o.when||!!o.when()),rest=()=>{st=null;knob.className='fwStick';knob.style.cssText='';knob.firstChild.style.transform=''};
+  const thumbs=()=>o.touch!==false&&B.length>0&&(P.touch==='auto'?o.first||'pad':P.touch)==='pad',free=()=>!reading()&&!ask&&(!o.when||!!o.when()),rest=()=>{st=null;knob.className='fwStick';knob.style.cssText='';knob.firstChild.style.transform=''};
   B.forEach((b,i)=>{const e=b.el=ui.el('button',box,'fwPadB n'+i);e.type='button';e.tabIndex=-1;e.innerHTML=b.icon||'';ui.el('span',e,'',b.label);
     e.addEventListener('pointerdown',v=>{v.preventDefault();v.stopPropagation();if(!free())return;dev='touch';try{e.setPointerCapture(v.pointerId)}catch(_){}fin[b.id]=tap[b.id]=1;e.classList.add('on')});
     for(const v of ['pointerup','pointercancel','lostpointercapture'])e.addEventListener(v,()=>{fin[b.id]=0;e.classList.remove('on')})});
@@ -2024,12 +2029,12 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons,LS='pads:'+GAM
   const list=()=>{try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected!==false)}catch(e){return []}},dn=(p,i)=>{const b=p.buttons[i];return !!b&&(typeof b==='object'?b.pressed||b.value>.45:b>.45)},hat=v=>v<-1.05||v>1.05?-1:Math.round((v+1)*3.5),dz=v=>Math.abs(v)<.25||Math.abs(v)>1.05?0:Math.sign(v)*Math.min(1,(Math.abs(v)-.25)/.6);
   function read(){const ps=list();if(!ps.length){cur=null;return null}let p=ps.find(q=>cur&&q.index===cur.index)||ps[0];for(const q of ps)if(q!==p&&q.buttons.some((b,i)=>dn(q,i)))p=q;cur=p;p.axes.forEach((v,i)=>{if(Math.abs(v)>1.05)hats[p.id+i]=1});
     if(ask){asking(p);return null}const std=p.mapping==='standard',m=maps[p.id]||(std?{b:{},ax:0,sx:1,ay:1,sy:1}:null);if(!m){if(p.buttons.some((b,i)=>dn(p,i)))setup();return null}
-    let x=dz((p.axes[m.ax]||0)*m.sx),y=dz((p.axes[m.ay]||0)*m.sy);if(std){if(dn(p,14))x=-1;if(dn(p,15))x=1;if(dn(p,12))y=-1;if(dn(p,13))y=1}
-    p.axes.forEach((v,i)=>{if(!hats[p.id+i])return;const k=hat(v);if(k<0)return;x=k>0&&k<4?1:k>4?-1:0;y=k<2||k===7?-1:k>2&&k<6?1:0});const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
-    const b={};for(const q of B)b[q.id]=m.b[q.id]!==undefined?dn(p,m.b[q.id]):(q.pad||[]).some(i=>dn(p,i));const one=i=>std?dn(p,i):m.b[(B[i]||{}).id]!==undefined&&dn(p,m.b[B[i].id]);
-    return {x,y,b,go:one(0),back:one(1),start:dn(p,9),any:x||y||p.buttons.some((q,i)=>dn(p,i))}}
+    let x=dz((p.axes[m.ax]||0)*m.sx),y=dz((p.axes[m.ay]||0)*m.sy),cx=0,cy=0;const sx=x,sy=y;if(std){cx=(dn(p,15)?1:0)-(dn(p,14)?1:0);cy=(dn(p,13)?1:0)-(dn(p,12)?1:0)}
+    p.axes.forEach((v,i)=>{if(!hats[p.id+i])return;const k=hat(v);if(k<0)return;cx=k>0&&k<4?1:k>4?-1:0;cy=k<2||k===7?-1:k>2&&k<6?1:0});if(cx||cy){x=cx;y=cy}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+    const b={};for(const q of B)b[q.id]=m.b[q.id]!==undefined?dn(p,m.b[q.id]):(q.pad||[]).some(i=>dn(p,i));const one=i=>{if(std)return dn(p,i);const k=B.length?(B[i]||{}).id:['go','back'][i];return m.b[k]!==undefined&&dn(p,m.b[k])};
+    return {x,y,b,sx,sy,cx,cy,scroll:std?dz(p.axes[3]||0):0,cross:std||p.axes.some((v,i)=>hats[p.id+i]),btn:i=>dn(p,i),go:one(0),back:one(1),start:dn(p,9),any:x||y||p.buttons.some((q,i)=>dn(p,i))}}
   const panel=ui.el('div',host,'fwPadAsk'),say=ui.el('b',panel);ui.btn(panel,'Leave it',()=>{ask=null;panel.hidden=true});panel.hidden=true;
-  const qs=[...B.map(b=>[b.id,'Press the button for '+b.label.toLowerCase()]),['x','Push the stick or the cross to the RIGHT'],['y','Push it DOWN']],tell=()=>{panel.hidden=!ask;if(ask)say.textContent=`${qs[ask.i][1]} (${ask.i+1} of ${qs.length})`};
+  const qs=[...(B.length?B:[{id:'go',label:'press'},{id:'back',label:'go back'}]).map(b=>[b.id,(B.length?'Press the button for ':'Press the button to ')+b.label.toLowerCase()]),['x','Push the stick or the cross to the RIGHT'],['y','Push it DOWN']],tell=()=>{panel.hidden=!ask;if(ask)say.textContent=`${qs[ask.i][1]} (${ask.i+1} of ${qs.length})`};
   function setup(){if(!cur&&!list().length)return;ask={i:0,m:{b:{},ax:0,sx:1,ay:1,sy:1},rest:null,free:false};tell()}
   function asking(p){const h=p.buttons.map((b,i)=>dn(p,i)?i:-1).filter(i=>i>=0);if(!ask.rest){if(h.length)return;ask.rest=p.axes.slice()}const far=p.axes.findIndex((v,i)=>!hats[p.id+i]&&Math.abs(v-ask.rest[i])>.6),pov=p.axes.some((v,i)=>hats[p.id+i]&&hat(v)>=0);
     if(!ask.free){if(!h.length&&far<0&&!pov)ask.free=true;return}const k=qs[ask.i][0];
@@ -2039,15 +2044,37 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons,LS='pads:'+GAM
   const items=r=>[...r.querySelectorAll('button,summary,input,select,[tabindex="0"]')].filter(b=>!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden],.fwPad')&&b.getClientRects().length),focus=b=>{if(!b)return;for(const q of document.querySelectorAll('.fwPadFocus'))q.classList.remove('fwPadFocus');b.classList.add('fwPadFocus');b.focus();if(b.scrollIntoView)b.scrollIntoView({block:'nearest'})};
   function walk(r,x,y){const l=items(r),a=document.activeElement;if(!l.includes(a)){focus(l[0]);return}const A=a.getBoundingClientRect();let b=null,bd=1e9;for(const q of l){if(q===a)continue;const R=q.getBoundingClientRect(),px=R.left+R.width/2-A.left-A.width/2,py=R.top+R.height/2-A.top-A.height/2,al=px*x+py*y,off=Math.abs(px*y)+Math.abs(py*x);if(al<4)continue;const d=al+off*2.2;if(d<bd){bd=d;b=q}}focus(b)}
   const click=b=>{const k=window.__recAll;window.__recAll=true;try{b.click()}finally{window.__recAll=k}wait=true};
-  s.frame=now=>{const d=s.raw=s.play?null:read();if(d&&d.any){dev='pad';lastInput=Date.now();if(saverOn)exitSaver()}box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
-    if(!d){nav=false;return}if(wait&&!d.go&&!d.back&&!Object.values(d.b).some(Boolean))wait=false;const edge=k=>d[k]&&!was[k],win=[...document.querySelectorAll('.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),r=win||(nav?document.body:null);
-    if(edge('start')&&!win){nav=!nav;if(nav)focus(items(document.body).find(b=>!b.closest('canvas')))}
-    else if(r){const x=Math.abs(d.x)>.6?Math.sign(d.x):0,y=x&&Math.abs(d.x)>Math.abs(d.y)?0:Math.abs(d.y)>.6?Math.sign(d.y):0;if(!x&&!y)rep=0;else if(now>rep){walk(r,y?0:x,y);rep=now+(rep?170:380)}
-      if(!wait){const a=document.activeElement;if(edge('go')){if(items(r).includes(a))click(a);else focus(items(r)[0])}else if(edge('back')){if(win||drawers.some(q=>q.cur)){(a&&r.contains(a)?a:win||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));wait=true}else{nav=false;wait=true}}}}
-    if(!nav&&!win)for(const q of document.querySelectorAll('.fwPadFocus')){q.classList.remove('fwPadFocus');q.blur()}was=d};
-  s.poll=()=>{let x=0,y=0,m=0;if(s.play)[x,y,m]=s.play;else if(dev==='pad'){const d=s.raw;if(d&&!nav&&!wait){x=d.x;y=d.y;B.forEach((b,i)=>{if(d.b[b.id])m|=1<<i})}}else if(dev==='touch'){if(st){x=st.x;y=st.y}B.forEach((b,i)=>{if(fin[b.id]||tap[b.id])m|=1<<i})}
+  /* the cross on the picture: it is a mouse to the game */
+  const cross=ui.el('div',document.body,'fwPadCur');cross.hidden=true;let at=null,mode='ring',downAt=false,told=false,lastF=0;
+  const as=(f)=>{const k=window.__recAll;window.__recAll=true;try{f()}finally{window.__recAll=k}},send=(type,held)=>as(()=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:at.x,clientY:at.y,button:type==='pointermove'?-1:0,buttons:held?1:0,pointerType:'mouse',pointerId:1,isPrimary:true}))),
+  letUp=()=>{if(downAt){downAt=false;if(at)send('pointerup',false)}},
+  steerCross=(d,dt)=>{const R=c.getBoundingClientRect();if(!at)at={x:R.left+R.width/2,y:R.top+R.height/2};const v=Math.min(R.width,R.height)*1.1*dt,k=Math.hypot(d.sx,d.sy);at.x=Math.max(R.left+2,Math.min(R.right-2,at.x+d.sx*k*v));at.y=Math.max(R.top+2,Math.min(R.bottom-2,at.y+d.sy*k*v));cross.style.transform=`translate(${at.x}px,${at.y}px)`;if(k)send('pointermove',downAt)},
+  scroller=e=>{for(;e&&e!==document.body;e=e.parentElement)if(e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY))return e;return null},
+  nudge=(a,x)=>{if(a.type==='range'){const st=+a.step||1;a.value=+a.value+x*st*(((+a.max||100)-(+a.min||0))/st>20?Math.ceil(((+a.max||100)-(+a.min||0))/st/20):1)}else a.selectedIndex=Math.max(0,Math.min(a.options.length-1,a.selectedIndex+x));for(const k of ['input','change'])a.dispatchEvent(new Event(k,{bubbles:true}))};
+  s.frame=now=>{const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const d=s.raw=s.play?null:read();if(d&&d.any){if(dev!=='pad')dev='pad';lastInput=Date.now();if(saverOn)exitSaver()}
+    const win=[...document.querySelectorAll('#splash,.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),direct=s.live=B.length>0&&!nav&&!win&&!reading()&&(!o.when||!!o.when());
+    box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());document.body.classList.toggle('fwPadOn',!box.hidden);if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
+    if(!d||dev!=='pad'){letUp();cross.hidden=true;if(!d)nav=false;return}
+    if(!told&&d.any&&!win){told=true;toast(B.length?'Controller on. Start switches between playing and the buttons on the page':'Controller on. The stick moves the cross, the d-pad walks the buttons, A presses, B goes back',6000,{sys:1})}
+    if(wait&&!d.go&&!d.back&&!Object.values(d.b).some(Boolean))wait=false;const edge=k=>d[k]&&!was[k],edgeB=i=>d.btn(i)&&!(was.btns||[])[i],r=win||(direct?null:document.body),A=GAME.pad||{};
+    d.btns=[2,3,4,5,6,7].reduce((l,i)=>(l[i]=d.btn(i),l),[]);
+    if(edge('start')&&!win&&(B.length||!d.cross)){if(B.length)nav=!nav;else mode=mode==='ring'?'cross':'ring'}
+    if(r){const stick=Math.hypot(d.sx,d.sy)>0,only=!d.cross,inWin=!!win;
+      if(!inWin&&stick&&(!only||mode==='cross'))mode='cross';if(d.cx||d.cy||inWin)mode='ring';
+      if(mode==='cross'&&!inWin)steerCross(d,stick||downAt?dt:0);
+      const wx=d.cx||(inWin||only&&mode==='ring'?Math.abs(d.sx)>.6?Math.sign(d.sx):0:0),wy=d.cy||(inWin||only&&mode==='ring'?Math.abs(d.sy)>.6?Math.sign(d.sy):0:0),a=document.activeElement;
+      if(!wx&&!wy)rep=0;else if(now>rep){if(wx&&!wy&&a&&r.contains(a)&&(a.type==='range'||a.tagName==='SELECT'))nudge(a,wx);else{const m=A.main&&safe(A.main,null);if(r===document.body&&m&&!items(r).includes(a)&&items(r).includes(m))focus(m);else walk(r,wy?0:wx,wy)}rep=now+(rep?150:360)}
+      if(d.scroll){const q=scroller(a&&r.contains(a)?a:null)||(win?[win,...win.querySelectorAll('*')].map(scroller).find(Boolean):drawers.filter(q=>q.cur).map(q=>q.body).find(Boolean));if(q)q.scrollTop+=d.scroll*Math.max(6,900*dt)}
+      if(!wait){if(mode==='cross'&&!inWin){if(d.go&&!downAt){downAt=true;send('pointermove',true);send('pointerdown',true)}else if(!d.go&&downAt){letUp();as(()=>c.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:at.x,clientY:at.y,detail:1})))}}
+        else if(edge('go')){const l=items(r),m=A.main&&safe(A.main,null);if(l.includes(a))click(a);else focus(r===document.body&&m&&l.includes(m)?m:l[0])}
+        if(edge('back')){if(win&&win.classList.contains('fwStop')&&_stop&&_stop.cur){_stop.later();wait=true}else if(win||drawers.some(q=>q.cur)){const w=win||document.body;(a&&w.contains(a)?a:w).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));wait=true}else if(nav){nav=false;wait=true}}}}
+    else letUp();
+    if(!win&&!reading())for(const i in A.acts||{})if(edgeB(+i)&&!(direct&&B.some(b=>(b.pad||[]).includes(+i)))){const v=A.acts[i],q=GAME.actions.find(q=>q.id===(typeof v==='function'?safe(v,''):v));if(q)as(()=>{q.run();rec.act(q.id)})}
+    cross.hidden=!r||!!win||mode!=='cross';if(mode==='cross'&&!win||direct)for(const q of document.querySelectorAll('.fwPadFocus')){q.classList.remove('fwPadFocus');q.blur()}was=d};
+  s.poll=()=>{let x=0,y=0,m=0;if(s.play)[x,y,m]=s.play;else if(dev==='pad'){const d=s.raw;if(d&&s.live&&!wait){x=d.x;y=d.y;B.forEach((b,i)=>{if(d.b[b.id])m|=1<<i})}}else if(dev==='touch'){if(st){x=st.x;y=st.y}B.forEach((b,i)=>{if(fin[b.id]||tap[b.id])m|=1<<i})}
     tap={};x=Math.round(x*32)/32;y=Math.round(y*32)/32;if(x!==s.x||y!==s.y||m!==mask)rec.pad(x,y,m);s.x=x;s.y=y;s.on=!!(x||y);s.dev=dev;B.forEach((b,i)=>{const on=!!(m&1<<i);s.hit[b.id]=on&&!(mask&1<<i);s.held[b.id]=on});mask=m};
-  s.thumbs=()=>touched&&thumbs();s.plugged=()=>list().length>0;s.setup=setup;return _pad=s}
+  s.thumbs=()=>touched&&thumbs();s.touch=o.touch!==false&&B.length>0;s.plugged=()=>list().length>0;s.about=()=>{const N=['A','B','X','Y','LB','RB','LT','RT'],l=B.filter(b=>b.pad).map(b=>N[b.pad[0]]+' '+b.label.toLowerCase());for(const i in (GAME.pad||{}).acts||{}){const v=GAME.pad.acts[i],a=GAME.actions.find(a=>a.id===(typeof v==='function'?safe(v,''):v));if(a)l.push(N[i]+' '+a.label.toLowerCase())}
+    return (B.length?'The left stick steers, or moves a cross where there is nothing to steer. ':'The left stick moves the cross and A presses there. ')+'The d-pad walks the buttons'+(B.length?' after Start':'')+', A presses, B goes back, the right stick scrolls.'+(l.length?' '+l.join(', ')+'.':'')};s.setup=setup;return _pad=s}
 
 /* ---------- recorded runs ----------
    From the moment the page opens it keeps what is needed to play this session again: the save it started from, the seed of its chance, and every press with the step it came at (30 minutes at most, only in memory).
@@ -2065,7 +2092,7 @@ const rec=(()=>{const free=Math.random.bind(Math),R={n:0,free,on:true};let r=win
   addEventListener('click',e=>{if(!yes(e))return;const b=near(e);if(b&&b.tagName!=='CANVAS'&&b.id!=='splashGo')add('c',name(b),e.detail)},{passive:true,capture:true});
   addEventListener('change',e=>{const b=e.target;if(yes(e)&&/^(SELECT|INPUT)$/.test(b.tagName)&&!/file|text/.test(b.type))add('v',name(b),b.type==='checkbox'?b.checked:b.value)},{passive:true,capture:true});
   for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(yes(e)&&!e.repeat&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))add(t==='keydown'?'k':'u',e.code,e.key)},{passive:true,capture:true});
-  R.pad=(x,y,m)=>add('g',x,y,m);R.sizes=sizes;R.sample=()=>{if(R.on&&R.n)log.push([R.n,...Object.values(GAME.telemetry.metrics||{}).map(m=>+safe(m.get,0)||0)])};
+  R.pad=(x,y,m)=>add('g',x,y,m);R.act=id=>add('a',id);R.sizes=sizes;R.sample=()=>{if(R.on&&R.n)log.push([R.n,...Object.values(GAME.telemetry.metrics||{}).map(m=>+safe(m.get,0)||0)])};
   R.data=()=>({...head,ev,n:R.n,log,end:safe(()=>GAME.slotMeta(S),'')});R.info=()=>`${hms(R.n/60)} of play, ${ev.filter(e=>e[2]!=='p'||e[3]!=='move').length} presses`;
   R.text=async()=>{const s=JSON.stringify(R.data());if(window.CompressionStream)try{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let x='';for(const c of b)x+=String.fromCharCode(c);return 'RUN1:gz:'+btoa(x)}catch(e){}return 'RUN1:raw:'+b64e(s)};
   return R})();
@@ -2118,7 +2145,7 @@ function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
       ui.toggle(h,'Tap for tooltips (touch)',()=>P.tapTips,v=>set('tapTips',v));
       ui.choice(h,'Messages stay',[['short','Short'],['normal','Normal'],['long','Long'],['tap','Until tapped']],()=>P.msgTime,v=>set('msgTime',v));
       ui.choice(h,'Choices hide after',[['15','15 s'],['30','30 s'],['60','60 s'],['0','Never']],()=>P.stopHide,v=>set('stopHide',v));
-      if(_pad){ui.choice(h,'Steer on a touch screen',[['auto','Best for this game'],['pad','On-screen pad'],['point','Follow my finger']],()=>P.touch,v=>set('touch',v));if(_pad.plugged())ui.btn(h,'Set up controller buttons',()=>{for(const m of document.querySelectorAll('.modal'))m.remove();_pad.setup()})}
+      if(_pad&&_pad.touch)ui.choice(h,'Steer on a touch screen',[['auto','Best for this game'],['pad','On-screen pad'],['point','Follow my finger']],()=>P.touch,v=>set('touch',v));if(_pad&&_pad.plugged())ui.btn(h,'Set up controller buttons',()=>{for(const m of document.querySelectorAll('.modal'))m.remove();_pad.setup()});
       ui.choice(h,'Aim above the finger (touch)',[['off','Off'],['small','A little'],['normal','Normal'],['large','More']],()=>P.lift,v=>set('lift',v));
       ui.choice(h,'Confirm window',[[3500,'3.5 s'],[8000,'8 s']],()=>P.confirmMs,v=>set('confirmMs',+v));
       ui.el('p',h,'muted','Settings here are saved on this device and apply to every save slot.')},
@@ -2175,6 +2202,7 @@ function boot(){
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
     go.onclick=()=>{$('splash').remove();if(GAME.howto&&!store.get('howto')){store.set('howto','1');howto(1)}else if(welcome)welcomeBack()};if(store.get('autoplay')==='1')go.click();
     if(_bootNote)toast(_bootNote,8000);
+    if(!_pad){const m=mainPane();if(m&&m.canvas)pad({canvas:m.canvas,buttons:[]})}
     prev=performance.now();requestAnimationFrame(loop);bgTicker()}))
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
 addEventListener('storage',e=>{if(e.key===K(slotKey(slot)+':owner')&&e.newValue&&e.newValue!==TAB)lostOwner()});
