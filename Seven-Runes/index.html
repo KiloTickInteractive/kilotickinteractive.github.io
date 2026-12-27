@@ -72,7 +72,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson{position:fixed;left:50%;top:calc(var(--gap) + 48px);transform:translateX(-50%);z-index:45;width:min(520px,94vw);max-height:60dvh;overflow:auto;padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);box-shadow:0 10px 34px #000a;line-height:1.4}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
-#splashMore{display:flex;gap:8px}
+#splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
 .fwMk{position:relative}.fwMk[data-mark]::before{content:"◆";position:absolute;z-index:2;top:2px;left:4px;font-size:12px;line-height:1;color:var(--accent);text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);pointer-events:none}
@@ -91,6 +92,7 @@ body.gameFirst #toast{left:8px;right:8px;transform:none;bottom:auto;top:var(--fw
 .fwDH{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--border);font-weight:700;font-size:calc(15px*var(--fs))}.fwDH button{margin-left:auto}
 .fwDB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px}
 .fwPad{position:absolute;inset:0 var(--fw-dr,0px) 0 0;pointer-events:none;z-index:5}
+.fwPadOn .ov.br{bottom:124px}
 .fwStick{position:absolute;left:78px;bottom:20px;width:112px;height:112px;margin-left:-56px;box-sizing:border-box;border:2px solid var(--border-strong,var(--border));border-radius:50%;background:color-mix(in srgb,var(--panel) 45%,transparent);opacity:.75}
 .fwStick.on{margin-top:-56px;border-color:var(--accent);opacity:1}.fwStick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:var(--muted)}
 button.fwPadB{position:absolute;right:14px;bottom:18px;width:88px;height:88px;min-width:0;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:700;line-height:1.1;color:var(--fg);background:color-mix(in srgb,var(--panel) 65%,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -134,24 +136,32 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .srM{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.srM i{display:inline-block;width:64px;height:9px;border-radius:9px;background:var(--card);border:1px solid var(--border-strong);overflow:hidden}.srM u{display:block;height:100%;background:var(--good);text-decoration:none}.srM.mp u{background:var(--info)}.srM.low u{background:var(--bad)}.srM.low b{color:var(--bad)}
 /* a fight */
 .srB{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;padding:8px}
-.srLine{pointer-events:none;max-width:min(680px,100%);min-height:2.2em;padding:7px 16px;border-radius:10px;border:1px solid var(--border-strong);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--fg);font-size:calc(16px*var(--fs));font-weight:600;text-align:center;line-height:1.35}
+/* the message: one box that keeps its place and size, whatever it says. two lines on a phone */
+.srLine{pointer-events:none;width:min(calc(680px*var(--fs)),100%);min-height:calc(24px*var(--fs) + 16px);display:grid;place-content:center;padding:7px 16px;border-radius:10px;border:1px solid var(--border-strong);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--fg);font-size:calc(16px*var(--fs));font-weight:600;text-align:center;line-height:1.35}
 .srLine:empty{visibility:hidden}
 .srFight .mpName,.srFight .mpAct,.srFight .fwHint{display:none}
-.srP{pointer-events:auto;width:min(760px,100%);border:2px solid var(--border-strong);border-radius:12px;background:var(--panel);box-shadow:0 6px 26px #0009;padding:8px 10px;color:var(--fg)}
+/* the panel is one height for the whole fight: nothing in it may wrap or grow, and .srC has fixed rows. Longer lists scroll inside */
+.srP{pointer-events:auto;width:min(calc(840px*max(1,var(--fs))),100%);border:2px solid var(--border-strong);border-radius:12px;background:var(--panel);box-shadow:0 6px 26px #0009;padding:8px 10px;color:var(--fg)}
 .srT{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:7px;font-variant-numeric:tabular-nums;font-size:calc(15px*var(--fs))}
-.srU{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;flex:1 1 15em;padding:3px 8px;border-radius:8px;border:1px solid transparent}.srU.on{border-color:var(--accent);background:var(--card)}.srU.down{opacity:.55}.srU>b:first-child{min-width:4em}
-.srU{cursor:pointer}.srU:focus-visible{outline:3px solid var(--accent);outline-offset:-1px}.srX{flex:1 1 9em;min-height:1.3em;font-size:calc(13.5px*var(--fs))}.srX b{margin-right:8px}
+.srU{display:grid;grid-template-columns:auto minmax(0,11em) minmax(0,11em);gap:3px 10px;align-items:center;flex:1 1 15em;min-width:0;padding:3px 8px;border-radius:8px;border:1px solid transparent}.srU.on{border-color:var(--accent);background:var(--card)}.srU.down{opacity:.55}.srU>b:first-child{min-width:4em}
+.srU .srM b{flex:none}.srU .srM i{flex:0 1 64px;width:auto;min-width:0}
+.srU{cursor:pointer}.srU:focus-visible{outline:3px solid var(--accent);outline-offset:-1px}.srX{grid-column:1/-1;height:1.4em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(13.5px*var(--fs))}.srX b:not(:empty){margin-right:8px}
 .srU em{font-style:normal;color:var(--muted);font-size:calc(13px*var(--fs))}
-.srC{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;max-height:36vh;overflow:auto}
-.srC button{min-height:46px;font-weight:700;font-size:calc(15px*var(--fs));line-height:1.2;text-align:left;padding:5px 10px}.srC button small{display:block;font-weight:500;color:var(--muted);font-size:calc(12.5px*var(--fs))}
-.srC.wide{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.srC button:focus-visible{outline:3px solid var(--accent);outline-offset:-1px}.srC p{margin:0;grid-column:1/-1}
-.srO{margin-left:auto;display:flex;gap:6px}.srO button{min-height:34px;font-size:calc(13px*var(--fs))}.srO button.on{border-color:var(--accent);color:var(--accent)}
-.srC .srGo{grid-column:1/-1;text-align:center;background:var(--accent);color:var(--on-accent)}
-@media (max-width:620px){.srB{padding:5px}.srC{grid-template-columns:repeat(3,1fr)}.srC.wide{grid-template-columns:1fr 1fr}.srC button{padding:5px 7px}.srU{flex-basis:100%}.srX{flex:1 0 100%}.srM i{width:46px}.srLine{font-size:calc(14.5px*var(--fs));padding:6px 10px}}
+.srC{--h:calc(98px*max(1,var(--fs)));height:var(--h);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr));grid-auto-rows:min-content;gap:6px;overflow:auto;overscroll-behavior:contain}
+.srC button{min-height:44px;font-weight:700;font-size:calc(15px*var(--fs));line-height:1.2;text-align:left;padding:4px 10px;min-width:0}.srC button small{display:block;font-weight:500;color:var(--muted);font-size:calc(12.5px*var(--fs))}
+.srC button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}.srC .srPad{outline-offset:-3px}
+.srC.rest button{opacity:.4}
+.srC.end{grid-template-rows:1fr}.srC .srW{padding-left:8px;grid-column:1/-2;align-self:center;font-size:calc(15px*var(--fs));line-height:1.35}.srC p{margin:0}
+.srO{margin-left:auto;display:flex;gap:6px}.srO button{min-height:34px;min-width:5.6em;white-space:nowrap;font-size:calc(13px*var(--fs))}.srO button.on{border-color:var(--accent);color:var(--accent)}
+.srC .srGo{grid-column:-2/-1;text-align:center;background:var(--accent);color:var(--on-accent)}
+/* a phone on its side: one row, so the picture keeps its room */
+@media (max-height:520px) and (min-width:621px){.srC{--h:calc(60px*max(1,var(--fs)));grid-template:1fr/none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.srC button{padding:4px 8px}.srC.end{grid-template:1fr/3fr 1fr}.srC .srW{grid-column:1}.srC .srGo{grid-column:2}}
+@media (max-width:620px){.srB{padding:5px}.srC{--h:calc(156px*max(1,var(--fs)));grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(min-content,1fr))}.srC.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.srC button{padding:4px 7px}.srU{flex-basis:100%}
+.srC.end{grid-template-columns:1fr;grid-template-rows:1fr auto}.srC .srW,.srC .srGo{grid-column:1/-1}.srC .srGo{min-height:48px}.srLine{font-size:calc(14.5px*var(--fs));padding:6px 10px;min-height:calc(39.2px*var(--fs) + 14px)}}
 /* choosing who you are */
 .srWho h2{margin:0;color:var(--accent);font-size:calc(21px*var(--fs))}.srWho p{margin:2px 0 6px}.srWho .muted{color:var(--muted)}
 .srS{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:3px 14px;margin:6px 0;font-size:calc(14px*var(--fs))}.srS span{display:flex;justify-content:space-between;gap:8px}.srS i{letter-spacing:1px;font-style:normal;color:var(--accent)}
-.srWho .row{display:flex;gap:8px}.srWho .row button{min-height:46px}.srWho .row button:nth-child(2){flex:1;font-weight:700;background:var(--accent);color:var(--on-accent)}
+.srWho{display:flex;flex-direction:column}.srWho .row{display:flex;gap:8px;margin-top:auto}.srWho .row button{min-height:46px}.srWho .row button:nth-child(2){flex:1;font-weight:700;background:var(--accent);color:var(--on-accent)}
 /* the pack */
 .srTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.srTabs button{flex:1 1 5em;min-height:42px}.srTabs button.on{border-color:var(--accent);color:var(--accent)}
 .srK{display:grid;gap:6px}.srK>div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card)}.srK span{flex:1 1 11em;min-width:0}.srK small{display:block;color:var(--muted);font-size:calc(13px*var(--fs))}.srK button{min-height:42px}.srK h3{margin:8px 0 0}
@@ -196,6 +206,8 @@ const SKINS={
   world:{base:'town',ground:',',edge:'~',walk:'t',dusk:.05,pal:{grass:'#587a4c',grass2:'#6b8f58',path:'#b29d72'}},
   drowned:{base:'town',ground:',',edge:'~',dusk:.2,pal:{grass:'#3d6a68',grass2:'#4f807b',path:'#8f9a8c',path2:'#72806f',tree:'#2a5a63',tree2:'#397480',roof:'#3f6285',wall:'#aebdb8',beam:'#4b5f68',bloom:'#b9e2ef'}},
 };
+/* a window whose content changes keeps one size: e gets the height of the tallest of its states, or scrolls inside when that does not fit. back() returns to the state it opened in. Call it from the function that builds the dialog */
+function steady(e,states,back){queueMicrotask(()=>{if(!e.isConnected)return;const a=document.activeElement;let h=0;e.style.height='';for(const s of states){s();h=Math.max(h,e.offsetHeight)}const box=e.closest('.box');if(h&&box){const rest=box.scrollHeight-e.offsetHeight;e.style.height=Math.ceil(Math.min(h,Math.max(120,innerHeight*.88-rest-4)))+'px';e.style.overflowY='auto'}back();e.scrollTop=0;if(a&&a.isConnected&&a!==document.activeElement)a.focus({preventScroll:true})})}
 const PROMPT={use:'E or tap'};           // what the talk box names as the key. a game may change it, for a controller
 const DIR={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},back={up:'down',down:'up',left:'right',right:'left'};
 const fill=k=>({kind:'person',...k,...(k.kind?{}:{kind:k.to?'door':k.chest?'chest':k.battle||k.level?'stop':k.look==='sign'?'sign':'person'})});
@@ -349,8 +361,8 @@ function chest(g,X,Y,p,open){g.fillStyle='#0005';g.beginPath();g.ellipse(X+16,Y+
 
 /* ===================== the map on screen ===================== */
 const CSS=`.mpTalk{position:absolute;left:0;right:0;bottom:10px;margin:0 auto;z-index:6;width:min(620px,calc(100% - 16px));padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--fg);box-shadow:0 8px 30px #000a;font-size:calc(16px*var(--fs));line-height:1.4;cursor:pointer}
-.mpTalk.top{bottom:auto;top:10px}.mpTalk b{display:block;color:var(--accent);font-size:calc(14px*var(--fs))}.mpTalk p{margin:0;min-height:1.4em;white-space:pre-line}.mpTalk .go{float:right;color:var(--muted);font-size:calc(13px*var(--fs));margin-top:2px}
-.mpPick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpPick button{flex:1 1 9em;min-height:44px;text-align:left;font-weight:600}.mpPick button:focus{outline:2px solid var(--accent);outline-offset:1px}
+.mpTalk.top{bottom:auto;top:10px}.mpTalk b{display:block;color:var(--accent);font-size:calc(14px*var(--fs))}.mpTalk{display:flex;flex-direction:column}.mpTalk p{margin:0;min-height:1.4em;white-space:pre-line}.mpTalk .go{align-self:flex-end;margin-top:auto!important;color:var(--muted);font-size:calc(13px*var(--fs));margin-top:2px}
+.mpPick{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}.mpPick button{flex:1 1 9em;min-height:44px;text-align:left;font-weight:600}.mpPick button:focus{outline:2px solid var(--accent);outline-offset:1px}
 .mpAct{position:absolute;right:10px;bottom:10px;z-index:5;min-height:48px;min-width:84px;font-weight:700;font-size:calc(16px*var(--fs));background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)}
 .mpAct.off{visibility:hidden}.mpName{position:absolute;left:0;right:0;top:12%;margin:0 auto;width:max-content;max-width:90%;z-index:4;padding:5px 20px;border-radius:9px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--border-strong);font-weight:700;font-size:calc(19px*var(--fs));pointer-events:none;transition:opacity .4s}
 .mpShop{display:grid;gap:6px;margin:8px 0}.mpShop>div{display:flex;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card)}.mpShop span{flex:1;min-width:0}.mpShop small{display:block;color:var(--muted);font-size:calc(13px*var(--fs))}.mpShop button{min-height:42px;min-width:92px}`;
@@ -392,14 +404,18 @@ function create(pane,world,on={}){
 
   /* ---------- talking: one short line at a time, nothing runs on by itself ---------- */
   function say(name,lines,after,pick){lines=[].concat(lines||[]);if(!lines.length&&!pick){after&&after();return}
-    held.length=0;path=[];mark=null;act.classList.add('off');talk={name,lines,i:0,after,pick,el:talk?talk.el:el('div',pane,'mpTalk')};talk.el.onclick=e=>{if(!e.target.closest('button'))next()};talk.el.classList.toggle('top',hero.py*T-cam.y>cam.v.h*.58);show()}
-  function show(){talk.at=performance.now();const t=talk,e=t.el,last=t.i>=t.lines.length-1;e.replaceChildren();e.setAttribute('role','dialog');e.setAttribute('aria-label',t.name||'Message');if(t.name)el('b',e,'',t.name);el('p',e,'',t.lines[t.i]||'');FW.announce((t.name?t.name+': ':'')+(t.lines[t.i]||''));
-    if(last&&t.pick){const h=el('div',e,'mpPick');t.pick.forEach((q,i)=>{const b=el('button',h,'',q.b);b.onclick=()=>choose(i)});h.firstChild.focus({preventScroll:true})}else el('span',e,'go',`${last?'Close':'More'} (${PROMPT.use})`)}
+    held.length=0;path=[];mark=null;act.classList.add('off');const again=!!talk;talk={name,lines,i:0,after,pick,el:talk?talk.el:el('div',pane,'mpTalk')};if(again)gone.t=performance.now();size();talk.el.onclick=e=>{if(!e.target.closest('button'))next()};talk.el.classList.toggle('top',hero.py*T-cam.y>cam.v.h*.58);show()}
+  /* the box is as tall as the longest line of this talk with its choices, so it does not jump from line to line */
+  const gone={t:-1e9,h:0};
+  function size(){const t=talk,e=t.el;let h=0;e.style.minHeight='';for(t.i=0;t.i<t.lines.length||!t.i;t.i++){fill(t);h=Math.max(h,e.offsetHeight)}t.i=0;if(performance.now()-gone.t<200)h=Math.max(h,gone.h);e.style.minHeight=h?h+'px':'';gone.h=h}
+  function show(){talk.at=performance.now();fill(talk);FW.announce((talk.name?talk.name+': ':'')+(talk.lines[talk.i]||''));const b=talk.el.querySelector('.mpPick button');if(b)b.focus({preventScroll:true})}
+  function fill(t){const e=t.el,last=t.i>=t.lines.length-1;e.replaceChildren();e.setAttribute('role','dialog');e.setAttribute('aria-label',t.name||'Message');if(t.name)el('b',e,'',t.name);el('p',e,'',t.lines[t.i]||'');
+    if(last&&t.pick){const h=el('div',e,'mpPick');t.pick.forEach((q,i)=>{const b=el('button',h,'',q.b);b.onclick=()=>choose(i)})}else el('span',e,'go',`${last?'Close':'More'} (${PROMPT.use})`)}
   function next(){if(!talk)return;if(talk.i<talk.lines.length-1){talk.i++;show();return}if(talk.pick){const b=talk.el.querySelector('button:focus');if(b&&performance.now()-talk.at>250)b.click();return}const a=talk.after;end();a&&a()}
   /* the choice under the cursor moves by n: for a controller */
   function pickMove(n){const l=talk?[...talk.el.querySelectorAll('button')]:[];if(l.length)l[(Math.max(0,l.indexOf(document.activeElement))+n+l.length)%l.length].focus()}
   function choose(i){const q=talk.pick[i],n=talk.name;end();run(n,q)}
-  function end(){if(talk){talk.el.remove();talk=null}}
+  function end(){if(talk){gone.t=performance.now();talk.el.remove();talk=null}}
   /* one entry of say: {t, give, take, set, run, pick} */
   function run(name,e){if(!e)return;take(e.take);say(name,e.t,()=>{const got=e.give;give(got);set(e.set);if(e.run&&on[e.run])on[e.run](e);FW.save();if(got&&(got.item||got.gold)&&!e.quiet){sound('chest');say(null,'You get '+what(got)+'.')}},e.pick)}
   const what=g=>[g.gold?g.gold+' gold':'',g.item?(g.n>1?g.n+' × ':'')+((world.items||{})[g.item]?.n||g.item):''].filter(Boolean).join(' and ');
@@ -414,12 +430,12 @@ function create(pane,world,on={}){
   function press(){if(FW.reading())return;if(talk){next();return}if(busy()||hero.go)return;const t=front();if(t)use(t)}
   function inn(t){const p=t.inn.price;say(t.name,t.inn.t||`A bed is ${p} gold for the night.`,null,[{b:`Rest (${p} gold)`,run:'_rest'},{b:'Not now'}]);on._rest=()=>{if(st().gold<p){say(t.name,'You are a little short. Come back when you have it.');return}st().gold-=p;path=[];sound('rest');fade={t:0,d:FW.reducedMotion()?.02:.7,mid(){on.rest&&on.rest(p)},end(){say(t.name,'Good morning. You are well rested.')}};FW.save()}}
   function shop(t){const o=t.shop,I=world.items||{};let tab='buy';FW.dialog.open(o.name||t.name,(b,close)=>{const head=el('p',b),tabs=el('div',b,'tabs'),list=el('div',b,'mpShop'),foot=el('div',b);head.style.margin='0 0 8px';
-    const draw=()=>{const s=st(),i=[...b.querySelectorAll('button')].indexOf(document.activeElement);head.textContent=`${o.t?o.t+' ':''}You have ${FW.fmt(s.gold)} gold.`;tabs.replaceChildren();if(o.sell!==false)for(const [k,n] of [['buy','Buy'],['sell','Sell']]){const q=el('button',tabs,tab===k?'on':'',n);q.setAttribute('aria-pressed',tab===k);q.onclick=()=>{tab=k;draw()}}
+    let shown=tab;const draw=()=>{const s=st(),i=[...b.querySelectorAll('button')].indexOf(document.activeElement),y=shown===tab?list.scrollTop:0;shown=tab;head.textContent=`${o.t?o.t+' ':''}You have ${FW.fmt(s.gold)} gold.`;tabs.replaceChildren();if(o.sell!==false)for(const [k,n] of [['buy','Buy'],['sell','Sell']]){const q=el('button',tabs,tab===k?'on':'',n);q.setAttribute('aria-pressed',tab===k);q.onclick=()=>{tab=k;draw()}}
       list.replaceChildren();const l=tab==='buy'?o.wares:Object.keys(s.bag).filter(k=>I[k]&&I[k].price);if(!l.length)el('p',list,'muted','You have nothing to sell.');
       for(const k of l){const r=el('div',list),n=el('span',r),q=I[k];el('b',n,'',q.n);el('small',n,'',`${q.d} You have ${s.bag[k]||0}.`);const p=tab==='buy'?q.price:Math.floor(q.price/2),x=el('button',r,'',(tab==='buy'?'Buy ':'Sell ')+p);x.disabled=tab==='buy'&&s.gold<p;if(x.disabled)FW.tip(x,`You need ${p-s.gold} more gold.`);x.setAttribute('aria-label',`${tab} ${q.n} for ${p} gold`);
         x.onclick=()=>{if(tab==='buy'){if(s.gold<p)return;s.gold-=p;give({item:k});on.buy&&on.buy(k)}else{take({item:k});s.gold+=p}sound('coin');FW.save();draw()}}
-      const f=b.querySelectorAll('button')[i];if(i>=0&&f&&!f.disabled)f.focus()};
-    draw();const x=el('button',foot,'','Leave');x.onclick=()=>close();x.setAttribute('autofocus','')})}
+      list.scrollTop=y;const f=b.querySelectorAll('button')[i];if(i>=0&&f&&!f.disabled)f.focus()};
+    draw();const x=el('button',foot,'','Leave');x.onclick=()=>close();x.setAttribute('autofocus','');steady(list,(o.sell===false?['buy']:['buy','sell']).map(k=>()=>{tab=k;draw()}),()=>{tab='buy';draw();head.style.minHeight=head.offsetHeight+'px'})})}
   function bag(){const I=world.items||{};FW.dialog.open('Bag',(b,close)=>{const list=el('div',b,'mpShop'),draw=()=>{list.replaceChildren();const l=Object.keys(st().bag);if(!l.length)el('p',list,'muted','Your bag is empty.');for(const k of l){const q=I[k]||{n:k,d:''},r=el('div',list),n=el('span',r);el('b',n,'',q.n+(st().bag[k]>1?' × '+st().bag[k]:''));el('small',n,'',q.d);if(q.use&&on.use){const x=el('button',r,'','Use');x.onclick=()=>{if(on.use(k)!==false)take({item:k});FW.save();draw()}}}};draw();const x=el('button',b,'','Close');x.onclick=()=>close();x.setAttribute('autofocus','')})}
 
   /* ---------- walking ---------- */
@@ -521,7 +537,7 @@ function create(pane,world,on={}){
 /* the keys for GAME.actions (the player can change them). m() gives the running map */
 const actions=m=>[...[['up','Walk up','KeyW'],['left','Walk left','KeyA'],['down','Walk down','KeyS'],['right','Walk right','KeyD']].map(([d,label,key])=>({id:'mp_'+d,label,key,dir:d,run:()=>m()&&m().hold(d)})),
   {id:'mp_act',label:'Talk, open, read',key:'KeyE',run:()=>m()&&m().press()},{id:'mp_act2',label:'Talk, open, read (second key)',key:'Space',run:()=>m()&&m().press()},{id:'mp_bag',label:'Bag',key:'KeyB',run:()=>m()&&!m().busy()&&m().bag()}];
-return {T,TILES,SKINS,DIR,PROMPT,read,check,fresh,way,holds,foesAt,create,actions,person,icon,place,mix};
+return {T,TILES,SKINS,DIR,PROMPT,steady,read,check,fresh,way,holds,foesAt,create,actions,person,icon,place,mix};
 })();
 if(typeof module!=='undefined')module.exports=MAPS;
 /* Seven Runes: the apprentices, the items and every map. Only data. How maps work: framework/maps/HOWTO.md */
@@ -1026,15 +1042,15 @@ const units=()=>B.party.concat(B.foes),pace=()=>[1,1.7,2.8][S.pace-1]||1;
 function start(q){o=q;B=fight(q.party,q.foes||group(q.place),{bag:S.map.bag,runes:q.runes||[]});for(const u of units()){u.show=u.hp;u.shake=u.lunge=0;u.fade=1}
   gen=null;ev=null;orders=[];plan=[];planT=0;hov=want=null;gaveT=-9;stack=[];who=0;aim=null;floats=[];bits=[];time=0;open_=0;shut=null;done=null;
   root=el('div',FW.panes.main,'srB');line=el('div',root,'srLine');line.setAttribute('role','status');const p=el('div',root,'srP');team=el('div',p,'srT');cmd=el('div',p,'srC');
-  team.replaceChildren();for(const u of B.party){const r=el('div',team,'srU');u.row=r;r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-label',`Heal ${u.n} or give them something`);r.onclick=()=>help(u);r.onfocus=()=>{if(asking())aim=u};r.onblur=()=>{if(aim===u)aim=null};FW.tip(r,`Tap ${u.n}, here or in the picture, to heal them or give them something (H).`);el('b',r,'',u.n);u.hpE=meter(r,'','Health');u.mpE=meter(r,'mp','Magic');const x=el('span',r,'srX');u.do=el('b',x,'');u.st=el('em',x)}
+  team.replaceChildren();for(const u of B.party){const r=el('div',team,'srU');u.row=r;r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-label',`Heal ${u.n} or give them something`);r.onclick=()=>help(u);r.onfocus=()=>{if(asking())aim=u};r.onblur=()=>{if(aim===u)aim=null};FW.tip(r,`Tap ${u.n}, here or in the picture, to heal them or give them something (H).`);el('b',r,'',u.n);u.hpE=meter(r,'','Health',u.mhp);u.mpE=meter(r,'mp','Magic',u.mmp);const x=el('span',r,'srX');u.do=el('b',x,'');u.st=el('em',x)}
   opts=el('div',team,'srO');const a=el('button',opts,'','Auto');a.onclick=()=>{S.auto=!S.auto;FW.save();sync();if(S.auto&&!gen&&!done)next();a.blur()};FW.tip(a,'Everyone attacks by themselves until you press it again. The marks show who hits what. It stops by itself when someone is in trouble, or when you tap one of your own.');
   const s=el('button',opts,'');s.onclick=()=>{S.pace=S.pace%3+1;FW.save();sync();s.blur()};FW.tip(s,'How fast a fight is told: 1, 2 or 3.');
-  const n=B.foes.length;say(q.kind==='duel'?`${B.foes[0].n} steps up.`:n>1?`${B.foes.map(f=>f.name).join(', ')}!`:`${/^[AEIOU]/.test(B.foes[0].n)?'An':'A'} ${B.foes[0].n}!`.replace(/An? The/,'The'));sync();cmd.replaceChildren();snd('battle')}
-const meter=(h,c,n)=>{const m=el('span',h,'srM '+c),b=el('b',m),i=el('i',m),u=el('u',i);m.title=n;return {m,b,u}};
+  const n=B.foes.length;say(q.kind==='duel'?`${B.foes[0].n} steps up.`:n>1?`${B.foes.map(f=>f.name).join(', ')}!`:`${/^[AEIOU]/.test(B.foes[0].n)?'An':'A'} ${B.foes[0].n}!`.replace(/An? The/,'The'));sync();rest();snd('battle')}
+const meter=(h,c,n,x)=>{const m=el('span',h,'srM '+c),b=el('b',m),i=el('i',m),u=el('u',i);m.title=n;b.style.minWidth=String(x).length*2+.6+'ch';return {m,b,u}};
 function put(m,v,x,low){const t=Math.round(v)+'/'+x;if(m.b.textContent!==t){m.b.textContent=t;m.u.style.width=Math.max(0,Math.min(100,v/x*100))+'%';m.m.classList.toggle('low',!!low&&v<x*.3)}}
 const STATE=u=>[u.hp<=0?'down':'',u.b.sleep>0?'asleep':'',u.ready?'ready to strike':'',u.b.atk>0?'attack up':'',u.b.def>0?'defense up':'',u.b.spd>0?'faster':'',!u.foe&&B.twice>0?'strikes twice':'',!u.foe&&B.wall>0?'stone wall':''].filter(Boolean).join(', ');
 function sync(){if(!B)return;B.party.forEach((u,i)=>{put(u.hpE,u.show,u.mhp,1);put(u.mpE,u.mp,u.mmp);let s=STATE(u);if(asking()&&u.hp<u.mhp*.5&&!orders[i]&&aid(u).length)s=(u.hp<=0?'down, ':'')+helpWord();if(u.st.textContent!==s)u.st.textContent=s;const d=told(u,i);if(u.do.textContent!==d)u.do.textContent=d;u.row.classList.toggle('on',!gen&&!done&&i===who&&open_>=1);u.row.classList.toggle('down',u.hp<=0)});
-  const [a,s]=opts.children;a.classList.toggle('on',S.auto);a.setAttribute('aria-pressed',S.auto);a.textContent=S.auto?'Auto is on':'Auto';s.textContent='Speed '+S.pace}
+  const [a,s]=opts.children;a.classList.toggle('on',S.auto);a.setAttribute('aria-pressed',S.auto);a.textContent=S.auto?'Auto on':'Auto off';s.textContent='Speed '+S.pace}
 const helpWord=()=>o.helpWord?o.helpWord():'tap to help';
 const say=t=>{line.textContent=t;FW.announce(t)};
 
@@ -1044,7 +1060,7 @@ function next(){ // whose turn is it to choose. when all have chosen, the round 
   gen=null;ev=null;const e=over(B);if(e){finish(e);return}
   while(who<B.party.length&&(!up(B.party[who])||B.party[who].b.sleep>0))who++;
   if(S.auto&&who<B.party.length){if(want||trouble()){S.auto=false;say(want?'Auto stops for you.':'Auto stops here. Your call.')}else{for(let i=0;i<B.party.length;i++)orders[i]=up(B.party[i])&&!(B.party[i].b.sleep>0)?{a:'hit',t:weakest(B)}:null;who=B.party.length;planT=.6}}
-  if(who>=B.party.length){const l=orders;orders=[];who=0;stack=[];aim=null;cmd.replaceChildren();plan=l;gen=round(B,l);if(planT){planT/=pace();say('Auto: '+B.party.map((u,i)=>l[i]&&`${u.n} goes for ${l[i].t.name}`).filter(Boolean).join(', ')+'.');sync();return}step();return}
+  if(who>=B.party.length){const l=orders;orders=[];who=0;stack=[];aim=null;rest();plan=l;gen=round(B,l);if(planT){planT/=pace();say('Auto: '+B.party.map((u,i)=>l[i]&&`${u.n} goes for ${l[i].t.name}`).filter(Boolean).join(', ')+'.');sync();return}step();return}
   stack=['root'];menu();if(want){const t=want;want=null;help(t)}}
 function give(q){orders[who]=q;who++;aim=hov=null;gaveT=time;snd('pick');next();sync()}
 function step(){const r=gen.next();if(r.done){gen=null;ev=null;who=0;plan=[];for(const f of B.foes)if(f.gone&&f.fade===1)f.fade=.99;sync();next();return}
@@ -1077,26 +1093,29 @@ const orderOf=i=>gen?plan[i]:orders[i];
 function told(u,i){const o=orderOf(i);if(!o||o.done||!up(u))return '';const l=reach(u,o),all=l.length>1||o.a==='rune'||o.a==='spell'&&(SPELLS[o.id].all||SPELLS[o.id].k==='buff');return `▸ ${verb(o)}${all?(l[0]&&l[0].foe?', all of them':', your side'):l[0]?', '+l[0].name:''}`}
 function marks(){const l=[];if(done||shut)return l;B.party.forEach((u,i)=>{const o=orderOf(i);if(o&&!o.done&&up(u)){const r=reach(u,o);if(!r.length||o.a==='rune'||o.a==='spell'&&SPELLS[o.id].k==='buff')l.push({u,i,t:u,w:verb(o),bare:1,on:o.on});else r.forEach((t,n)=>l.push({u,i,t,w:n?'':verb(o),on:o.on}))}});
   const t=aim||hov;if(t&&asking()){const m=stack[stack.length-1];l.push({u:B.party[who],i:who,t,w:m.t?m.t.split(':')[0]:t.foe?'Attack':'Help',on:1})}return l}
+/* between orders the commands stay where they are, greyed out: the panel never changes size (the fixed rows are in theme.css) */
+function rest(){const u=B.party.find(up)||B.party[0],l=[['Attack',''],['Magic',u.mp+' left']];if(runesHere().length)l.push(['Runes','']);l.push(['Guard','then strike hard'],['Items','']);if(o.kind==='wild')l.push(['Run','']);
+  cmd.className='srC rest';cmd.setAttribute('aria-hidden','true');cmd.replaceChildren();for(const [n,d] of l){const b=el('button',cmd,'',n);b.type='button';b.disabled=true;if(d)el('small',b,'',d)}}
 function menu(){field=null;const u=B.party[who],m=stack[stack.length-1],l=[];let wide=false;aim=null;const add=(n,d,run,off,t,tip)=>l.push({n,d,run,off,t,tip});
   if(m==='root'){add('Attack',u.ready?'It lands harder now':'',()=>target('Attack',t=>give({a:'hit',t})));
     add('Magic',`${u.mp} left`,()=>go('magic'),!u.spells.length);
     if(runesHere().length)add('Runes',runesHere().every(k=>B.rune[k]>0)?'resting':'free',()=>go('runes'));
     add('Guard','then strike hard',()=>give({a:'guard'}),0,0,'A guarded hit does less than half. Your next attack hits much harder and cannot miss.');
     add('Items','',()=>go('items'),!bagList().length);
-    if(o.kind==='wild')add('Run',u.style==='dash'?'You always get away':'',()=>{orders=[];orders[who]={a:'run'};for(let i=0;i<B.party.length;i++)orders[i]=orders[i]||{a:'guard'};who=B.party.length;next()});
+    if(o.kind==='wild')add('Run',u.style==='dash'?'always works':'',()=>{orders=[];orders[who]={a:'run'};for(let i=0;i<B.party.length;i++)orders[i]=orders[i]||{a:'guard'};who=B.party.length;next()});
     if(prev()>=0)add('Back','',back)}
   else if(m==='magic'){wide=true;for(const k of u.spells){const s=SPELLS[k];add(`${s.n} · ${s.mp}`,s.d,()=>{if(s.k==='heal')friend(s.n,t=>give({a:'spell',id:k,t}));else if(s.all||s.k==='buff')give({a:'spell',id:k});else target(s.n,t=>give({a:'spell',id:k,t}))},u.mp<s.mp)}add('Back','',back)}
   else if(m==='runes'){wide=true;for(const k of runesHere())add(RUNES[k].n,B.rune[k]>0?`Ready in ${B.rune[k]} round${B.rune[k]>1?'s':''}`:RUNES[k].d,()=>give({a:'rune',id:k}),B.rune[k]>0);add('Back','',back)}
   else if(m==='items'){wide=true;for(const k of bagList()){const q=ITEMS[k];add(`${q.n} × ${S.map.bag[k]-orders.slice(0,who).filter(z=>z&&z.id===k).length}`,q.d,()=>friend(q.n,t=>give({a:'item',id:k,t}),1))}add('Back','',back)}
   else if(m.aid){wide=true;m.t=null;for(const q of aid(m.aid))add(q.n,q.d,()=>give(q.o),0,m.aid);add('Back','',back);say(`Help ${m.aid.n} with what? Tap again for the first.`)}
   else{wide=true;for(const t of m.l)add(t.foe?fname(t):t.name,t.foe?'':`${Math.round(t.hp)} of ${t.mhp} health`,()=>m.f(t),0,t);add('Back','',back)}
-  cmd.className='srC'+(wide?' wide':'');cmd.replaceChildren();if(m.t)el('p',cmd,'',m.t);
+  cmd.className='srC'+(wide?' wide':'')+(m.t?' ask':'');cmd.removeAttribute('aria-hidden');cmd.replaceChildren();cmd.scrollTop=0;if(m.t)say(m.t);
   for(const q of l){const b=el('button',cmd,'',q.n);b.type='button';if(q.n==='Back')b.className='srBack';if(q.d)el('small',b,'',q.d);b.disabled=!!q.off;b.onclick=()=>{aim=null;q.run()};if(q.tip)FW.tip(b,q.tip);if(q.t){b.onfocus=b.onmouseenter=()=>{aim=q.t}}}
   if(m==='root'&&!gen)say(B.party.length>1?`What does ${u.n} do?`:line.textContent&&B.round===0?line.textContent:'What do you do?');(cmd.querySelector('button:not(:disabled)')||{focus(){}}).focus({preventScroll:true});sync()}
 const go=m=>{stack.push(m);snd('pick');menu()};
 const prev=()=>{for(let i=who-1;i>=0;i--)if(up(B.party[i])&&!(B.party[i].b.sleep>0))return i;return -1};
 /* the cursor of the arrow keys and of a controller. From the commands up to your own people, up again to the foes in the picture */
-const focusOn=b=>{field=null;if(b){aim=null;b.focus({preventScroll:true})}};
+const focusOn=b=>{field=null;if(b){aim=null;b.focus({preventScroll:true});if(b.scrollIntoView)b.scrollIntoView({block:'nearest'})}};
 function onField(f){const a=document.activeElement;field=f;if(a&&a.blur)a.blur();aim=f}
 function move(d){if(!asking())return;const m=stack[stack.length-1],foes=m==='root'||m.aid?alive(B.foes):m.l?m.l.filter(u=>u.foe):[];
   if(field){const i=foes.indexOf(field);if(d==='d'||i<0)focusOn(B.party[who].row);else if(d!=='u')onField(foes[(i+(d==='r'?1:-1)+foes.length)%foes.length]);return}
@@ -1112,8 +1131,8 @@ function friend(n,f,dead){const l=B.party.filter(u=>dead||up(u));if(l.length===1
 const bagList=()=>Object.keys(S.map.bag).filter(k=>ITEMS[k]&&(ITEMS[k].heal||ITEMS[k].mana)&&left(k)>0);
 
 /* ---------- the end of a fight ---------- */
-function finish(r){done={r,at:time};for(const f of B.foes)if(f.gone&&f.fade===1)f.fade=.99;const l=o.sum(r,B)||[];S.auto=S.auto&&!l.hold;cmd.className='srC';cmd.replaceChildren();if(!l.length){close();return}
-  say(l[0]);for(const t of l.slice(1))el('p',cmd,'',t);const b=el('button',cmd,'srGo',r==='lose'?'Get up':'Go on');b.onclick=close;b.focus({preventScroll:true});done.auto=S.auto;sync()}
+function finish(r){done={r,at:time};for(const f of B.foes)if(f.gone&&f.fade===1)f.fade=.99;const l=o.sum(r,B)||[];S.auto=S.auto&&!l.hold;if(!l.length){rest();close();return}
+  cmd.className='srC end';cmd.removeAttribute('aria-hidden');cmd.replaceChildren();say(l[0]);const w=el('div',cmd,'srW');for(const t of l.slice(1))el('p',w,'',t);const b=el('button',cmd,'srGo',r==='lose'?'Get up':'Go on');b.onclick=close;b.focus({preventScroll:true});done.auto=S.auto;sync()}
 function close(){if(shut)return;shut={t:0};root.remove()}
 
 /* ---------- time ---------- */
@@ -1287,9 +1306,9 @@ const ON={battle:wild,rival,_ask:ask,_duel:e=>duel(e.id,null,TALK[e.id].duel),fi
 function useItem(k,ally){const q=ITEMS[k],b=S.map.bag;if(!(b[k]>0))return;const u=ally?friend():me(),o=ally?S.ally:S.hero;if(q.heal){if(u.hp>=u.mhp)return;o.hp=Math.min(u.mhp,u.hp+q.heal)}else if(q.mana){if(u.mp>=u.mmp)return;o.mp=Math.min(u.mmp,u.mp+q.mana)}else if(q.calm)S.map.calm=q.calm;M.take({item:k});snd('heal');FW.save();return true}
 function castHeal(k,by,ally){const c=by?friend():me(),s=SPELLS[k],o=by?S.ally:S.hero;if(c.mp<s.mp)return;const u=ally?friend():me(),t=ally?S.ally:S.hero;if(u.hp>=u.mhp)return;o.mp=c.mp-s.mp;t.hp=Math.min(u.mhp,u.hp+Math.round(s.p+c.mag*1.25));snd(s.el);FW.save()}
 let packTab='Party';
-function pack(){if(!S.hero.id||Scene.on||!M||M.busy()||FW.reading())return;const E=FW.ui.el;FW.dialog.open('Pack',(b,close)=>{const tabs=E('div',b,'srTabs'),body=E('div',b);
+function pack(){if(!S.hero.id||Scene.on||!M||M.busy()||FW.reading())return;const E=FW.ui.el;FW.dialog.open('Pack',(b,close)=>{const tabs=E('div',b,'srTabs'),body=E('div',b,'srBody'),TABS=['Party','Items','Gear','Runes'];let was=packTab;
   const row=(h,n,d)=>{const r=E('div',h),s=E('span',r);E('b',s,'',n);if(d)E('small',s,'',d);return r},btn=(r,n,f,off,tip)=>{const x=FW.ui.btn(r,n,()=>{f();draw()});x.disabled=!!off;if(tip)FW.tip(x,tip);return x};
-  function draw(){const i=[...b.querySelectorAll('button')].indexOf(document.activeElement);tabs.replaceChildren();for(const t of ['Party','Items','Gear','Runes']){const x=FW.ui.btn(tabs,t,()=>{packTab=t;draw()});x.classList.toggle('on',packTab===t);x.setAttribute('aria-pressed',packTab===t)}body.replaceChildren();
+  function draw(){const i=[...b.querySelectorAll('button')].indexOf(document.activeElement),y=was===packTab?body.scrollTop:0;was=packTab;tabs.replaceChildren();for(const t of TABS){const x=FW.ui.btn(tabs,t,()=>{packTab=t;draw()});x.classList.toggle('on',packTab===t);x.setAttribute('aria-pressed',packTab===t)}body.replaceChildren();
     const u=me(),a=friend();if(packTab==='Party'){E('p',body,'srNx',nextStep());const k=E('div',body,'srK');
       for(const [q,al] of [[u,0],[a,1]]){if(!q)continue;const r=row(k,`${q.n}, level ${q.lv}`,al?'Walks with you and keeps a third of the gold.':`${need(q.lv)-S.hero.xp} experience to level ${q.lv+1}`);if(al)btn(r,'Part ways',()=>{close();part()});
         const st=E('small',r,'srRow');st.style.flex='1 0 100%';for(const [n,v] of [['Health',q.hp+'/'+q.mhp],['Magic points',q.mp+'/'+q.mmp],['Attack',q.atk],['Defense',q.def],['Magic',q.mag],['Speed',q.spd]])E('span',st,'',`${n} ${v}`).style.flex='0 0 auto';
@@ -1300,13 +1319,16 @@ function pack(){if(!S.hero.id||Scene.on||!M||M.busy()||FW.reading())return;const
     if(packTab==='Runes'){const k=E('div',body,'srK');E('p',body.firstChild,'',`${S.runes.length} of 7 runes. They cost nothing to use, then rest a few rounds.`);for(const x of S.runes)row(k,RUNES[x].n,RUNES[x].d+(u.el===x?' You were born to it, so it rests one round less.':''));if(a)for(const x of S.rv[S.ally.id].bag)row(k,`${RUNES[x].n}, lent by ${a.n}`,RUNES[x].d);
       const met=IDS.filter(x=>S.rv[x].met);if(met.length){E('h3',k,'','The others you have met');for(const x of met)row(k,WHO[x].name,[S.ally.id===x?'Walks with you.':`Found in ${where(x)}.`,SPITE[x]===S.hero.id?'Cannot stand you.':SPITE[x]===S.ally.id?`Cannot stand ${WHO[S.ally.id].name}.`:'',S.rv[x].beat?`Beaten ${S.rv[x].beat} time${S.rv[x].beat>1?'s':''}.`:''].filter(Boolean).join(' '))}
       const ch=Object.keys(S.chords);if(ch.length){E('h3',k,'','Rung together');row(k,ch.join(', '),'Two different elements in the same round, one from each of you.')}}
-    const f=[...b.querySelectorAll('button')][i];if(i>=0&&f&&!f.disabled)f.focus()}
-  draw();const x=FW.ui.btn(E('div',b),'Close',()=>close());x.style.marginTop='8px';x.setAttribute('autofocus','')})}
+    body.scrollTop=y;const f=[...b.querySelectorAll('button')][i];if(i>=0&&f&&!f.disabled)f.focus()}
+  draw();const x=FW.ui.btn(E('div',b),'Close',()=>close());x.style.marginTop='8px';x.setAttribute('autofocus','');
+  MAPS.steady(body,TABS.map(t=>()=>{packTab=t;draw()}),(t=>()=>{packTab=t;draw()})(packTab))})}
 
 /* ---------- choosing one of the seven ---------- */
 const DOTS=(id,k)=>{const l=IDS.map(q=>WHO[q].m[k]),a=Math.min(...l),z=Math.max(...l),n=1+Math.round((WHO[id].m[k]-a)/(z-a)*4);return '●'.repeat(n)+'○'.repeat(5-n)};
 function choosing(P){const r=FW.ui.el('div',P.main,'srB'),line=FW.ui.el('div',r,'srLine','Seven were called. Which one are you?'),p=FW.ui.el('div',r,'srP srWho');C={i:Math.floor(Math.random()*7),t:0,r,p,draw(){const id=IDS[C.i],w=WHO[id],s1=SPELLS[LEARN[w.rune][0]];p.replaceChildren();const E=FW.ui.el;E('h2',p,'',w.name);E('p',p,'',w.line);const s=E('div',p,'srS');for(const [k,n] of [['hp','Health'],['atk','Attack'],['def','Defense'],['mag','Magic'],['spd','Speed']]){const q=E('span',s,'',n),d=E('i',q,'',DOTS(id,k));d.setAttribute('aria-label',(DOTS(id,k).match(/●/g)||[]).length+' of 5')}
-    E('p',p,'muted',`Born to ${w.rune}. Starts with ${s1.n}: ${s1.d[0].toLowerCase()+s1.d.slice(1)}`);if(hadOld()&&!S.map.seen.old)E('p',p,'muted','This is a new game. Your old tower climb is still saved in this browser.');const b=E('div',p,'row'),l=FW.ui.btn(b,'◀',()=>turn(-1)),g=FW.ui.btn(b,`Be ${w.name}`,()=>begin(id));l.setAttribute('aria-label','The one before');FW.ui.btn(b,'▶',()=>turn(1)).setAttribute('aria-label','The next one');g.focus({preventScroll:true})}};C.draw()}
+    E('p',p,'muted',`Born to ${w.rune}. Starts with ${s1.n}: ${s1.d[0].toLowerCase()+s1.d.slice(1)}`);if(hadOld()&&!S.map.seen.old)E('p',p,'muted','This is a new game. Your old tower climb is still saved in this browser.');const b=E('div',p,'row'),l=FW.ui.btn(b,'◀',()=>turn(-1)),g=FW.ui.btn(b,`Be ${w.name}`,()=>begin(id));l.setAttribute('aria-label','The one before');FW.ui.btn(b,'▶',()=>turn(1)).setAttribute('aria-label','The next one');g.focus({preventScroll:true})}};fitChoice();addEventListener('resize',fitChoice)}
+/* the panel is as tall as the longest of the seven needs, so nothing moves while you look through them */
+function fitChoice(){if(!C){removeEventListener('resize',fitChoice);return}const i=C.i;let h=0;C.p.style.minHeight='';for(C.i=0;C.i<7;C.i++){C.draw();h=Math.max(h,C.p.offsetHeight)}C.i=i;C.p.style.minHeight=h?h+'px':'';C.draw()}
 const turn=d=>{C.i=(C.i+d+7)%7;snd(WHO[IDS[C.i]].rune);C.draw()};
 function begin(id){S.hero.id=id;const land=id==='vey'||id==='selwin'?'kestrin':'vey';M.set('me_'+id);M.set('land_'+land);S.rv[land].bag=['gale'];WORLD.hero.look=WHO[id].look;heal();C.r.remove();C=null;S.map.seen={};M.go('hall','M');FW.saveNow();snd('level')}
 function drawChoice(g,V){const p=C.p.getBoundingClientRect(),c=FW.panes.main.canvas.getBoundingClientRect(),ph=p.height&&c.height?Math.min(V.h*.62,(c.bottom-p.top)/c.height*V.h):V.h*.4,H=V.h-ph;backdrop(g,V,'tower',H*.62);const n=7,gap=Math.min(74,(V.w-20)/n),z=Math.min(1.7,H/120),cx=V.x0+V.w/2,calm=FW.reducedMotion();C.sp=[];
@@ -1315,7 +1337,7 @@ function drawChoice(g,V){const p=C.p.getBoundingClientRect(),c=FW.panes.main.can
 
 const HOW1=['Walk with the arrow keys or WASD, or tap where you want to go.','Tap a person, a door or a chest to use it. On the keyboard, face it and press E.','Fights find you outside of town. Take your time in them: nothing moves until you choose.'];
 const GAME={
-  id:'sevenrunes2',name:'Seven Runes',version:'v0.22',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
+  id:'sevenrunes2',name:'Seven Runes',version:'v0.23',saveTag:'SRN2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Scene.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   defaults:()=>({map:MAPS.fresh(WORLD),hero:{id:'',lv:1,xp:0,hp:0,mp:0,w:'stick',a:'robe',c:'',less:{}},ally:{id:'',hp:0,mp:0},runes:[],rv:Object.fromEntries(IDS.map(k=>[k,{met:0,beat:0,at:0,bag:[]}])),lore:{},chords:{},rest:['inn','M'],pace:1,auto:false,sound:true,n:{fights:0,won:0,duels:0,falls:0,secs:0}}),
@@ -1816,7 +1838,7 @@ function pad(o){const c=o.canvas,host=c.parentElement,B=o.buttons||[],LS='pads:'
   nudge=(a,x)=>{if(a.type==='range'){const st=+a.step||1;a.value=+a.value+x*st*(((+a.max||100)-(+a.min||0))/st>20?Math.ceil(((+a.max||100)-(+a.min||0))/st/20):1)}else a.selectedIndex=Math.max(0,Math.min(a.options.length-1,a.selectedIndex+x));for(const k of ['input','change'])a.dispatchEvent(new Event(k,{bubbles:true}))};
   s.frame=now=>{const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const d=s.raw=s.play?null:read();if(d&&d.any){if(dev!=='pad')dev='pad';lastInput=Date.now();if(saverOn)exitSaver()}
     const win=[...document.querySelectorAll('#splash,.modal')].pop()||[...document.querySelectorAll('.fwStop')].find(q=>!q.hidden),direct=s.live=B.length>0&&!nav&&!win&&!reading()&&(!o.when||!!o.when());
-    box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
+    box.hidden=!(touched&&thumbs()&&dev!=='pad'&&free());document.body.classList.toggle('fwPadOn',!box.hidden);if(!box.hidden)for(const b of B)b.el.hidden=!!(b.hide&&safe(b.hide,false));else if(st)rest();
     if(!d||dev!=='pad'){letUp();cross.hidden=true;if(!d)nav=false;return}
     if(!told&&d.any&&!win){told=true;toast(B.length?'Controller on. Start switches between playing and the buttons on the page':'Controller on. The stick moves the cross, the d-pad walks the buttons, A presses, B goes back',6000,{sys:1})}
     if(wait&&!d.go&&!d.back&&!Object.values(d.b).some(Boolean))wait=false;const edge=k=>d[k]&&!was[k],edgeB=i=>d.btn(i)&&!(was.btns||[])[i],r=win||(direct?null:document.body),A=GAME.pad||{};
@@ -1879,9 +1901,19 @@ function fpsMeter(){let m=$('fwFps');if(!P.showFps){if(m)m.remove();return}if(!m
 function catchUp(){if(!GAME.offlineCapSec)return;const real=(Date.now()-_lastSeen)/1000,away=Math.min(GAME.offlineCapSec,real);_lastSeen=Date.now();
   if(away<10||tele.played<3)return;tele.offline(away);const msg=safe(()=>GAME.offline(away),'');if(real>=72000&&GAME.recap&&!welcome){welcome={sec:real,msg};if(msg)note(msg)}else if(msg)toast(msg,6000)}
 
+/* ---------- back to the page with all games ----------
+   Only on the public site; HOME is '' anywhere else and nothing shows. The browser's own back is never touched. "All games" saves, then goes back in the tab's history to the front page the game was opened from, so that page stands as it was left; a game opened from a link just opens the front page */
+const HOME=/\.github\.io$/.test(location.hostname)?location.origin+'/':'',isHome=u=>!!HOME&&String(u||'').split(/[?#]/)[0].replace(/index\.html$/,'')===HOME;
+function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.currentEntry?n.currentEntry.index:0,at=i>0?safe(()=>n.entries().slice(0,i).reverse().find(e=>isHome(e.url)),null):null;
+  let left=false,t=0;const go=()=>{clearTimeout(t);if(!left)location.href=HOME};
+  if(!at&&(n||!isHome(document.referrer)||history.length<2))return go();
+  addEventListener('pagehide',()=>{left=true;clearTimeout(t)},{once:true});t=setTimeout(go,1500);
+  try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
+function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const tabs=ui.el('div',b,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
   const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
@@ -1960,6 +1992,7 @@ function boot(){
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
+    homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -1970,6 +2003,7 @@ function boot(){
   .catch(e=>{console.error(e);splash(100,'Failed to start: '+e.message)})}
 addEventListener('storage',e=>{if(e.key===K(slotKey(slot)+':owner')&&e.newValue&&e.newValue!==TAB)lostOwner()});
 addEventListener('beforeunload',saveNow);
+addEventListener('pagehide',()=>{if(booted)saveNow()}); // iPhones send no beforeunload
 document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){_lastSeen=Date.now();saveNow()}else{prev=performance.now()}});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
