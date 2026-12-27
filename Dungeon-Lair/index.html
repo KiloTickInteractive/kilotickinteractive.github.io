@@ -137,6 +137,8 @@ html[data-motion="reduced"] *{animation-duration:.01ms!important;animation-itera
 .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--warn);border:1px solid var(--bg)}
 /* the digs left: the biggest number up there */
 #dlDigs b{font-size:calc(20px*var(--fs));line-height:1;color:var(--accent)}#dlDigs.none b{color:var(--bad);text-decoration:underline}
+/* the digs left: the biggest number up there */
+#dlDigs b{font-size:calc(20px*var(--fs));line-height:1;color:var(--accent)}#dlDigs.none b{color:var(--bad);text-decoration:underline}.dlPhone #dlDigs .lb{display:inline}
 /* tools: picture, name, price */
 .pane[data-pane="side"]{padding-right:2px}
 .dlLab{color:var(--muted);font-size:calc(12px*var(--fs));margin:7px 2px 3px}
@@ -1116,12 +1118,13 @@ function findJob(m){const taken=imps.map(o=>o.job),R=floorTo(HEART),A=floorTo(m.
 /* one imp goes a step nearer. True when it stands beside the goal */
 function goTo(m,g,dt){const f=floorTo(g);if(m.p<1&&(m.p+=N.imp.speed*(m.load?.85:1)*rv('quick',1)*dt)<1)return false;m.p=1;m.c=m.n;if(f[m.c]<0){m.lost=1;return false}if(f[m.c]<=1)return true;for(const j of near[m.c])if(f[j]>=0&&f[j]<f[m.c]){m.n=j;m.p=0;break}return false}
 const bank=m=>{const l=m.load;m.load=null;S.gold+=l.g;S.mana+=l.m;S.hg=Math.max(0,S.hg-l.g);S.hm=Math.max(0,S.hm-l.m);if(l.g>0)float(HEART,'+'+FW.fmt(l.g),'--warn');if(l.m>0)float(HEART,'+'+FW.fmt(l.m),'--info');sfx('gold')};
+const doorstep=()=>near[HEART].find(j=>S.t[j]===T_FLOOR)??HEART;   // imps wait beside the Heart, not on it
 function runImps(dt){const qk=rv('quick',1);
-  while(imps.length<S.imps)imps.push({c:HEART,n:HEART,p:1,job:-1,how:'',idle:imps.length*.15,t:0,load:null});
+  while(imps.length<S.imps){const c=doorstep();imps.push({c,n:c,p:1,job:-1,how:'',idle:imps.length*.15,t:0,load:null})}
   while(imps.length>S.imps){const m=imps.pop();if(m.load)bank(m)}
   if((S.hg>0||S.hm>0)&&!imps.some(m=>m.load)){S.gold+=S.hg;S.mana+=S.hm;S.hg=S.hm=0}   // what was on the way when the page closed
   for(const m of imps){
-    if(S.t[m.c]!==T_FLOOR||S.t[m.n]!==T_FLOOR||m.lost){m.c=m.n=HEART;m.p=1;m.lost=0;m.job=-1;if(m.load)bank(m)}
+    if(S.t[m.c]!==T_FLOOR||S.t[m.n]!==T_FLOOR||m.lost){m.c=m.n=doorstep();m.p=1;m.lost=0;m.job=-1;if(m.load)bank(m)}
     if(m.job>=0&&!(m.how==='jam'?jammed(m.job):S.t[m.job]&&(m.how===''?marked(m.job):m.how==='free'?planOn():!marked(m.job)&&(S.impsOn||m.job===S.plot))))m.job=-1;
     if(m.job<0&&!m.home){if((m.idle-=dt)>0)continue;m.idle=S.mk.length?.1:.4;m.t=0;const q=m.load&&m.load.n>=N.imp.bag?null:findJob(m);if(q)[m.job,m.how]=q;else if(m.load)m.home=1;else if(floorTo(HEART)[m.c]>2)goTo(m,HEART,dt+m.idle),m.idle=0;if(m.job<0&&!m.home)continue}
     if(m.home){if(!m.load)m.home=0;else if(goTo(m,HEART,dt)){bank(m);m.home=0}continue}
