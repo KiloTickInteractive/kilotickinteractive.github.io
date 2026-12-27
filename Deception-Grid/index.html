@@ -1387,7 +1387,7 @@ function checkFeats(){let n=0;if(!S.legacies)STEPS.forEach((q,i)=>{if(!S.step[i]
   for(const h in HOUSES)if(!S.news[h]&&houseOpen(h)){S.news[h]=1;if(h!=='hall')tell(`New house: ${HOUSES[h].name}. ${HOUSES[h].hidden?'It was always there. ':''}Choose it when you pass on the manor.`,5000)}
   LETTERS.forEach((l,i)=>{if(!S.letters[i]&&l[0]()){S.letters[i]=1;tell('A letter has come. It is in the Book.',5000);sfx('knock')}});
   if(n)recalc()}
-const STEPLINE=[TOUCH?'Tap the springboard when he stands on it':'Press 1 when he stands on the springboard',TOUCH?'Tap 1, then 2 while he flies: a chain of 3':'Press 1, then 2 while he flies: a chain of 3','Spend your gold: Upgrades','Clear night 1 for a new trap','Pause, and drag the statue behind a trap','Throw someone into the furniture','Pick a secret','Buy a pressure plate: Traps','Taunt them all onto one trap','Find 4 recipes: two different hits in a row','Give a trap level 5: Traps','Choose a dance and finish a figure','Answer whoever knocks','String a tripwire: Traps','Beat the Bailiff on night 10'];
+const STEPLINE=[TOUCH?'Tap the springboard when somebody stands on it':'Press 1 when somebody stands on the springboard',TOUCH?'Tap 1, then 2 in mid-flight: a chain of 3':'Press 1, then 2 in mid-flight: a chain of 3','Spend your gold: Upgrades','Clear night 1 for a new trap','Pause, and drag the statue behind a trap','Throw someone into the furniture','Pick a secret','Buy a pressure plate: Traps','Taunt them all onto one trap','Find 4 recipes: two different hits in a row','Give a trap level 5: Traps','Choose a dance and finish a figure','Answer whoever knocks','String a tripwire: Traps','Beat the Bailiff on night 10'];
 function hint(){
   const L=TUNE.legacy;
   if(R.arrange)return S.dance&&FLOORS[S.dance]&&!(R.laid&&R.laid[S.dance])?`For the ${DANCES[S.dance].name}, +60%: ${FLOORS[S.dance][1]}`:'';
@@ -1748,7 +1748,7 @@ const fitS=s=>s*(s>=20?1+(LS-1)*.45:LS);
 function label(g,t,x,y,s,col,al='center'){t=String(t);if(!t)return y;s=fitS(s);g.font=`700 ${s}px system-ui,sans-serif`;let w=g.measureText(t).width;const mw=V.w-16;if(w>mw){s*=mw/w;g.font=`700 ${s}px system-ui,sans-serif`;w=mw}
   const px=AT[0]+x,py=AT[1]+y;let q;if(UP){const c=onPic(UP[0],UP[1]);q=[c[0]+px-UP[0],c[1]+py-UP[1]]}else q=onPic(px,py);
   const lo=V.x0+6,hi=V.x0+V.w-w-6,l=al==='center'?q[0]-w/2:al==='right'?q[0]-w:q[0],dx=clamp(l,lo,Math.max(lo,hi))-l,dy=clamp(q[1],V.y0+s+2,V.y0+V.h-6)-q[1];
-  g.textAlign=al;g.lineWidth=3;g.strokeStyle='#000a';const turned=ROT&&!UP;if(turned){g.save();g.translate(x,y);g.rotate(-Math.PI/2)}const tx=turned?dx:x+dx,ty=turned?dy:y+dy;g.strokeText(t,tx,ty);g.fillStyle=col;g.fillText(t,tx,ty);if(turned)g.restore();return y+dy}
+  g.textAlign=al;g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#000a';const turned=ROT&&!UP;if(turned){g.save();g.translate(x,y);g.rotate(-Math.PI/2)}const tx=turned?dx:x+dx,ty=turned?dy:y+dy;g.strokeText(t,tx,ty);g.fillStyle=col;g.fillText(t,tx,ty);if(turned)g.restore();return y+dy}
 /* several lines, centred; returns where the next one would go */
 function para(g,t,x,y,s,col,max=700){const z=fitS(s);g.font=`700 ${z}px system-ui,sans-serif`;const out=[];let l='';for(const w of String(t).split(' ')){const q=l?l+' '+w:w;if(l&&g.measureText(q).width>max){out.push(l);l=w}else l=q}if(l)out.push(l);for(const q of out){label(g,q,x,y,s,col);y+=z*1.28}return y}
 const ring=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()},dash=(g,a)=>g.setLineDash(a||[]);
