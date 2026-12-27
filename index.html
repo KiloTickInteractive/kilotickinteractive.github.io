@@ -100,12 +100,15 @@ const GAMES=[
  {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
   // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
   on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
- {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'}, // id sevenrunes is the old tower climb
+ {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'},// id sevenrunes is the old tower climb
+ {dir:'Stone-by-Day',best:'side',tags:'Action,Many taps,Early look: demo,Controller',id:'stone-by-day',name:'Stone by Day',line:'Statue by day, gargoyle by night.',
+  // it leaves the mark as soon as its page opens, so "started" asks that the statue has woken once
+  on:()=>slots(GAMES.find(g=>g.id==='stone-by-day')).some(s=>JSON.parse(s.raw).state.opened>0)},
 ];
-/* best = what a game plays best on, shown on its picture: any (phone or computer), keys, mouse, pad (only for a game that really reads a controller), all (any of them, a controller too).
+/* best = what a game plays best on, shown on its picture: any (phone or computer), keys, mouse, pad (only for a game that really reads a controller), all (any of them, a controller too), side (keys or a controller, and a phone held sideways).
    rough:1 = hard to play on a phone; on a touch screen the badge then says so. Check both again whenever a game's controls or phone layout change. */
 const ICON={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',keys:'<rect x="1.5" y="6" width="21" height="12" rx="2"/><path d="M5 10h.01M8.5 10h.01M12 10h.01M15.5 10h.01M19 10h.01M7 14h10"/>',mouse:'<rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/><path d="M12 6.5v3.5"/>',pad:'<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a2.6 2.6 0 0 1-4.6 1L15 15H9l-1.7 2a2.6 2.6 0 0 1-4.6-1l-.6-3A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>'};
-const BEST={any:['phone','Phone or computer'],keys:['keys','Best with a keyboard'],mouse:['mouse','Best with a mouse'],pad:['pad','Best with a controller'],all:['pad','Phone, computer or controller']};
+const BEST={any:['phone','Phone or computer'],keys:['keys','Best with a keyboard'],mouse:['mouse','Best with a mouse'],pad:['pad','Best with a controller'],all:['pad','Phone, computer or controller'],side:['pad','Keyboard or controller','Turn your phone sideways']};
 const SITE=/\.github\.io$/.test(location.hostname)?'':'https://kilotickinteractive.github.io/'; // a copy opened elsewhere still leads to the games
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // a game writes a save as soon as its page opens, so "started" also asks for the mark it leaves when Play is pressed. Games' own keys are only read here; only Load saves writes them
@@ -118,7 +121,7 @@ for(const g of GAMES){
   const a=el('article'),pic=el('div','pic'),img=el('img'),txt=el('div','txt'),go=g.go=el('a','go');
   img.loading='lazy';img.decoding='async';img.alt='';img.src='pictures/'+g.dir+'.jpg';pic.append(img);
   go.href=SITE+g.dir+'/';txt.append(el('h2','',g.name),go,el('p','',g.line));
-  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);const best=el('div','best'),[icon,word]=BEST[g.best],hard=g.rough&&finger.matches;best.classList.toggle('hard',!!hard);best.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[icon]+'</svg>';best.append(el('span','',word+(hard?'. Hard on a phone':'')));pic.append(best);a.append(pic,txt);pic.g=g;g.pic=pic;
+  const tags=el('ul','tags');for(const t of g.tags.split(','))tags.append(el('li','',t));tags.append(g.time=el('li','time'));txt.append(tags);const best=el('div','best'),[icon,pc,ph]=BEST[g.best],word=ph&&finger.matches?ph:pc,hard=g.rough&&finger.matches;best.classList.toggle('hard',!!hard);best.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[word===ph?'phone':icon]+'</svg>';best.append(el('span','',word+(hard?'. Hard on a phone':'')));pic.append(best);a.append(pic,txt);pic.g=g;g.pic=pic;
   document.getElementById('games').append(a);
 }
 // a moving picture is only fetched when its card is in view, and only plays there
