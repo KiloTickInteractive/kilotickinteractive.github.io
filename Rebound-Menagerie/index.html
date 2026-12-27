@@ -977,7 +977,7 @@ function events(){let hold=0;stamp++;for(const e of w.ev){const u=e.u||e.b;
   w.ev=[];if(hold&&!calm())stop=hold/S.pace;sync();return hold>0}
 
 /* ---------- words and buttons ---------- */
-function text(){if(st==='end')return over==='win'?'':'';if(t<say_[1])return say_[0];if(later.length&&st==='aim'){const [s,d]=later.shift();tell(s,d);return s}
+function text(){if(st==='end')return '';/* how to do it comes before who it is */const learn=st==='aim'&&cur&&!S.n.shots||st==='fly'&&mine&&!mine.used&&!usedTrick&&S.n.tricks<2;if(!learn&&t<say_[1])return say_[0];if(!learn&&later.length&&st==='aim'){const [s,d]=later.shift();tell(s,d);return s}
   const pad=Pads.on,N=Pads.names;if(st==='aim'&&cur){const many=ready().length>1&&S.n.fights<4;
     if(S.n.shots<4)return `${cur.name}: `+(pad?`aim with the stick, then ${N[0]}.`:S.aim==='point'?(Fight.touch?'slide to aim, let go to fly.':'point and click.'):Fight.touch?'pull back anywhere, then let go.':'pull back anywhere with the mouse, or arrow keys and Space.');
     if(S.n.fights<3&&w.round===2&&!S.met.lines)return 'The red dashes are where they go next. Get out of the way, or push them.';
@@ -1157,7 +1157,7 @@ function pack(){if(!M||M.busy()||Fight.on||FW.reading())return;fitting=null;cons
 function useItem(id,k){const q=ITEMS[id];if(!(S.map.bag[id]>0))return;const up=(k,n)=>{const m=me(k).mhp;S.team[k].hp=Math.max(S.team[k].hp,Math.min(m,S.team[k].hp+n))};if(q.heal)up(k,q.heal);else for(const x of along())up(x,q.all);M.take({item:id});snd('heal');FW.save()}
 
 const GAME={
-  id:'reboundrpg',name:'Rebound Menagerie',version:'v0.17',saveTag:'RBM2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
+  id:'reboundrpg',name:'Rebound Menagerie',version:'v0.18',saveTag:'RBM2',saveVersion:1,slots:3,offlineCapSec:0,look:true,gameFirst:true,toastDrop:()=>Fight.on?56:0,
   layout:{areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)',mobile:{maxWidth:900,areas:'"hud" "main"',cols:'1fr',rows:'auto minmax(0,1fr)'},
     panes:{hud:{bare:true},main:{bare:true,label:'Map',canvas:{w:640,h:448,fill:{minW:352,minH:352}}}}},
   defaults:()=>({map:MAPS.fresh(WORLD),lv:1,xp:0,team:{dump:{on:1,hp:46,a:'',t:''},fidget:{on:0,hp:30,a:'',t:''},hush:{on:0,hp:34,a:'',t:''}},met:{},rest:['vet','M'],pace:1,aim:'pull',sound:true,n:{fights:0,won:0,falls:0,shots:0,tricks:0,secs:0}}),
