@@ -582,7 +582,7 @@ function foeArt(g,f,a){const x=lerp(f.px,f.x,a)+(f.shake>0?Math.sin(f.shake*90)*
 function shotArt(g,q){if(q.jet){const d=Math.sign(q.vx),t=G.now;for(let i=0;i<9;i++){const X=q.x-d*i*12,Y=q.y+Math.sin(t*30+i*1.1)*3;rect(g,INK,X-8,Y-7,16,14)}for(let i=0;i<9;i++){const X=q.x-d*i*12,Y=q.y+Math.sin(t*30+i*1.1)*3;rect(g,'#5fb4d6',X-7,Y-5,14,10);rect(g,'#e8fbff',X-7,Y-2,14,3)}return}if(q.wait>0){const y=W.top*T;g.save();g.globalAlpha=.9;rect(g,INK,q.x-13,y-5,26,6);rect(g,FW.css('--warn'),q.x-11,y-3,22,3);poly(g,[[q.x-8,y-26],[q.x+8,y-26],[q.x,y-12]],INK);poly(g,[[q.x-5,y-24],[q.x+5,y-24],[q.x,y-15]],FW.css('--warn'));g.restore();return}
   if(q.kind==='wave'){const w=Math.sin(q.t*30)*3;g.save();g.translate(q.x,q.y+12);g.scale(Math.sign(q.vx),1);sprite(g,[['#e6b86a',[-20,0],[-10,-14],[2,-26+w],[14,-28+w],[8,-16],[14,0]],['#f6dc9a',[-8,-2],[2,-16],[9,-22+w],[4,-10],[6,-2]]],3);g.restore();return}
   if(SHOT[q.kind]){g.save();g.translate(q.x,q.y);g.rotate(q.kind==='boulder'?q.spin||0:q.kind==='rock'?q.t*7:Math.atan2(q.vy,q.vx));SHOT[q.kind](g);g.restore();if(q.thrown)rect(g,'#dffcf6',q.x-2,q.y-2,4,4);return}
-  g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(q.vy,q.vx));if(q.mine){g.globalAlpha=Math.min(1,q.t*5);poly(g,[[10,0],[-4,-20],[2,0],[-4,20]],INK);poly(g,[[7,0],[-3,-15],[3,0],[-3,15]],'#dffcf6')}else sprite(g,[['#f4dc9a',[-14,-3],[6,-3],[6,-7],[16,0],[6,7],[6,3],[-14,3]]],2.5);g.restore()}
+  g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(q.vy,q.vx));if(q.mine){g.globalAlpha=Math.min(1,q.t*5);poly(g,[[10,0],[-4,-20],[2,0],[-4,20]],INK);poly(g,[[7,0],[-3,-15],[3,0],[-3,15]],'#dffcf6')}else SHOT.shard(g);g.restore()}
 
 /* ---- light: one soft colour over everything, with lamps cut out of it ---- */
 let lm=null;
@@ -3214,7 +3214,7 @@ function foeStep(f,dt){f.px=f.x;f.py=f.y;f.t+=dt;f.shake=Math.max(0,f.shake-dt);
   if(Math.abs(f.y-h.y)>700)return;if(f.burn>0){f.burn-=dt;f.hp-=TABLE.claw.fire.burn*dt/2;if(Math.random()<dt*9)FW.fx.burst(f.x,f.y-6,1,'#ffb35c');if(f.hp<=0){foeGone(f);return}}
   if(f.kind==='dummy')return;if(W.kit&&footing(f,dt))return;if(f.daze>0){f.daze-=dt;f.vx=toward(f.vx,0,600*dt);if(f.vx)walk(f,f.vx,dt,9);return}if(f.kind==='keeper'){keeperStep(f,dt);return}const K=KINDS[f.kind];if(K){f.k.boss?bossStep(f,dt):K.tick(f,dt,h,off);return}
   const home=(f.d.x+.5)*T;f.vx=toward(f.vx,0,900*dt);
-  if(f.kind==='reed'){f.dir=Math.sign(h.x-f.x)||1;const see=sees(f,h,430,70);if(f.warn>0){f.warn-=dt;if(f.warn<=0){f.warn=0;G.shots.push({x:f.x+f.dir*24,y:f.y-3,vx:f.dir*f.k.shot,vy:0,t:3});sfx('shot')}}else if((f.wait-=dt)<=0&&see){f.wait=f.k.every*off.every;f.warn=f.k.warn}}
+  if(f.kind==='reed'){f.dir=Math.sign(h.x-f.x)||1;const see=sees(f,h,430,70);if(f.warn>0){f.warn-=dt;if(f.warn<=0){f.warn=0;G.shots.push({x:f.x+f.dir*24,y:f.y-3,vx:f.dir*f.k.shot,vy:0,t:3,kind:'bolt'});sfx('shot')}}else if((f.wait-=dt)<=0&&see){f.wait=f.k.every*off.every;f.warn=f.k.warn}}
   else{let v=f.vx+f.dir*f.k.speed*off.speed*(Math.abs(f.vx)>60?0:1);
     if(!f.fly){const nx=f.x+v*dt,s=Math.sign(v)||1,c=Math.floor((nx+s*f.k.w/2)/T),r=Math.floor((f.y+f.k.h/2+2)/T);if(tile(c,r-1)||!tile(c,r)||Math.abs(nx-home)>3.5*T&&Math.sign(nx-home)===s){if(!f.vx)f.dir*=-1;f.vx=0}else f.x=nx}
     else{f.x+=v*dt;if(Math.abs(f.x-home)>2.5*T)f.dir=f.x>home?-1:1;f.y=f.d.y*T-f.k.h/2-70+Math.sin(f.t*2.2)*16}}
@@ -3229,7 +3229,7 @@ function keeperStep(f,dt){const h=G.h,k=f.k,ground=W.top*T-k.h/2,L=W.arena[0]*T+
   if(f.mode==='rise'){goal(f.x,high,260);if(f.m<=0)f.mode='rest',f.m=k.rest}
   else if(f.mode==='rest'){f.dir=Math.sign(h.x-f.x)||1;goal(Math.max(L,Math.min(R,h.x-f.dir*240)),high+Math.sin(f.t*2)*14,330);if(f.m<=0){f.mode=['swoop','fan','swoop','gale'][f.n++%4];f.again=mad&&f.mode==='swoop'?1:0;aim(f)}}
   else if(f.warn>0){f.warn-=dt;if(f.mode==='swoop'&&f.warn>k.lock){f.ax=h.x;f.ay=h.y}if(f.mode==='swoop')f.x-=f.dir*50*dt;if(f.warn<=0){sfx(f.mode==='gale'?'gale':'shot');if(f.mode==='swoop'){f.m=1.1;const s=k.swoop*(mad?1.15:1),l=Math.hypot(f.ax-f.x,f.ay-f.y)||1;f.vx=(f.ax-f.x)/l*s;f.vy=(f.ay-f.y)/l*s}
-      if(f.mode==='fan'){const n=k.fan+(mad?2:0),a=Math.atan2(h.y-f.y,h.x-f.x);for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.24;G.shots.push({x:f.x,y:f.y+4,vx:Math.cos(b)*k.fanFast,vy:Math.sin(b)*k.fanFast,t:4})}f.m=.5}if(f.mode==='gale')f.m=k.gale}}
+      if(f.mode==='fan'){const n=k.fan+(mad?2:0),a=Math.atan2(h.y-f.y,h.x-f.x);for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.24;G.shots.push({x:f.x,y:f.y+4,vx:Math.cos(b)*k.fanFast,vy:Math.sin(b)*k.fanFast,t:4,kind:'bolt'})}f.m=.5}if(f.mode==='gale')f.m=k.gale}}
   else if(f.mode==='swoop'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.x=Math.max(L-30,Math.min(R+30,f.x));if(f.y>=ground-4){f.y=ground-4;f.vy=-Math.abs(f.vy)*.55}if(f.m<=0){if(f.again-->0)aim(f);else{f.mode='rest';f.m=k.rest*(mad?.7:1)}}
     const cold=coldStone(h);if(touchFoe(f)){if(cold){f.mode='stun';f.m=k.stun;FW.fx.shake(.25);sfx('thud')}else{f.again=0;f.vy=-Math.abs(f.vy)-120;f.vx*=.4;f.m=Math.min(f.m,.35)}}return}
   else if(f.mode==='gale'){goal(Math.min(R,(W.arena[1]-6)*T),high+40,300);if(f.m<=0){f.mode='rest';f.m=k.rest*(mad?.7:1)}}
@@ -3429,9 +3429,10 @@ const ICON={jump:'<svg viewBox="0 0 24 24"><path d="M12 3 21 13H15V21H9V13H3Z"/>
 function opening(){S.still=false;S.time=TABLE.clock.day-5;S.opened=0;goArea('town','fresh');G.h.asleep=true;G.name=null;G.wipe=1}
 const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel's name
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.13 demo',
+  id:'stone-by-day',name:'Stone by Day',version:'v0.14 demo',
  /* What's new, for players, newest first: one entry per version (framework/README.md, "What's new") */
  changes:[
+  {v:'v0.14',d:'2026-12-28',t:["Every arrow is a real arrow now, like the ones from the walls. The yellow arrow signs are gone."]},
   {v:'v0.13',d:'2026-12-28',t:["The quick turn is much easier: he hangs in the air for a moment as he turns to stone, and an arrow shows when to press jump. A press a little early or late counts too.","Open sky no longer stops his head. Where a place ends, you see rock.","Doors say where they lead. A way back shows a house and lit steps, a way on shows arrows.","Fixed: a few creatures hung in the air. Who walks now stands on the ground and falls when the floor breaks, who hovers beats its wings. Some gaps in walls are closed.","Nothing starts an attack from outside the picture any more. Arrows, boulders and charges that come in from outside are announced at its edge, and boulders look like boulders."]},
   {v:'v0.12',d:'2026-12-28',t:["Moonlight no longer looks like sunlight. It is faint, with dotted edges and no bright floor. A strong beam always means stone.","Bricks that need light show three falling rays now, bricks that need shade show them crossed out. Moonlight holds them too, so the old sun and moon were misleading."]},
   {v:'v0.11',d:'2026-12-27',t:["New: this page. It is on the title screen and in Settings, and a ◆ shows when there is something you haven't read."]},
