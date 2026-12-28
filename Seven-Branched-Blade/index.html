@@ -223,7 +223,7 @@ const TOUCH=typeof matchMedia==='function'&&matchMedia('(hover:none)').matches;
 /* Seven-Branched Blade. Order of this file: GAME (framework hooks), balance and content tables, simulation, sound, drawing, screens. */
 const HOWFIRST=['Your ninja runs and slashes alone. Beat the boss at the end of each road.','Foes drop XP. Spend it on the upgrades below.',(TOUCH?'Tap the road':'Press Space')+' for a dash cut when the button lights up.'];
 const GAME={
-  id:'sbb',name:'Seven-Branched Blade',version:'v0.28',gameFirst:true,saveTag:'SBB1',saveVersion:3,slots:3,
+  id:'sbb',name:'Seven-Branched Blade',version:'v0.29',gameFirst:true,saveTag:'SBB1',saveVersion:3,slots:3,
   get offlineCapSec(){return (8+(typeof S!=="undefined"&&S&&S.wn?4*(S.wn.dream||0)+(S.clan==="river"||S.clan2==="river"?6:0):0))*3600},
   prefs:{notation:'suf'},
   layout:{
@@ -286,6 +286,7 @@ const B={
   atkLv:1.15,hpLv:1.1,xpLv:1.08,fade:400,early:1.05, // one level of Blade Edge, Vitality and Soul Harvest: strong at first, then each a little less than the one before
   temper:[50,100,200,400],temperX:1.6,          // Blade Edge levels that give 60% more attack at once
   len:[150,260,350,430],lenMax:500,             // realm length in metres
+  xpFirst:1.2,                                // XP in realms 1 and 2 of the first life, since a dash cut no longer kills on the next path up
   hitGap:.6,                                    // a foe strikes back at most this often
   insight:.08,insightMax:3,
   flow:{base:.6,step:.45,max:4},                // flow: each step forward in the sequence strengthens all that follows
@@ -751,7 +752,7 @@ const UPGS=[
 ];
 const freshLv=()=>({atk:1,hp:1,arm:1,jmp:1,spd:1,xp:1}),freshSp=()=>({anc:0,echo:0,hand:0,auto:0,spr:0,gate:0,mem:0,shd:0,tmas:0,stnc:0});
 const freshState=()=>({rlm:1,bosses:0,xp:45,ess:0,krm:0,reincs:0,runs:1,cuts:0,ins:0,auto:false,tab:"br",activeTrial:null,doneTrials:[],lv:freshLv(),sp:freshSp(),
-  seals:0,stance:"bal",grafts:[],etch:["none","none","none"],presets:[null,null,null,null],bossPre:-1,road:null,names:[],clan:null,roads:[],steps:[],hints:{},encR:0,rm:{},oaths:[],oathN:[],stars:[],souls:0,feats:[],prev:"road",relics:[],pacts:[],toll:null,refus:0,cords:Array(7).fill(null),plan:[],seen:[],doors:[],doorT:{},doorQ:null,doorS:[],gifts:[],cutR:0,open7:0,dep:0,deep:0,sap:0,dived:0,roots:Array(7).fill(null),eight:0,woven:0,turn:{},school:null,grove:[],riv:0,rivS:0,rivQ:0,kd:{},ends:[],fins:[],fin:"hammer",age:null,clan2:null,mem:{},trips:{},comp:null,laws:[],lawQ:0,lawW:[],tollW:[],teach:[],pv:1,bf:null,inh:"marks",heirs:0,banners:[],heirloom:[],legend:false,wonLife:0,playT:0,br:Array(7).fill("none"),ref:{},unl:["none","cinder","static"],
+  seals:0,stance:"bal",grafts:[],etch:["none","none","none"],presets:[null,null,null,null],bossPre:-1,road:null,names:[],clan:null,roads:[],steps:[],hints:{},encR:0,rm:{},oaths:[],oathN:[],stars:[],souls:0,feats:[],prev:"road",relics:[],pacts:[],toll:null,refus:0,cords:Array(7).fill(null),plan:[],seen:[],doors:[],doorT:{},doorL:{},doorQ:null,doorS:[],gifts:[],cutR:0,open7:0,dep:0,deep:0,sap:0,dived:0,roots:Array(7).fill(null),eight:0,woven:0,turn:{},school:null,grove:[],riv:0,rivS:0,rivQ:0,kd:{},ends:[],fins:[],fin:"hammer",age:null,clan2:null,mem:{},trips:{},comp:null,laws:[],lawQ:0,lawW:[],tollW:[],teach:[],pv:1,bf:null,inh:"marks",heirs:0,banners:[],heirloom:[],legend:false,wonLife:0,playT:0,br:Array(7).fill("none"),ref:{},unl:["none","cinder","static"],
   best:1,lifeT:0,realmT:0,life:"wander",lives:[],pick:null,marks:[],kills:0,soul:0,
   gate:"road",gates:[],gi:0,tal:{},rer:0,fam:"flame",arts:[],way:null,wn:{},form:"seven",nform:"seven",formsUsed:[],steel:[],reforges:0,
   totKarma:0,hold:[],autoRef:true,surge:B.surge.start,free:false,sound:true,vol:.6,mult:1,wheel:0,won:false,helped:{},rec:{},v6:0,began:0,cwait:true,gwait:true,gpick:0,skill:"dash",mb:null,rsort:1,brave:1,pmax:-1,last:{steel:[],way:null}});
@@ -926,7 +927,7 @@ function resetRun(adv,keep){if(!S.mb)S.mb=memNow();if(AR){AR=null;wipe=.35;inp.a
     S.activeTrial=null;
   }else if(adv){advance1()}
   else{S.runs++;if(!pact("past"))S.ins=Math.min(B.insightMax,S.ins+B.insight)}
-  tempered=temperN(S.lv.atk);stale=true;const s=stats();Object.assign(hero,{x:40,y:GY,vy:0,gnd:true,mhp:s.mhp,hp:s.mhp,shield:0,dead:0,clr:0,scd:0,sanim:0,goalY:null,saved:false,inv:0,hitT:0,dash:0,dir:1,vx:0,vs:[],flip:0,stomp:0,own:0});
+  tempered=temperN(S.lv.atk);stale=true;const s=stats();Object.assign(hero,{x:40,y:GY,vy:0,gnd:true,mhp:s.mhp,hp:s.mhp,shield:0,dead:0,clr:0,scd:0,sanim:0,goalY:null,saved:false,inv:0,hitT:0,dash:0,dir:1,vx:0,vs:[],flip:0,stomp:0,own:0,road:GY});
   if(has(S.marks,"duel")&&!adv)hero.foc=Math.max(hero.foc,50);
   if(law("old"))hero.hp=s.mhp*.4;
   if(wound)hero.hp=s.mhp*wound;hero.burn=0;
@@ -979,14 +980,14 @@ function bossStep(e,s,dt){
   if(e.meet===undefined)e.meet=!(young()&&S.rlm>=S.best&&!S.activeTrial)&&easyBoss(e,s)?1:0;if(!e.meet)return enterArena(e,s);e.tt+=dt;if(e.has===undefined){e.has=1;e.tac=e.tac.filter(k=>ORDT.includes(k)||k==="watch")}}
 const bossMul=(e,src)=>{let m=relic("eye")?1.25:1;for(const k of e.tac)m*=k==="contrary"?(src==="proc"&&slot>=0?(curBk?3:1.1/Math.max(.6,curFl*curFl)):1):k==="front"?(src==="proc"&&slot>=0?(slot<3?2:.2):1):k==="moss"?Math.pow(.7,stN(e))*(src==="proc"&&cat==="detonator"?.1:1):k==="watch"?(src==="proc"&&cat===e.wk?.35:1):!AR?1:
   k==="totem"?[1,.6,.45,.35][Math.min(3,alive("tt").length)]:k==="shell"?(e.sup&&(hero.x<e.x?-1:1)===e.sdir?.25:1):k==="dark"?(AR.dark>.5&&!stN(e)?.7:1):k==="rage"?(e.rg?1.2:1):1;return m};
-let cat="slash",slot=-1,wick=false;
+let cat="slash",slot=-1,wick=false,cutT=null;
 const rivalAt=r=>!S.activeTrial&&S.riv<4&&r===RIV[S.riv],fav=()=>KINDS.slice().sort((a,b)=>(S.kd[b]||0)-(S.kd[a]||0))[0];
 function tactNow(r){if(rivalAt(r))return["word","watch"];let t=tactOf(r);if(r===B.legendRealm)t=["totem","shots","swap","rage"];if(TEACHT[r])t=TEACHT[r].slice();if(road("ring")&&r!==B.legendRealm){const y=TORD.find((k,i)=>!has(t,TORD[(r*7+i)%8]));const q=TORD[(r*7+TORD.indexOf(y))%8];t=t.concat(q)}if(pact("peace"))t=t.concat(TORD.filter(k=>!has(t,k)).slice(r%4,r%4+2));if(oath("crowd"))for(const q of [r-1,r-2])if(q>0)for(const k of tactOf(q))if(!has(t,k))t=t.concat(k);if(road("still")&&!oath("crowd")&&!pact("peace"))t=t.slice(0,1);return t}
 function foeAt(x,y,t,rlm,kind){
   const b=kind==="boss",ti=b?{hp:1+.25*t,atk:1+.15*t,xp:1+.6*t}:TIERS[t],z=gateOf(),cor=activeCorrupts().map(q=>q.k),dm=x/PPM,tr=trial("swarms")?1.5:trial("ascendant")?2:1;
   const el=kind==="el",hp=B.hp0*Math.pow(B.hpG,Math.min(B.legendRealm,rlm)-1)*Math.pow(B.hpFar[0],Math.max(0,Math.min(39,rlm)-B.legendRealm))*Math.pow(B.hpFar[1],Math.max(0,rlm-39))*Math.pow(B.hpLate,Math.max(0,Math.min(B.endRealm,rlm)-B.hpLateAt))*Math.pow(1+dm/B.hpDist,B.hpPow)*ti.hp*tr*(b?B.boss.hp:1)*(z.hp||1)*(age("twoclans")?1.6:age("pair")?2:1)*(pact("long")&&!S.activeTrial?.67:1)*(el?2.6:1)*(has(cor,"glass")?.4:1);
   const atk=B.atk0*Math.pow(B.atkG,rlm-1)*Math.pow(1+dm/140,1.45)*ti.atk*(trial("ascendant")?2:1)*(b?B.boss.atk:1)*(z.atk||1)*(el?1.4:1)*(has(cor,"glass")?2.5:1);
-  const xp=B.xp0*Math.pow(B.xpG,rlm-1)*Math.pow(1+dm/180,1.25)*ti.xp*(b?B.boss.xp:1)*(el?5:1)*(has(cor,"canopy")&&t>1?2:1);
+  const xp=B.xp0*Math.pow(B.xpG,rlm-1)*Math.pow(1+dm/180,1.25)*ti.xp*(b?B.boss.xp:1)*(el?5:1)*(has(cor,"canopy")&&t>1?2:1)*(rlm<3&&young()?B.xpFirst:1);
   const sz=KS[kind]||KS[""];return{x,y,w:sz[0]+t,h:sz[1]+t,t,hp,mhp:hp,atk,xp,k:kind||"",boss:false,st:z.stat?(z.hot?{static:9,scorched:9}:{static:9}):{},fl:0,rc:0,sh:0,guard:0,broke:0,ph:Math.random()*6}}
 /* ---- foes with a habit: each one asks something else of the blade, the path or the move ---- */
 const FOE={
@@ -1157,7 +1158,9 @@ const doorMet=()=>DOORS.filter(d=>S.best>=d.at&&has(S.doorS,d.k)&&!has(S.doors,d
 function openDoor(d){S.doors.push(d.k);sfx("reforge");FW.fx.shake(.2);burst(hero.x,hero.y-30,"#fde68a",26);FW.telemetry.log("door",{k:d.k,realm:S.rlm});
   if(d.a){S.doorQ=d.k;FW.toast(`${d.n} opens. On the inside is a sign: ${CATN[d.mark]}`,8000,{at:'rd'})}else{S.open7=1;FW.toast("The seventh door says the last word. Behind it, stairs lead down. See the new Under tab",9000,{at:'un'})}touch();save()}
 /* a door he has met stays with him: it can be tried from the Road tab at any time, so running past it at 4x costs nothing */
-function tryDoor(k){const d=DOORS.find(q=>q.k===k);if(!d||S.road||S.activeTrial||has(S.doors,k)||!has(S.doorS,k))return;const b=stats().blade;if(d.ok(b,b.length))return openDoor(d);S.doorT[k]=triesN(d)+1;doorSaid=k;sfx("hurt");dirty=true;save()}
+/* a door opens at most one new hint in each life. doorT: 3 or more is the second line, 6 or more the third (tries, before v0.29). doorL: the life in which it last said something new */
+const lifeNo=()=>[S.heirs||0,S.reforges||0,S.reincs||0].join(".");
+function tryDoor(k){const d=DOORS.find(q=>q.k===k);if(!d||S.road||S.activeTrial||has(S.doors,k)||!has(S.doorS,k))return;const b=stats().blade;if(d.ok(b,b.length))return openDoor(d);if(S.doorL[k]!==lifeNo()&&triesN(d)<6){S.doorT[k]=triesN(d)<3?3:6;S.doorL[k]=lifeNo()}doorSaid=k;sfx("hurt");dirty=true;save()}
 function doorStep(s){const d=doorHere();if(!d)return;const x=len()*PPM*.4;if(hero.x<x-260)return;
   if(!has(S.doorS,d.k)){S.doorS.push(d.k);FW.toast(`${d.n} stands by this road. It reads the order of your branches: "${d.h}" It will wait for you in the Road tab`,5000,{at:'rd'});sfx("art")}
   if(hero.x<x||S.road)return;
@@ -1278,7 +1281,7 @@ function walk(s,dt,maxX){
   let go=1,stop=false;const gap=Math.min(46,s.visLen*.65);hero.calm=(hero.calm||0)+dt;if(hero.hold>0)hero.hold-=dt;
   /* on the ground, with nobody hitting him, he catches his breath: that is what dropping is for */
   if(hero.y>=GY&&hero.calm>2&&hero.hp<s.mhp&&s.top>0&&!oath("thirst")&&!pact("breath")&&!trial("under"))hero.hp=Math.min(s.mhp,hero.hp+s.mhp*.03*dt);
-  if(hero.gnd){
+  if(hero.gnd){hero.road=hero.y;
     const here=under(hero.x,hero.y),t=pathOf(),boss=bossUp&&foes.find(e=>e.boss&&e.hp>0),fight=boss&&boss.x-hero.x<700;
     /* 1. somebody he wounded is behind him, on his own path: turn round and finish it */
     let back=null;if(hero.hp>s.mhp*.2)for(const e of foes){const d=hero.x-e.x;if(d>8&&d<240&&canHurt(e)&&(hurt(e)||e.g&&e.g.on&&d<120||e.k==="rl"&&e.daz>.3)&&!e.left&&!e.boss&&e.k!=="fx"&&e.k!=="ln"&&!(e.jt>0)&&Math.abs(e.y-hero.y)<16&&(!back||e.x>back.x))back=e}
@@ -1370,7 +1373,7 @@ function fire(id,sc,tgs,s){
   const a=s.atk*sc;cat=sk.cat;if(cat==="conductor"&&shots.length)shots=shots.filter(q=>Math.abs(q.x-hero.x)>150);if(cat==="detonator"&&isClan("ember"))heat=Math.min(100,heat+1.5);let p=tgs.find(e=>e.hp>0)||foes.find(e=>e.hp>0&&(AR||e.x>=hero.x-10&&e.x<hero.x+260&&Math.abs(e.y-hero.y)<150));if(!p)return;
   const keep=e=>wick||(wn("green")&&Math.random()<.15*wn("green"));
   switch(id){
-    case"none":dmg(p,s.slash*sc,"#94a3b8");break;
+    case"none":{/* an empty branch is plain steel: in a dash cut it stays on his path too */const q=cutT?cutT.find(e=>e.hp>0):p;if(q)dmg(q,s.slash*sc,"#94a3b8");break}
     case"cinder":status(p,"scorched");if(turned("cinder","a"))near(200,p.x,p.y).filter(e=>e!==p).slice(0,2).forEach(e=>status(e,"scorched"));dmg(p,a*.45,"#fb923c");burst(p.x,p.y-14,"#fb923c",4);break;
     case"static":status(p,"static");dmg(p,a*.35,"#38bdf8");if(turned("static","a"))near(220).filter(e=>e!==p).slice(0,2).forEach(e=>{status(e,"static");dmg(e,a*.35,"#38bdf8")});burst(p.x,p.y-14,"#38bdf8",4);break;
     case"serrated":status(p,"rupture");dmg(p,a*(p.boss&&turned("serrated","b")?2:.4),"#f43f5e");break;
@@ -1442,7 +1445,7 @@ const winW=()=>B.foc.win*(1+.25*wn("edge")),phase=()=>(hero.full%B.foc.cycle)/B.
 const inWindow=()=>hero.foc>=dashNeed()&&Math.abs(phase()-.8)<=winW();
 /* one move at a time. All three cost the same focus, keep the same rhythm and count as a dash cut for clans, trials and oaths */
 const SKILLS={
-  dash:{n:"Dash cut",at:0,d:"Cuts through everything ahead."},
+  dash:{n:"Dash cut",at:0,d:"Cuts through everything ahead on your path."},
   back:{n:"Leap back",at:3,d:"Flips over whoever is behind you and cuts them. With nobody behind, it flips you up a level."},
   stomp:{n:"Stomp",at:4,d:"Hits both sides and the level below, knocks leapers down, and nothing hurts you for a second."},
 };
@@ -1453,10 +1456,20 @@ const dashDir=()=>{const m=steer();return m&&m.x?m.x:AR.e.x<hero.x?-1:1};
 function skillHits(k,s){const w=Math.sqrt(s.a.reach);if(AR)return AR.in>0?[]:foes.filter(e=>{const d=(e.x-hero.x)*dashDir(),h=hwOf(e);return e.hp>0&&Math.abs(e.y-hero.y)<135&&(k==="dash"?d>=-h-10&&d<=(B.foc.range-20)*w+h:Math.abs(d)<=(k==="back"?210:180)*w+h)}).sort((a,b)=>(b.boss?1:0)-(a.boss?1:0));
   if(k==="back")return foes.filter(e=>{const d=hero.x-e.x;return e.hp>0&&d>=-70&&d<=200*w&&Math.abs(e.y-hero.y)<110}).sort((a,b)=>Math.abs(a.x-hero.x)-Math.abs(b.x-hero.x));
   if(k==="stomp")return foes.filter(e=>{const dy=e.y-hero.y;return e.hp>0&&Math.abs(e.x-hero.x)<=190*w&&dy>-110&&dy<150}).sort((a,b)=>Math.abs(a.x-hero.x)-Math.abs(b.x-hero.x));
-  return foes.filter(e=>e.hp>0&&e.x>=hero.x-20&&e.x<=hero.x+B.foc.range*w&&(Math.abs(e.y-hero.y)<110||e.y<hero.y&&hero.y-e.y<=PSTEP+20))}
+  const y=roadY();return foes.filter(e=>e.hp>0&&e.x>=hero.x-20&&e.x<=hero.x+B.foc.range*w&&onRoad(e,y))}
+/* the dash cut stays on one path: the one he stands on or, in the air, the nearer of the one he left and the one he comes down on */
+function roadY(){
+  if(hero.gnd)return hero.y;const to=hero.goalY??plats.reduce((m,p)=>p.y>=hero.y-1&&p.y<m&&hero.x+8>=p.x&&hero.x-8<=p.x+p.w?p.y:m,GY),from=hero.road??to;
+  return Math.abs(from-hero.y)<Math.abs(to-hero.y)?from:to}
+/* who belongs to a path: everybody on it, whoever floats down to it, and whoever is in the air above it from there or on the way there */
+function onRoad(e,y){
+  if(e.jt>0)return(Math.abs(e.jy0-y)<16||Math.abs(e.jy1-y)<16)&&Math.abs(e.y-y)<95;
+  if(e.fy>0)return Math.abs(e.y0-y)<16&&e.fy<95;return Math.abs(e.y-y)<16}
+/* its branches still find the foes one path up, after those on his own */
+const branchHits=(t,s)=>{const w=Math.sqrt(s.a.reach);return t.concat(foes.filter(e=>e.hp>0&&!t.includes(e)&&e.x>=hero.x-20&&e.x<=hero.x+B.foc.range*w&&(Math.abs(e.y-hero.y)<110||e.y<hero.y&&hero.y-e.y<=PSTEP+20)))};
 /* the move by itself. On the road it goes as soon as it hits something worth it. Near a boss it waits: for his guard, for the word it can break, for a heavy blow. It doesn't wait when focus would be back before the guard comes, or when it has been full for long */
 function autoCut(s,after){
-  if(hero.foc<dashNeed())return;const n=dashNeed(),k=S.skill,fill=n/(B.foc.sec*s.a.foc),spare=hero.foc>=2*n,b=foes.find(e=>e.boss&&e.hp>0),d=b?b.x-hero.x:1e9,same=foes.filter(e=>e.hp>0&&canHurt(e)&&Math.abs(e.y-hero.y)<100);
+  if(hero.foc<dashNeed())return;const n=dashNeed(),k=S.skill,fill=n/(B.foc.sec*s.a.foc),spare=hero.foc>=2*n,b=foes.find(e=>e.boss&&e.hp>0),d=b?b.x-hero.x:1e9,y=!AR&&k==="dash"?roadY():0,same=foes.filter(e=>e.hp>0&&canHurt(e)&&(y?onRoad(e,y):Math.abs(e.y-hero.y)<100));
   const worth=k==="back"?same.some(e=>e.x<hero.x-8&&e.x>hero.x-190)||hero.full>9&&same.some(e=>Math.abs(e.x-hero.x)<70):k==="stomp"?same.filter(e=>Math.abs(e.x-hero.x)<180).length>1||hero.full>6&&same.some(e=>Math.abs(e.x-hero.x)<150):same.some(e=>e.x>hero.x-10&&e.x<hero.x+B.foc.range);
   if(AR&&(AR.in>0||!skillHits(k,s).includes(b)))return;
   if(!AR&&d>250&&same.some(e=>e.k==="br"&&e.up>0&&e.up<.8&&Math.abs(e.x-hero.x)<120)&&skillHits(k,s).some(e=>e.up>0))return void dashCut(false);
@@ -1472,7 +1485,7 @@ function dashCut(manual){
   hero.foc-=dashNeed();hero.full=0;hero.inv=.5;hero.dash=.3;
   if(perf){hero.chain=Math.min(6,hero.chain+1);hero.foc+=B.foc.back+10*wn("edge");S.surge=Math.min(B.surge.cap,S.surge+B.surge.perfect)}else hero.chain=0;
   const kd=B.foc.base+B.foc.secs/s.cd,quick=isClan("storm")&&simT-lastDash<3;combo=quick?Math.min(4,combo+1):0;lastDash=simT;if(combo>=4)feat("s1");const pw=(1+.5*combo)*(perf?B.foc.perfect:manual?1:B.foc.auto)*(1+.2*wn("chain")*hero.chain)*s.a.dash*(trial("mute")?3:1)*(S.skill==="stomp"?.85:1);
-  const k=S.skill,wide=Math.sqrt(s.a.reach),x0=hero.x,y0=hero.y,t=skillHits(k,s);
+  const k=S.skill,wide=Math.sqrt(s.a.reach),x0=hero.x,y0=hero.y,t=skillHits(k,s),own=!AR&&k==="dash",bt=own?branchHits(t,s):t;
   if(AR){const q=dashDir();if(k!=="stomp")hero.x=inAR(hero.x+(k==="back"?-140:170)*q);hero.dir=q;if(k==="stomp"){hero.inv=1.2;hero.stomp=.3;hero.y=GY;hero.vy=0;hero.gnd=true;parts.push({tp:"ring",x1:hero.x,y1:GY-2,r:190*wide,l:.32,ml:.32,c:perf?"#fde047":"#38bdf8"});FW.fx.shake(.1)}else{if(k==="back")hero.flip=.3;parts.push(k==="back"?{tp:"flip",x1:x0,y1:y0-16,x2:hero.x,y2:y0-16,l:.3,ml:.3,c:perf?"#fde047":"#38bdf8"}:{tp:"dash",x1:x0,y1:y0-16,x2:hero.x,l:.25,ml:.25,c:perf?"#fde047":"#38bdf8"})}if(hero.inv<.6)hero.inv=.6}
   else if(k==="back"){
     /* over their heads: he lands behind the last one, on his own level. With nobody behind him he flips up to the next level */
@@ -1487,7 +1500,7 @@ function dashCut(manual){
   else{const boss=foes.find(e=>e.boss&&e.hp>0);const q=under(x0,y0);hero.x=Math.min(hero.x+120,len()*PPM,y0<GY-2&&q?Math.max(x0,q.x+q.w-8):1e9,boss?Math.max(hero.x,boss.x-50):1e9);
     parts.push({tp:"dash",x1:x0,y1:hero.y-16,x2:hero.x+120,l:.25,ml:.25,c:perf?"#fde047":"#38bdf8"})}
   dashing=true;shots=[];const f=flow(s);for(const e of t){dmg(e,s.slash*(s.stance==="flu"?5:1)*kd*1.3*pw*f,perf?"#fde047":"#e0f2fe","dash");if(perf&&e.boss&&wn("heart"))e.hp-=e.mhp*.03*wn("heart")}
-  if(s.br)runSeq(t.length?t:foes.slice(0,1),s,kd*pw*(s.stance==="iai"?.5:1));if(isClan("storm"))for(const e of near(560)){status(e,"static");dmg(e,s.atk*s.a.con*s.a.all*kd*pw*.7*f,"#60a5fa","dash");bolt(e,"#60a5fa")}if(isClan("ember")&&heat>10){if(heat>=95)feat("e1");const bb=foes.find(e=>e.boss&&e.hp>0);for(const e of near(420))dmg(e,s.atk*s.a.all*s.a.pri*kd*heat*.03*f,"#ff7849","dash");burst(hero.x+60,hero.y-20,"#ff7849",26);addTxt(hero.x+40,hero.y-76,"VENT "+Math.round(heat),"#ff7849",1);if(bb&&bb.hp<=0)feat("e3");heat=0}
+  cutT=own?t:null;if(s.br)runSeq(bt.length?bt:foes.slice(0,1),s,kd*pw*(s.stance==="iai"?.5:1));cutT=null;if(isClan("storm"))for(const e of near(560)){status(e,"static");dmg(e,s.atk*s.a.con*s.a.all*kd*pw*.7*f,"#60a5fa","dash");bolt(e,"#60a5fa")}if(isClan("ember")&&heat>10){if(heat>=95)feat("e1");const bb=foes.find(e=>e.boss&&e.hp>0);for(const e of near(420))dmg(e,s.atk*s.a.all*s.a.pri*kd*heat*.03*f,"#ff7849","dash");burst(hero.x+60,hero.y-20,"#ff7849",26);addTxt(hero.x+40,hero.y-76,"VENT "+Math.round(heat),"#ff7849",1);if(bb&&bb.hp<=0)feat("e3");heat=0}
   dashing=false;
   if(perf){addTxt(hero.x,hero.y-58,hero.chain>1?`PERFECT x${hero.chain}`:"PERFECT","#fde047",1);FW.fx.shake(.12)}sfx(perf?"perfect":"dash");
   if(sweep(s)>=10)feat("s2");if(S.auto&&canAuto())autoBuy();dirty=true;return perf?2:1}
@@ -1662,7 +1675,7 @@ function pickRoad(k){const r=ROADS.find(q=>q.a.k===k||q.b.k===k);if(!r||S.best<=
 function checkSteps(){if(S.steps.length>=STEPS.length)return;for(const t of STEPS)if(!has(S.steps,t.k)&&t.ok()){S.steps.push(t.k);if(S.heirs||S.reincs>2||S.seals)continue;if(t.ess)addEss(t.ess);S.surge=Math.min(B.surge.cap,S.surge+60);FW.toast(`${t.n}: done.${t.ess?` ${t.ess} essence and`:""} A minute of surge`);sfx("coin");dirty=true}}
 /* ---- after the Smith ---- */
 function setOath(k){if(!S.won||!OATHS[k])return;S.oathN=has(S.oathN,k)?S.oathN.filter(x=>x!==k):S.oathN.concat(k);dirty=true;save()}
-function passOn(){if(!S.won)return false;const inh=INHERIT[S.inh]?S.inh:"marks";const o=S,f=freshState();for(const k of ["arts","hints","feats","relics","stars","banners","names","cuts","kills","legend","sound","vol","free","autoRef","fam","helped","steps","playT","mult"])f[k]=o[k];for(const k of ["brave","mb","presets","bossPre","skill","rsort","last"])f[k]=o[k];if(o.road)f.mb.br=f.mb.br.map((x,i)=>o.road.br[i]||x);f.v6=1;f.began=1;f.cwait=o.cwait;f.gwait=o.gwait;f.won=false;const F=has(o.fins,o.fin)?o.fin:"hammer";f.ends=has(o.ends,F)?o.ends:o.ends.concat(F);f.age=f.ends.length>2&&AGES[o.agePick]?o.agePick:ENDINGS[F].age;f.doorS=o.doorS;f.mem=o.mem;f.grove=o.grove.concat(treeOf(stats())).slice(-24);f.seen=o.seen;if(f.age==="roots")f.open7=1;if(f.age==="twoclans")f.unl=[...new Set(f.unl.concat("lily","hook","phoenix","nail"))];f.heirs=o.heirs+1;f.heirloom=o.heirloom.concat(o.clan&&!has(o.heirloom,CLANS[o.clan].sock)?[CLANS[o.clan].sock]:[]);f.unl=f.unl.concat(f.heirloom);if(inh==="marks")f.marks=o.marks;else if(inh==="steel")f.seals=Math.floor(o.seals/3);else{f.unl=[...new Set(f.unl.concat(o.unl.filter(k=>!k.startsWith("graft_"))))];for(const k in o.ref)if(!k.startsWith("graft_"))f.ref[k]=Math.floor(o.ref[k]/2)}f.best=1;
+function passOn(){if(!S.won)return false;const inh=INHERIT[S.inh]?S.inh:"marks";const o=S,f=freshState();for(const k of ["arts","hints","feats","relics","stars","banners","names","cuts","kills","legend","sound","vol","free","autoRef","fam","helped","steps","playT","mult"])f[k]=o[k];for(const k of ["brave","mb","presets","bossPre","skill","rsort","last"])f[k]=o[k];if(o.road)f.mb.br=f.mb.br.map((x,i)=>o.road.br[i]||x);f.v6=1;f.began=1;f.cwait=o.cwait;f.gwait=o.gwait;f.won=false;const F=has(o.fins,o.fin)?o.fin:"hammer";f.ends=has(o.ends,F)?o.ends:o.ends.concat(F);f.age=f.ends.length>2&&AGES[o.agePick]?o.agePick:ENDINGS[F].age;f.doorS=o.doorS;f.doorT=o.doorT;f.doorL=o.doorL;f.mem=o.mem;f.grove=o.grove.concat(treeOf(stats())).slice(-24);f.seen=o.seen;if(f.age==="roots")f.open7=1;if(f.age==="twoclans")f.unl=[...new Set(f.unl.concat("lily","hook","phoenix","nail"))];f.heirs=o.heirs+1;f.heirloom=o.heirloom.concat(o.clan&&!has(o.heirloom,CLANS[o.clan].sock)?[CLANS[o.clan].sock]:[]);f.unl=f.unl.concat(f.heirloom);if(inh==="marks")f.marks=o.marks;else if(inh==="steel")f.seals=Math.floor(o.seals/3);else{f.unl=[...new Set(f.unl.concat(o.unl.filter(k=>!k.startsWith("graft_"))))];for(const k in o.ref)if(!k.startsWith("graft_"))f.ref[k]=Math.floor(o.ref[k]/2)}f.best=1;
   S=f;registerGrafts();freshLife();FW.toast(`${AGES[S.age].n}. Your heir takes up the blade. Attack and XP ${100*S.heirs}% higher, and ${f.heirloom.map(x=>SOCK[x].n).join(", ")} comes along`,9000);sfx("reforge");touch();save();return true}
 function turnIt(id,x){if(!TURN[id]||!has(["a","b"],x)||S.turn[id]===x)return;if(S.turn[id]){if(S.ess<40)return;S.ess-=40}else if((S.ref[id]||0)<TURNAT)return;S.turn[id]=x;touch();sfx("art");save()}
 function setStance(k){S.stance=k;touch();save()}
@@ -2208,7 +2221,7 @@ function tipIn(i){const s=stats(),k=SOCK[S.br[i]]||SOCK.none,pr=pairOf(s.blade,i
 /* what the next level is worth, in the player's numbers */
 const gainOf=k=>{const g={atk:B.atkLv,hp:B.hpLv,xp:B.xpLv}[k];if(!g)return"";const l=S.lv[k],q=Math.pow(g,fadeL(l+1)-fadeL(l))*(k==="hp"?(50+l*18)/(50+(l-1)*18):1);return ` The next level gives ${Math.round((q-1)*1000)/10}% more ${({atk:"attack",hp:"health",xp:"XP"})[k]}. Each one adds a little less than the last.`};
 /* a shut door: its riddle, how many branches it reads, and after a try how many of its locks have turned. Never which ones */
-const doorBox=d=>{const t=triesN(d),n=d.rules.length,o=turnedN(d);return `<div class="panel"><b>${d.n}${d.at===S.rlm?", on this road":""}</b><div><em>"${d.h}"</em></div>${t>2?`<div class="d"><em>"${d.h2}"</em></div>`:""}${t>5?`<div class="d"><em>"${d.h3}"</em></div>`:""}<div class="d">It reads ${d.need}. You have ${stats().br}.</div>${doorSaid===d.k?`<div><b>${"\u25C6".repeat(o)}${"\u25C7".repeat(n-o)}</b> ${o} of ${n} locks turn.${t<3?` It says more after ${3-t} more ${3-t>1?"tries":"try"}.`:t<6?` It says one more thing after ${6-t} more ${6-t>1?"tries":"try"}.`:""}</div>`:""}${btn("door|"+d.k,"Hold my blade up to the door",{off:!!S.road||!!S.activeTrial})}</div>`};
+const doorBox=d=>{const t=triesN(d),n=d.rules.length,o=turnedN(d);return `<div class="panel"><b>${d.n}${d.at===S.rlm?", on this road":""}</b><div><em>"${d.h}"</em></div>${t>2?`<div class="d"><em>"${d.h2}"</em></div>`:""}${t>5?`<div class="d"><em>"${d.h3}"</em></div>`:""}<div class="d">It reads ${d.need}. You have ${stats().br}.</div>${doorSaid===d.k?`<div><b>${"\u25C6".repeat(o)}${"\u25C7".repeat(n-o)}</b> ${o} of ${n} locks turn.${t<6&&S.doorL[d.k]===lifeNo()?" It will say more in your next life.":""}</div>`:""}${btn("door|"+d.k,"Hold my blade up to the door",{off:!!S.road||!!S.activeTrial})}</div>`};
 const UI={
   hud(){const s=stats(),p=(c,l,v,t)=>`<span class="pill ${c}" tabindex="0" data-k="${l}"${tt(t)}>${l} <b>${v}</b></span>`,early=young()&&S.best<2,slow=early&&S.lv.atk<3;
     return p("rlm",S.activeTrial?`${curT().n}${S.activeTrial==="under"?", depth":": Realm"}`:"Realm",S.activeTrial==="under"?S.dep:activeRealm(),S.activeTrial?`${curT().d} Your own road waits at Realm ${S.rlm}. Leave in the Trials tab.`:"Each realm is one stretch of road with a boss at its end. Beat the boss to reach the next. Your best is Realm "+S.best+".")+p("hp","HP",hero.hp>=s.mhp?fmt(s.mhp):`${fmt(Math.max(0,Math.ceil(hero.hp)))} / ${fmt(s.mhp)}`,"Your health. At zero you start this realm again and keep everything you own.")+p("xp","XP",fmt(S.xp),"Foes drop XP. It pays for upgrades.")+(S.ins?p("xp","Insight",`+${Math.round(S.ins*100)}%`,`Extra XP because you fell in this realm. Each fall adds ${B.insight*100}%, up to ${B.insightMax*100}%. It ends when you clear the realm.`):"")+(early&&!S.ess?"":p("ess","Essence",fmt(S.ess),"Essence refines sockets, so they hit harder. Bosses, foxes, trials and first steps give it."))+(S.reincs||S.seals||S.krm?p("krm","Karma",fmt(S.krm),"Karma buys ranks in the Spirit tab. You get it when you reincarnate."):"")+(S.seals?p("rfg","Seals",S.seals,`Each seal adds ${B.seal*100}% attack and XP for good. You get them when you reforge the blade.`):"")+
@@ -2350,9 +2363,9 @@ const UPT={atk:"More attack and a longer blade. Some levels bring something new 
 const TABT={rd:"What comes next, what waits for you and the boss ahead",br:"What your blade does beyond the slash",sp:"New lives, and what karma buys",tr:"Short tests with a special rule. Each gives a reward once",fg:"Reforging the blade, blade forms, steel and grafts",un:"The road below the road, and its roots",sc:"Riddles, what you have found so far, and options"};
 const AHEAD={Clan:"In Realm 3 you choose a clan for the whole playthrough",Cord:"You get a cord: it ties one branch to the next and changes what they do",Door:"A stone door reads the order of your branches. The right order opens it",Rebirth:"From here you can start a new life and get karma for it",Crossroads:"One of two choices for the whole playthrough",Toll:"A tollkeeper offers strong gifts for a real price. You can say no","The Other Bearer":"A rival who is ready for the kind of branch you use most",Keepsake:"Reach this realm and the keepsake of this life is yours for good",Reforge:"From here you can reforge the blade for seals",Law:"One of two rules about order, until this life ends","The Smith":"The one who made the blade","The Blade Itself":"The last test after the Smith","A teacher":"Beat one for three times the attack in this playthrough"};
 /* hints: one sentence each, once, about one a minute, and the road goes on */
-const inSight=()=>foes.some(e=>e.hp>0&&e.x>hero.x&&e.x<hero.x+220);
+const inSight=()=>{const y=roadY();return foes.some(e=>e.hp>0&&e.x>hero.x&&e.x<hero.x+220&&(AR||onRoad(e,y)))};
 const HINTS=[
-  {id:"dash",soon:1,when:()=>S.began&&young()&&S.best<3&&!S.helped.dash&&hero.foc>=dashNeed()&&inSight(),done:()=>S.helped.dash,t:TOUCH?"Tap the road now: a dash cut goes through everything ahead":"Press Space now: a dash cut goes through everything ahead"},
+  {id:"dash",soon:1,when:()=>S.began&&young()&&S.best<3&&!S.helped.dash&&hero.foc>=dashNeed()&&inSight(),done:()=>S.helped.dash,t:TOUCH?"Tap the road now: a dash cut goes through everything ahead on your path":"Press Space now: a dash cut goes through everything ahead on your path"},
   {id:"boss",soon:1,when:()=>TOUCH&&young()&&S.rlm===1&&S.best<2&&!!AR,t:"The boss. Stick and buttons run him, or let him fight"},
   {id:"marks",soon:1,when:()=>young()&&S.best<4&&AR&&AR.t>7,t:"Red marks show where a blow will land. Get out, or jump"},
   {id:"leave",soon:1,when:()=>young()&&AR&&AR.t>30&&!S.helped.leave,t:"Too tough for now? Back to the road, at the top right"},
