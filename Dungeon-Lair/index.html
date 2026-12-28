@@ -73,6 +73,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
 #splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwNewB{white-space:nowrap}.fwNewB b{margin-left:.35em;color:var(--accent)}.fwNewB.new{border-color:var(--accent);border-width:2px}.fwSetNew{float:right;margin:-4px 0 -24px 8px}.fwSetNew+h2{margin-bottom:14px}#splash~.modal{z-index:75}
+.fwNews button.h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;width:100%;margin-top:6px;padding:8px 10px;min-height:40px;text-align:left;white-space:normal}.fwNews button.h i{font-style:normal;width:1em}.fwNews button.h span{font-weight:400}.fwNews button.h em{margin-left:auto;font-style:normal;color:var(--accent)}.fwNews ul{margin:4px 0 10px;padding:0 6px 0 34px;line-height:1.45}.fwNews li{margin:4px 0}
 .fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
@@ -754,7 +756,13 @@ const HINTS=[
  {id:'seams',when:()=>S.won>0&&!S.seams&&S.time>900,t:'Imps can dig seams by themselves. The switch is behind the imp count on top.'}];
 function howto(){return [['Digging','Drag over rock to mark it. Imps dig it, pave the floor and carry what they find.'],['Goods','Gold, food and ore are things that lie about until someone carries them. Short ways and wide tunnels make everything faster.'],['Rooms','Drag to draw one, over floor or rock. Each square is paid in gold that an imp brings. Bigger rooms work better, and some help each other when they are close.'],...(S.cr.length?[['Creatures','They move in when a room has a free bed and there is food. They eat, and they want their pay. If they go without for long they leave.'],['In a raid','Each room sends out the ones who live there. Stand watch: they hold a spot you pick. Guard: they stay by their room. Hunt: they go after raiders. Whoever falls comes back from their room for one food, unless the room is wrecked.']]:[]),...(S.met.net?[['Traps','A net holds one raider. A drop gate splits a group. Spikes hurt. Each use wears them down, then an imp brings a new part.']]:[]),...(S.met.bell?[['The bell','Big raids wait until you ring. They get harder from one to the next, never because of the size of your dungeon.']]:[]),['Moving around',(TOUCH?'Two fingers move and zoom.':'WASD, a drag on open floor or the right button moves the map, the wheel zooms, Space pauses.')+' You can build while it is paused.']]}
 const WORDS=[['imp','Your small workers. They dig, carry, pave and repair.',()=>true,'imps'],['seam','Rock with gold or ore in it. It runs out.',()=>true,'seams'],['deep seam','A big one with a ring round it. It never runs out, but it is slow.',()=>S.seen.some((s,i)=>s&&(S.t[i]===VEIN||S.t[i]===OVEIN))],['Heart','The middle of your dungeon. Raiders want to put it out.',()=>true],['parts','What the workshop makes. Every trap uses them up.',()=>S.met.net]];
-return {id:'dungeonlair2',name:'Dungeon Lair',version:'v0.30',look:false,gameFirst:true,saveTag:'DLB1',saveVersion:1,slots:3,offlineCapSec:0,
+return {id:'dungeonlair2',name:'Dungeon Lair',version:'v0.31',
+ /* What's new, for players, newest first: one entry per version (framework/README.md, "What's new") */
+ changes:[
+  {v:'v0.31',d:'2026-12-27',t:["New: this page. It is on the title screen and in Settings, and a ◆ shows when there is something you haven't read."]},
+  {v:'v0.30',d:'2026-12-27',more:1,t:["A whole new Dungeon Lair. Imps dig and carry, rooms feed each other, creatures move in, eat and want their pay.","Big raids wait until you ring the bell.","The game of waves that was here before is gone, so everybody starts fresh."]},
+ ],
+  look:false,gameFirst:true,saveTag:'DLB1',saveVersion:1,slots:3,offlineCapSec:0,
  sound:{get:()=>S.sound,set:on=>{S.sound=!!on;wakeSound()}},howto,howtoFirst:['Mark rock and your imps dig it. What they find has to be carried home.','Draw rooms. Creatures move in, work, eat, want their pay, and fight for you.','Big raids wait until you ring the bell. Take your time and build.'],words:WORDS,
  recap:()=>[`${S.B.length-1} rooms, ${S.cr.length} creatures, ${S.imps.length} imps. ${S.won} of 3 big raids beaten.`,goal().t],
  pad:{acts:{2:'t_dig',3:'bell',4:'zout',5:'zin',6:'pause',7:'speed'},main:()=>btn.t_dig},
@@ -951,7 +959,8 @@ const dialog={
     const prev=document.activeElement,m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',title);
     const box=document.createElement('div');box.className='box';m.append(box);const h=document.createElement('h2');h.textContent=title;box.append(h);
     const close=v=>{m.remove();removeEventListener('keydown',key,true);prev&&prev.focus&&prev.focus();res(v)};
-    const key=e=>{if(e.key==='Escape'){e.stopPropagation();close(null)}
+    const key=e=>{if([...document.querySelectorAll('.modal')].pop()!==m)return; /* a window on top of this one has the keys */
+      if(e.key==='Escape'){e.stopPropagation();close(null)}
       if(e.key==='Tab'){const f=[...box.querySelectorAll('button,input,select,textarea,[tabindex]')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
         const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}};
     addEventListener('keydown',key,true);m.addEventListener('pointerdown',e=>{if(e.target===m)close(null)});
@@ -1324,12 +1333,27 @@ function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.cur
   try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
 function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
 
+/* ---------- what's new: GAME.changes=[{v:'v0.2',d:'2026-12-27',t:['line','line']},...], newest first; more:1 on the last one = "and before" ----------
+   A button on the title screen and in Settings, never a popup. ◆ stands on it while there is a version this player hasn't read about. What was read is kept beside the preferences (key whatsnew), not in a save. */
+const changes=()=>Array.isArray(GAME.changes)?GAME.changes:[],vNum=v=>(String(v).match(/\d+/g)||[]).map(Number),newer=(a,b)=>{a=vNum(a);b=vNum(b);for(let i=0;i<Math.max(a.length,b.length);i++)if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0);return false};
+const unreadChanges=()=>{const r=store.get('whatsnew');return r?changes().filter(c=>newer(c.v,r)):[]},_newB=[];
+/* before the save is touched: somebody new has nothing to catch up on, an old save says which version it was played on last */
+function changesFirst(){if(!changes().length||store.get('whatsnew'))return;const l=slotIds().map(readSlot).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));store.set('whatsnew',l.length?String(l[0].ver||'v0'):GAME.version)}
+function changesSync(){const n=unreadChanges().length;for(const b of _newB){b.classList.toggle('new',n>0);b.lastChild.hidden=!n;b.setAttribute('aria-label',n?"What's new, "+n+(n>1?' updates':' update')+' not read yet':"What's new")}}
+function changesBtn(host){if(!changes().length)return null;const b=ui.btn(host,"What's new",()=>openChanges());b.classList.add('fwNewB');b.title='What changed in each version';ui.el('b',b,'','◆').hidden=true;for(let i=_newB.length;i--;)if(!_newB[i].isConnected)_newB.splice(i,1);_newB.push(b);changesSync();return b}
+function openChanges(){const fresh=new Set(unreadChanges());store.set('whatsnew',GAME.version);changesSync();
+  const day=d=>{const [y,m,n]=String(d||'').split('-').map(Number);return n?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+n+', '+y:''};
+  return dialog.open("What's new",(b,close)=>{const d=ui.el('div',b,'fwNews');changes().forEach((c,i)=>{
+    const h=ui.btn(d,'',()=>{l.hidden=!l.hidden;sync()}),s=ui.el('i',h);h.className='h';ui.el('b',h,'',c.v+(c.more?' and before':''));ui.el('span',h,'',day(c.d));if(fresh.has(c))ui.el('em',h,'','◆ New');
+    const l=ui.el('ul',d);for(const x of c.t)ui.el('li',l,'',x);l.hidden=i>0;const sync=()=>{s.textContent=l.hidden?'▸':'▾';h.setAttribute('aria-expanded',!l.hidden)};sync()});
+    ui.btn(ui.row(b),'Close',()=>close(1)).setAttribute('autofocus','')})}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);const wn=changesBtn(b);if(wn){wn.classList.add('fwSetNew');b.prepend(wn)}
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
-  const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
+  const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});tb[0][1].setAttribute('autofocus','');
   const set=(k,v)=>{P[k]=v;savePrefs()};
   const build={
     display(h){
@@ -1402,13 +1426,13 @@ function boot(){
   document.body.classList.toggle('gameFirst',!!GAME.gameFirst);document.title=GAME.name;$('splashTitle').textContent=GAME.name;applyPrefs();splash(20,'Loading save…');
   const step=(f)=>new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>{f();r()},0)));
   rec.start();
-  step(()=>{loadActive();safe(()=>GAME.afterLoad&&GAME.afterLoad(S),0);splash(50,'Building layout…')})
+  step(()=>{changesFirst();loadActive();safe(()=>GAME.afterLoad&&GAME.afterLoad(S),0);splash(50,'Building layout…')})
   .then(()=>step(()=>{buildLayout();GAME.init(panes);splash(80,'Catching up…')}))
   .then(()=>step(()=>{catchUp();store.set(slotKey(slot)+':owner',TAB);saveNow();booted=true;splash(100,'Ready');
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
-    homeBtn($('splashMore'));
+    changesBtn($('splashMore'));homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -1424,7 +1448,7 @@ document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
 /* public API for the GAME block */
-return {get prefs(){return P},save,saveNow,toast,note,openNews,mark,markOn,looked,rich,aim,taps,drop,pad,padPlay:v=>{if(_pad)_pad.play=[...v]},ready,rec,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
+return {get prefs(){return P},save,saveNow,toast,note,openNews,mark,markOn,looked,rich,aim,taps,drop,pad,padPlay:v=>{if(_pad)_pad.play=[...v]},ready,rec,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,openChanges,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
 })();
 FW.boot();
 </script>

@@ -73,6 +73,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .fwLesson h3{margin:0 0 4px;font-size:1.05em}.fwLesson p{margin:0 0 8px;white-space:pre-line}
 .fwHow h3{margin:10px 0 2px;font-size:1em}.fwHow p{margin:0;white-space:pre-line}
 #splashMore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fwNewB{white-space:nowrap}.fwNewB b{margin-left:.35em;color:var(--accent)}.fwNewB.new{border-color:var(--accent);border-width:2px}.fwSetNew{float:right;margin:-4px 0 -24px 8px}.fwSetNew+h2{margin-bottom:14px}#splash~.modal{z-index:75}
+.fwNews button.h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;width:100%;margin-top:6px;padding:8px 10px;min-height:40px;text-align:left;white-space:normal}.fwNews button.h i{font-style:normal;width:1em}.fwNews button.h span{font-weight:400}.fwNews button.h em{margin-left:auto;font-style:normal;color:var(--accent)}.fwNews ul{margin:4px 0 10px;padding:0 6px 0 34px;line-height:1.45}.fwNews li{margin:4px 0}
 .fwSetTop{display:flex;gap:8px;align-items:flex-start}.fwSetTop .tabs{flex:1}.fwSetTop>button{white-space:nowrap}
 /* shared pieces (Dec 27): messages, marks, words, touch */
 #fwMsgB{position:relative;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}#fwMsgB svg{width:1.15em;height:.9em;display:block}#fwMsgB b{font-size:.9em}#fwMsgB.new{border-color:var(--accent);border-width:2px}
@@ -3405,7 +3407,18 @@ const ICON={jump:'<svg viewBox="0 0 24 24"><path d="M12 3 21 13H15V21H9V13H3Z"/>
 function opening(){S.still=false;S.time=TABLE.clock.day-5;S.opened=0;goArea('town','fresh');G.h.asleep=true;G.name=null;G.wipe=1}
 const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel's name
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.10 demo',saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
+  id:'stone-by-day',name:'Stone by Day',version:'v0.11 demo',
+ /* What's new, for players, newest first: one entry per version (framework/README.md, "What's new") */
+ changes:[
+  {v:'v0.11',d:'2026-12-27',t:["New: this page. It is on the title screen and in Settings, and a ◆ shows when there is something you haven't read."]},
+  {v:'v0.10',d:'2026-12-27',t:["Sunbeams turn him to stone. He grays first, so you can walk out.","Small pictures show how each move is done. They are in the pause menu too.","Press jump while you are stone in the air for a quick turn.","He holds on to a wall for about 3 seconds at first, and longer as he grows. Jumping and running get a little better with use.","Hiding as a statue no longer wins a guardian fight by itself.","Fixed: bumping his head threw him down, and some chests and ledges were out of reach."]},
+  {v:'v0.9',d:'2026-12-27',t:["The story can be played to its end."]},
+  {v:'v0.8',d:'2026-12-27',t:["The road goes on to another new town, with new moves."]},
+  {v:'v0.7',d:'2026-12-27',t:["The road goes on to a new town, with new moves."]},
+  {v:'v0.6.2',d:'2026-12-27',t:["You can leave a guardian fight and try again later.","The first guardians are fairer: their openings last longer and the ledges are in reach.","Settings, Controls sets how solid the on-screen controls look."]},
+  {v:'v0.6',d:'2026-12-27',more:1,t:["The road leads out of the desert to a second town.","The controller no longer attacks when you jump."]},
+ ],
+  saveTag:'STONE1',saveVersion:1,slots:3,offlineCapSec:0,gameFirst:true,
   layout:{areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)',mobile:{maxWidth:500,areas:'"main"',cols:'1fr',rows:'minmax(0,1fr)'},panes:{main:{canvas:{w:800,h:450,fill:{minW:560,minH:430}},bare:true,label:'The game'},tune:{}}},
   defaults:()=>({area:'town',at:{area:'town',spot:'roost'},opened:0,hp:TABLE.body.pips,flasks:TABLE.body.flasks,chips:0,grow:{wing:0,stone:0,run:0,jump:0,hold:0,wind:0,earth:0,water:0,fire:0},dry:{},moves:{},sites:{},charms:[],worn:[],clear:{},gold:{},bells:{town:1},seen:{},eye:0,ended:0,caches:{},told:{},drop:null,deeds:{},falls:0,room:0,time:TABLE.clock.day-5,still:false,won:0,round:0,element:0,tune:{},best:{},bestFull:0,runs:[],sound:true,mouse:{l:'hit',r:'stone',m:''},learned:{}}),
   migrations:{},slotMeta:s=>`${s.won?'The sun has set · ':''}${Object.keys(s.clear).length?Object.keys(s.clear).length+' guardians quiet':'The desert town'} · ${s.chips} chips`,
@@ -3623,7 +3636,8 @@ const dialog={
     const prev=document.activeElement,m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',title);
     const box=document.createElement('div');box.className='box';m.append(box);const h=document.createElement('h2');h.textContent=title;box.append(h);
     const close=v=>{m.remove();removeEventListener('keydown',key,true);prev&&prev.focus&&prev.focus();res(v)};
-    const key=e=>{if(e.key==='Escape'){e.stopPropagation();close(null)}
+    const key=e=>{if([...document.querySelectorAll('.modal')].pop()!==m)return; /* a window on top of this one has the keys */
+      if(e.key==='Escape'){e.stopPropagation();close(null)}
       if(e.key==='Tab'){const f=[...box.querySelectorAll('button,input,select,textarea,[tabindex]')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
         const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}};
     addEventListener('keydown',key,true);m.addEventListener('pointerdown',e=>{if(e.target===m)close(null)});
@@ -3996,12 +4010,27 @@ function goHome(){if(!HOME)return;saveNow();const n=window.navigation,i=n&&n.cur
   try{if(at){const r=n.traverseTo(at.key);r.committed.catch(go);r.finished.catch(()=>{})}else history.back()}catch(e){go()}}
 function homeBtn(host){if(!HOME)return null;const b=ui.btn(host,'All games',goHome);b.title='Save and go back to the page with all games';return b}
 
+/* ---------- what's new: GAME.changes=[{v:'v0.2',d:'2026-12-27',t:['line','line']},...], newest first; more:1 on the last one = "and before" ----------
+   A button on the title screen and in Settings, never a popup. ◆ stands on it while there is a version this player hasn't read about. What was read is kept beside the preferences (key whatsnew), not in a save. */
+const changes=()=>Array.isArray(GAME.changes)?GAME.changes:[],vNum=v=>(String(v).match(/\d+/g)||[]).map(Number),newer=(a,b)=>{a=vNum(a);b=vNum(b);for(let i=0;i<Math.max(a.length,b.length);i++)if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0);return false};
+const unreadChanges=()=>{const r=store.get('whatsnew');return r?changes().filter(c=>newer(c.v,r)):[]},_newB=[];
+/* before the save is touched: somebody new has nothing to catch up on, an old save says which version it was played on last */
+function changesFirst(){if(!changes().length||store.get('whatsnew'))return;const l=slotIds().map(readSlot).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));store.set('whatsnew',l.length?String(l[0].ver||'v0'):GAME.version)}
+function changesSync(){const n=unreadChanges().length;for(const b of _newB){b.classList.toggle('new',n>0);b.lastChild.hidden=!n;b.setAttribute('aria-label',n?"What's new, "+n+(n>1?' updates':' update')+' not read yet':"What's new")}}
+function changesBtn(host){if(!changes().length)return null;const b=ui.btn(host,"What's new",()=>openChanges());b.classList.add('fwNewB');b.title='What changed in each version';ui.el('b',b,'','◆').hidden=true;for(let i=_newB.length;i--;)if(!_newB[i].isConnected)_newB.splice(i,1);_newB.push(b);changesSync();return b}
+function openChanges(){const fresh=new Set(unreadChanges());store.set('whatsnew',GAME.version);changesSync();
+  const day=d=>{const [y,m,n]=String(d||'').split('-').map(Number);return n?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+n+', '+y:''};
+  return dialog.open("What's new",(b,close)=>{const d=ui.el('div',b,'fwNews');changes().forEach((c,i)=>{
+    const h=ui.btn(d,'',()=>{l.hidden=!l.hidden;sync()}),s=ui.el('i',h);h.className='h';ui.el('b',h,'',c.v+(c.more?' and before':''));ui.el('span',h,'',day(c.d));if(fresh.has(c))ui.el('em',h,'','◆ New');
+    const l=ui.el('ul',d);for(const x of c.t)ui.el('li',l,'',x);l.hidden=i>0;const sync=()=>{s.textContent=l.hidden?'▸':'▾';h.setAttribute('aria-expanded',!l.hidden)};sync()});
+    ui.btn(ui.row(b),'Close',()=>close(1)).setAttribute('autofocus','')})}
+
 /* ---------- settings modal ---------- */
 function openSettings(tab='display'){dialog.open('Settings',(b,close)=>{
-  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);
+  const top=ui.el('div',b,'fwSetTop'),tabs=ui.el('div',top,'tabs'),body=ui.el('div',b);tabs.setAttribute('role','tablist');homeBtn(top);const wn=changesBtn(b);if(wn){wn.classList.add('fwSetNew');b.prepend(wn)}
   const T={display:'Display',access:'Accessibility',controls:'Controls',saves:'Saves',stats:'Stats'};
   const show=k=>{body.innerHTML='';for(const [x,bt] of tb)bt.classList.toggle('on',x===k),bt.setAttribute('aria-selected',x===k);build[k](body)};
-  const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});
+  const tb=Object.entries(T).map(([k,n])=>{const bt=ui.btn(tabs,n,()=>show(k));bt.setAttribute('role','tab');return [k,bt]});tb[0][1].setAttribute('autofocus','');
   const set=(k,v)=>{P[k]=v;savePrefs()};
   const build={
     display(h){
@@ -4074,13 +4103,13 @@ function boot(){
   document.body.classList.toggle('gameFirst',!!GAME.gameFirst);document.title=GAME.name;$('splashTitle').textContent=GAME.name;applyPrefs();splash(20,'Loading save…');
   const step=(f)=>new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>{f();r()},0)));
   rec.start();
-  step(()=>{loadActive();safe(()=>GAME.afterLoad&&GAME.afterLoad(S),0);splash(50,'Building layout…')})
+  step(()=>{changesFirst();loadActive();safe(()=>GAME.afterLoad&&GAME.afterLoad(S),0);splash(50,'Building layout…')})
   .then(()=>step(()=>{buildLayout();GAME.init(panes);splash(80,'Catching up…')}))
   .then(()=>step(()=>{catchUp();store.set(slotKey(slot)+':owner',TAB);saveNow();booted=true;splash(100,'Ready');
     const go=$('splashGo');go.disabled=false;go.focus();
     msgBtn($('fwBar'));if(GAME.sound){if(store.get('libmute')){store.del('libmute');GAME.sound.set(true)}soundBtn($('fwBar'));soundBtn($('splashMore'),1);soundSync()}
     if(GAME.howto){const q=document.createElement('button');q.type='button';q.textContent='?';q.title='How to play';q.setAttribute('aria-label','How to play');q.onclick=()=>howto();$('fwBar').prepend(q);const w=document.createElement('button');w.type='button';w.textContent='How to play';w.onclick=()=>{store.set('howto','1');go.click();howto()};$('splashMore').append(w)}
-    homeBtn($('splashMore'));
+    changesBtn($('splashMore'));homeBtn($('splashMore'));
     /* on phones where the whole page scrolls, the buttons scroll away with the top bar instead of covering text */
     $('app').addEventListener('scroll',()=>{$('fwBar').style.transform=`translateY(${-$('app').scrollTop}px)`},{passive:true});
     document.body.style.setProperty('--fw-bar',84+(GAME.sound?40:0)+(GAME.howto?36:0)+'px');
@@ -4096,7 +4125,7 @@ document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyPrefs);
 
 /* public API for the GAME block */
-return {get prefs(){return P},save,saveNow,toast,note,openNews,mark,markOn,looked,rich,aim,taps,drop,pad,padPlay:v=>{if(_pad)_pad.play=[...v]},ready,rec,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
+return {get prefs(){return P},save,saveNow,toast,note,openNews,mark,markOn,looked,rich,aim,taps,drop,pad,padPlay:v=>{if(_pad)_pad.play=[...v]},ready,rec,announce,dialog,ui,fx,fmt,hms,css,reducedMotion,telemetry:tele,panes,toLogical,openSettings,openChanges,howto,tip,tipArea,lessons,hints,stops,drawer,news,view:vis,reading,boot,get slot(){return slot}};
 })();
 FW.boot();
 </script>
