@@ -622,7 +622,7 @@ function foeArt(g,f,a){const x=lerp(f.px,f.x,a)+(f.shake>0?Math.sin(f.shake*90)*
   g.restore()}
 function shotArt(g,q){if(q.jet){const d=Math.sign(q.vx),t=G.now;for(let i=0;i<9;i++){const X=q.x-d*i*12,Y=q.y+Math.sin(t*30+i*1.1)*3;rect(g,INK,X-8,Y-7,16,14)}for(let i=0;i<9;i++){const X=q.x-d*i*12,Y=q.y+Math.sin(t*30+i*1.1)*3;rect(g,'#5fb4d6',X-7,Y-5,14,10);rect(g,'#e8fbff',X-7,Y-2,14,3)}return}if(q.wait>0){const y=W.top*T;g.save();g.globalAlpha=.9;rect(g,INK,q.x-13,y-5,26,6);rect(g,FW.css('--warn'),q.x-11,y-3,22,3);poly(g,[[q.x-8,y-26],[q.x+8,y-26],[q.x,y-12]],INK);poly(g,[[q.x-5,y-24],[q.x+5,y-24],[q.x,y-15]],FW.css('--warn'));g.restore();return}
   if(q.kind==='wave'){const w=Math.sin(q.t*30)*3;g.save();g.translate(q.x,q.y+12);g.scale(Math.sign(q.vx),1);sprite(g,[['#e6b86a',[-20,0],[-10,-14],[2,-26+w],[14,-28+w],[8,-16],[14,0]],['#f6dc9a',[-8,-2],[2,-16],[9,-22+w],[4,-10],[6,-2]]],3);g.restore();return}
-  if(SHOT[q.kind]){g.save();g.translate(q.x,q.y);g.rotate(q.kind==='boulder'?q.spin||0:q.kind==='rock'?q.t*7:Math.atan2(q.vy,q.vx));SHOT[q.kind](g);g.restore();if(q.thrown)rect(g,'#dffcf6',q.x-2,q.y-2,4,4);return}
+  if(SHOT[q.kind]){g.save();g.translate(q.x,q.y);g.rotate(q.kind==='boulder'?q.spin||0:q.kind==='rock'?q.t*7:Math.atan2(q.vy,q.vx));SHOT[q.kind](g,q);g.restore();if(q.thrown)rect(g,'#dffcf6',q.x-2,q.y-2,4,4);return}
   g.save();g.translate(q.x,q.y);g.rotate(Math.atan2(q.vy,q.vx));if(q.mine){g.globalAlpha=Math.min(1,q.t*5);poly(g,[[10,0],[-4,-20],[2,0],[-4,20]],INK);poly(g,[[7,0],[-3,-15],[3,0],[-3,15]],'#dffcf6')}else SHOT.shard(g);g.restore()}
 
 /* ---- light: one soft colour over everything, with lamps cut out of it ---- */
@@ -790,6 +790,7 @@ const kitTick=(dt,h)=>{const w=W;/* a fall can end in town halfway through */for
 
 /* ---- stone that moves. path: goes its way; a statue that knows how locks it, and it stays locked for a while after he leaves. weigh: with him it rises, with the statue it sinks. cart: runs once he stands on it ---- */
 function newMover([kind,w,...a],X,Y){const m={kind,w:w*T,h:18,t:0,lock:0,off:false};if(kind==='path'){const o=typeof a[a.length-1][0]==='undefined'?a.pop():{},[h,v,...p]=a;Object.assign(m,{h:h*T,v:v,loop:!!o.loop,ph:o.ph||0,pts:p.map(([x,y])=>[(X+x)*T,(Y+y)*T])});const q=m.loop?[...m.pts,m.pts[0]]:m.pts;m.seg=[];m.len=0;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);m.seg.push([q[i-1],q[i],l]);m.len+=l}m.t=m.ph*(m.loop?1:2)*m.len/m.v;[m.x,m.y]=pathAt(m,m.t)}
+  
   else if(kind==='weigh'){const [x,top,bot,rest,,call]=a;Object.assign(m,{call,x:(X+x)*T,top:(Y+top)*T,bot:(Y+bot)*T,rest:(Y+(rest??top))*T});m.y=m.rest}
   else{const [x0,x1,y]=a;Object.assign(m,{x0:(X+x0)*T,x1:(X+x1)*T,y:(Y+y)*T,x:(X+x0)*T,go:0,alone:0,h:20})}m.px=m.x;m.py=m.y;return m}
 function pathAt(m,t){let s;if(m.loop)s=(t*m.v)%m.len;else{const u=(t*m.v/m.len)%2,q=u>1?2-u:u;s=m.len*(m.seg.length>1?q:.5-.5*Math.cos(Math.PI*q))}for(const [a,b,l] of m.seg){if(s<=l)return [a[0]+(b[0]-a[0])*s/l,a[1]+(b[1]-a[1])*s/l];s-=l}return [...m.seg[m.seg.length-1][1]]}
@@ -798,6 +799,7 @@ const lockFor=()=>TABLE.anchor[0]+TABLE.anchor[1]*(lvl('stone')-1);
 function lockIt(m){did('anchor');if(!(m.lock>0)){sfx('stone');FW.fx.burst(m.x+m.w/2,m.y+6,10,'#e8b84a');const o=W.movers.filter(q=>q!==m&&q.lock>0).sort((a,b)=>a.lock-b.lock);if(o.length&&(o.length>1||lvl('stone')<TABLE.anchor[2]))o[0].lock=0}m.lock=m.full=lockFor()}
 function moverTick(dt,h){/* a guardian's arm is solid only while the guardian holds it down and it is drawn (v0.19) */if(!(G.boss&&G.boss.mode==='held'))for(const m of W.movers)if(m.kind==='arm'&&!m.off){m.off=true;if(h.on===m){h.on=null;h.ground=false}}for(const m of W.movers){const ox=m.x,oy=m.y;m.px=ox;m.py=oy;if(m.off||m.held)continue;const on=h.on===m,holds=on||(h.wall||h.grip)&&h.hold===m;let nt=m.t;
     if(m.kind==='path'){if(S.moves.anchor&&h.stone&&holds)lockIt(m);if(m.lock>0){m.lock-=dt;if(m.lock<=0)sfx('free');continue}nt=m.t+dt*(offHour()?TABLE.offHour.speed:1)*(W.rush||1);[m.x,m.y]=pathAt(m,nt)}
+    
     else if(m.kind==='weigh')m.y=toward(m.y,on?(h.stone?m.bot:m.top):m.call&&h.y>m.rest&&h.y<m.bot+60&&Math.abs(h.x-m.x-m.w/2)<14*T?m.bot:(G.boss||G.after)&&Math.abs(m.top-W.top*T)<40?m.top:m.rest,(on?TABLE.weigh[h.stone?1:0]:70)*dt);
     else{if(on&&!m.was&&!m.go)m.go=m.x>=(m.x0+m.x1)/2===m.x1>m.x0?-1:1;m.was=on;if(m.go){m.x=toward(m.x,m.go>0?m.x1:m.x0,TABLE.cartV*dt);if(m.x===(m.go>0?m.x1:m.x0)){m.go=0;sfx('thud')}m.alone=0}else if(!on&&Math.abs(h.x-m.x)>7*T&&Math.abs(h.x-(m.x===m.x0?m.x1:m.x0))<8*T&&(m.alone+=dt)>1){m.go=m.x===m.x0?1:-1}
       if(on&&h.stone&&m.go)breakWall(h.x+Math.sign(m.x-ox)*8,h.y)}
@@ -2686,10 +2688,10 @@ function riverArt(g){const y=42*T,y2=41*T,cam=G.cam.x/T,near=(a,b)=>cam>a-30&&ca
   if(near(112,156)){/* the cathedral, down to its windows in the river */const x=119*T,w=31*T,d=done?0:58;const Y=y+d;rect(g,'#4e4766',x+4,Y-4,w-8,48*T-Y);rect(g,INK,x-4,Y-460,w*.3+8,462);rect(g,'#7d7494',x,Y-456,w*.3,456);rect(g,INK,x+w*.3,Y-300,w*.7+4,300);rect(g,'#6c6484',x+w*.3,Y-296,w*.7,296);roof(x,w*.3,Y-458,150);poly(g,[[x+w*.3-6,Y-296],[x+w*.36,Y-372],[x+w*.96,Y-372],[x+w+10,Y-296]],INK);poly(g,[[x+w*.3+2,Y-299],[x+w*.37,Y-366],[x+w*.95,Y-366],[x+w,Y-299]],slate);
     {const X=x+w*.15,q=Y-300;g.fillStyle=INK;g.beginPath();g.arc(X,q,62,0,7);g.fill();for(let i=0;i<12;i++){g.fillStyle=['#c84a6a','#4aa0c8','#f0c04a','#8a6ac8'][i%4];g.globalAlpha=day?.7:1;g.beginPath();g.moveTo(X,q);g.arc(X,q,55,i*Math.PI/6+.04,(i+1)*Math.PI/6-.04);g.fill()}g.globalAlpha=1;g.fillStyle=INK;g.beginPath();g.arc(X,q,16,0,7);g.fill();if(!day)lampAt.push([X,q,190])}
     for(let i=0;i<6;i++){const X=x+w*.37+i*w*.103;rect(g,INK,X-4,Y-250,38,150);g.fillStyle=INK;g.beginPath();g.arc(X+15,Y-250,19,Math.PI,0);g.fill();for(let j=0;j<6;j++)rect(g,['#c84a6a','#4aa0c8','#f0c04a','#5fae7a','#8a6ac8'][(i+j*2)%5],X+(j&1?16:0),Y-248+j*22,14,19);if(i<5){rect(g,INK,X+48,Y-290,14,290);rect(g,'#8f87a8',X+51,Y-288,8,288)}}
-    doorArt(g,148*T,y);lampAt.push([148*T,y-50,160]);lamp(139*T,y);lamp(151.4*T,y)}
+    twoDoor(g,148*T,y,'nave');lampAt.push([148*T,y-50,160]);lamp(139*T,y);lamp(151.4*T,y)}
   if(near(150,216)){{/* the mill */const x=157*T;up.mill?house(154.2,5.6,4.4,y,'#8a6a3e'):ruin(154.4,5.2,y,5);if(up.mill)for(let k=0;k<up.mill;k++){g.save();g.translate(x+(k?-94:94),y-54);g.rotate(G.now*(k?-.7:.7));for(let i=0;i<8;i++){g.rotate(Math.PI/4);rect(g,INK,-5,-58,10,58);rect(g,'#a87a4c',-3,-56,6,54);rect(g,INK,-15,-62,30,11);rect(g,'#7a5638',-13,-60,26,7)}g.restore()}}
     {const x=163.2*T,w=3.6*T;for(const o of [0,w-16]){rect(g,INK,x+o-3,y-170,22,170);rect(g,'#8e8a9c',x+o,y-168,16,168)}roof(x-8,w+16,y-168,52,rose)}
-    {/* the weeping tower: water out of every mouth */const x=170*T,w=12*T;rect(g,INK,x-4,y-820,w+8,820);rect(g,'#566c8a',x,y-816,w,816);rect(g,'#3f5270',x+w-34,y-816,34,816);for(let i=0;i<13;i++)rect(g,'#3b4c69',x,y-780+i*62,w,5);for(let i=0;i<4;i++){const q=y-700+i*160;rect(g,INK,x+w/2-24,q-4,48,82);rect(g,day?'#33425c':'#ffcf70',x+w/2-19,q,38,74);rect(g,INK,x+w/2-2,q,4,74);if(!day)lampAt.push([x+w/2,q+40,120])}roof(x-14,w+28,y-816,190);for(const e of [0,1]){const X=x+(e?w+10:-26);for(const q of [y-610,y-380]){sprite(g,[['#8e8a9c',[x+(e?w:0),q-12],[X+(e?26:-10),q-6],[X+(e?26:-10),q+7],[x+(e?w:0),q+14]]],3)}const F=(q,l)=>{rect(g,'#3f8fc0',X+4,q,14,l);for(let i=0;i<l/46;i++)rect(g,'#c9f2ff',X+6+(i%2)*6,q+((i*71+G.now*420)%l),3,24)};if(!S.clear.belfry||!done)F(y-604,604)}doorArt(g,176*T,y);lampAt.push([176*T,y-50,160])}
+    {/* the weeping tower: water out of every mouth */const x=170*T,w=12*T;rect(g,INK,x-4,y-820,w+8,820);rect(g,'#566c8a',x,y-816,w,816);rect(g,'#3f5270',x+w-34,y-816,34,816);for(let i=0;i<13;i++)rect(g,'#3b4c69',x,y-780+i*62,w,5);for(let i=0;i<4;i++){const q=y-700+i*160;rect(g,INK,x+w/2-24,q-4,48,82);rect(g,day?'#33425c':'#ffcf70',x+w/2-19,q,38,74);rect(g,INK,x+w/2-2,q,4,74);if(!day)lampAt.push([x+w/2,q+40,120])}roof(x-14,w+28,y-816,190);for(const e of [0,1]){const X=x+(e?w+10:-26);for(const q of [y-610,y-380]){sprite(g,[['#8e8a9c',[x+(e?w:0),q-12],[X+(e?26:-10),q-6],[X+(e?26:-10),q+7],[x+(e?w:0),q+14]]],3)}const F=(q,l)=>{rect(g,'#3f8fc0',X+4,q,14,l);for(let i=0;i<l/46;i++)rect(g,'#c9f2ff',X+6+(i%2)*6,q+((i*71+G.now*420)%l),3,24)};if(!S.clear.belfry||!done)F(y-604,604)}twoDoor(g,176*T,y,'belfry');lampAt.push([176*T,y-50,160])}
     up.angler?house(185.6,5,3.6,y,slateL):ruin(185.8,4.6,y,6);if(up.angler){g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(191*T,y);g.lineTo(192.6*T,y-110);g.stroke()}
     {/* the lock: where the river comes in */const x=198*T;for(const e of [-1,1]){const X=x+e*92-26;rect(g,INK,X-4,y-250,60,250);rect(g,'#8e8a9c',X,y-246,52,246);for(let i=0;i<6;i++)rect(g,'#5b5870',X,y-220+i*40,52,5);rect(g,'#c8c5d2',X-6,y-252,64,12)}rect(g,INK,x-70,y-240,140,240);if(done){rect(g,'#24384a',x-66,y-236,132,236);niche2(g,x,y)}else{rect(g,'#3f8fc0',x-66,y-236,132,236);for(let i=0;i<16;i++)rect(g,i%3?'#c9f2ff':'#5fb4d6',x-62+i*8,y-236+((i*83+G.now*300)%200),4,36);if(!day&&Math.sin(G.now*.9)>.4){rect(g,FW.css('--warn'),x-26,y-150,14,5);rect(g,FW.css('--warn'),x+12,y-150,14,5);rect(g,'#e8425a',x-5,y-180,10,10)}}lampAt.push([x,y-90,200]);lamp(192.6*T,y);lamp(203.6*T,y);willow(211*T,y,170)}}
   /* what stands in the water, for the two canals; the water itself comes last, over him */}
@@ -3513,14 +3515,22 @@ function spotsTick(inp,dt){const h=G.h;G.near=null;for(const s of G.boss?[]/* no
   const p=G.was||{};if(S.bells&&W.hub&&!S.bells[W.id])S.bells[W.id]=1;if(inp.drink&&!p.drink&&W.id!=='test')drink();if(G.near&&(inp.use&&!p.use||inp.up&&!p.up)){useSpot(G.near);return true}return false}
 
 let botInput=null;
-function update(dt){G.nowP=G.now;for(const q of G.shots){q.px=q.x;q.py=q.y}if(turned)return;const inp=botInput?botInput(G.h):C.read(dt);if(!botInput)learn(inp,dt);
+/* the camera (v0.26.1). It is a spring that never swings over: its speed changes little by little, so stopping, turning, landing and falling no longer tug at the picture.
+   lead: how far it looks ahead. It turns over slowly, and it stays when he stands still, so the picture never slides back after a stop. The edges of a place stop it softly (G.lim, from the last picture) */
+function camStep(dt,h,ty){const c=G.cam,run=h.vx/F.run,want=Math.abs(run)>.35?Math.sign(run):0;if(c.lead===undefined)Object.assign(c,{lead:0,go:0,vx:0,vy:0,wy:12});if(want)c.go=want;c.lead+=(c.go-c.lead)*(1-Math.exp(-dt*3));
+  let tx=h.x+c.lead*F.lookAhead;/* a fall: a little ahead of him, so the picture never has to catch up with a jolt */c.dn=(c.dn||0)+((h.vy>150&&!h.ground&&!h.wet?Math.min(60,(h.vy-150)*.09):0)-(c.dn||0))*(1-Math.exp(-dt*9));ty+=c.dn;const l=G.lim;if(l&&l.w===W){tx=Math.max(l.x0,Math.min(l.x1,tx));ty=Math.min(ty,l.y1)}
+  c.wy+=((h.vy>250?24:12)-c.wy)*(1-Math.exp(-dt*(h.vy>250?10:4)));c.to=[tx,ty];spring(c,'x','vx',tx,10,dt);spring(c,'y','vy',ty,c.wy,dt)}
+/* where it was heading, once more */
+function camGlide(dt){const c=G.cam;if(c.to){spring(c,'x','vx',c.to[0],10,dt);spring(c,'y','vy',c.to[1],c.wy,dt)}}
+function spring(c,p,v,to,w,dt){const d=c[p]-to,q=(c[v]+w*d)*dt,e=Math.exp(-w*dt);c[p]=to+(d+q)*e;c[v]=(c[v]-w*q)*e}
+function update(dt){/* the camera holds still with him while the game holds its breath (a hit, a menu, the dark between two places) */G.cam.px=G.cam.x;G.cam.py=G.cam.y;G.nowP=G.now;for(const q of G.shots){q.px=q.x;q.py=q.y}if(turned)return;const inp=botInput?botInput(G.h):C.read(dt);if(!botInput)learn(inp,dt);
   for(const k of ['wipe','ring','dull'])G[k]=Math.max(0,(G[k]||0)-dt);G.t3=(G.t3||0)+dt;if(G.did&&(G.did.t-=dt)<=0)G.did=null;for(const k of ['up','got','say','name'])if(G[k]&&(G[k].t-=dt)<=0)G[k]=null;
   if(G.fin){LANDS.home.finTick(inp,dt);G.was=inp;return}
   if(G.menu||G.fade>0||G.stop>0||G.map)for(const m of W.movers||[]){m.px=m.x;m.py=m.y}
   if(G.menu){if(G.menu.hold>0){G.menu.hold-=dt;G.was=inp;return}menuTick(inp,dt);G.was=inp;return}
   if(G.prick&&G.fade<.62)G.prick=null;if(G.fade>0){G.fade-=dt;if(G.fade>.25){G.h.px=G.h.x;G.h.py=G.h.y;return}}
   if(inp.swap){if(lessonNow()==='elements'&&(G.tried=(G.tried||0)+1)>3)lesson('elements');S.element=(S.element+inp.swap+4)%4;G.pop=1.1;sfx('swap')}G.pop=Math.max(0,G.pop-dt);G.seen=Math.max(0,G.seen-dt);
-  if(G.stop>0){G.stop-=dt;G.h.px=G.h.x;G.h.py=G.h.y;for(const f of G.foes){f.px=f.x;f.py=f.y}if(inp.jump&&!G.h.pj)G.h.buf=F.buffer+.05;G.was=inp;return}
+  if(G.stop>0){G.stop-=dt;/* on a hit the picture glides on a little instead of stopping dead */camGlide(dt);G.h.px=G.h.x;G.h.py=G.h.y;for(const f of G.foes){f.px=f.x;f.py=f.y}if(inp.jump&&!G.h.pj)G.h.buf=F.buffer+.05;G.was=inp;return}
   G.t2=(G.t2||0)+dt;if(G.map){const p=G.was||{};if(['jump','stone','use','hit'].some(k=>inp[k]&&!p[k])){G.map=false;G.h.pj=true}G.was=inp;return}
   G.now+=dt;if(G.loss&&(G.loss.t-=dt)<=0)G.loss=null;if(G.blast&&(G.blast.t-=dt)<=0)G.blast=null;if(G.kick&&(G.kick.t-=dt)<=0)G.kick=null;if(G.pop2&&(G.pop2.t-=dt)<=0)G.pop2=null;if(!S.still&&(!heldHour()||W.id==='storm'))S.time+=dt*(W.id==='storm'&&G.boss?TABLE.stormClock[G.boss.hp<G.boss.k.hp*.3?1:0]:G.boss&&W.id===landOf().boss?3:1);const h=G.h;
   if(h.asleep){sleepTick(h,inp,dt)}
@@ -3529,7 +3539,7 @@ function update(dt){G.nowP=G.now;for(const q of G.shots){q.px=q.x;q.py=q.y}if(tu
     if(inp.up&&!G.near)inp.jump=true;const at=W,ox=h.x,oy=h.y;kitTick(dt,h);step(h,inp,dt);legsTick(G.h);prizeTick(G.h);if(Math.abs(h.x-ox)+Math.abs(h.y-oy)<60){h.px=ox;h.py=oy}if(W!==at||G.h!==h){G.was=inp;return}
     for(const f of G.foes){foeStep(f,dt);if(G.h!==h)return}for(const q of G.shots){shotStep(q,dt);if(G.h!==h)return}G.shots=G.shots.filter(q=>q.t>0);afterTick(dt)}
   G.was=inp;roomTick(dt,inp);G.mendT=(G.mendT||0)+dt;if(G.mendT>1){G.mendT=0;mend(false);seeTick();humTick();restTick()}
-  const c=G.cam;c.px=c.x;c.py=c.y;const lx=h.x+Math.max(-1,Math.min(1,h.vx/F.run))*F.lookAhead,k=1-Math.exp(-dt*5),ky=1-Math.exp(-dt*(h.vy>450?11:6));c.x+=(lx-c.x)*k;c.y+=(h.y-(W.id==='storm'?h.vy>60&&!h.ground?30:120:W.arena&&G.boss?64:36)+(W.arena&&G.boss&&W.pools&&W.pools.length?Math.max(0,Math.min(110,(W.top*T-h.y)*.5)):0)-c.y)*ky}
+  camStep(dt,h,h.y-(W.id==='storm'?h.vy>60&&!h.ground?30:120:W.arena&&G.boss?64:36)+(W.arena&&G.boss&&W.pools&&W.pools.length?Math.max(0,Math.min(110,(W.top*T-h.y)*.5)):0))}
 /* what is left of a guardian: stone, where it fell */
 function afterTick(dt){const a=G.after;if(!a)return;a.t+=dt;const g=groundAt(a.x,W.top*T-8)-TABLE.foes[a.kind].h/2;if(a.y<g){a.vy+=900*dt;a.y=Math.min(g,a.y+a.vy*dt);if(a.y>=g){FW.fx.shake(.4);sfx('thud');FW.fx.burst(a.x,g+20,30,'#cfc6cf')}}
 
@@ -3560,8 +3570,9 @@ const say=(g,t,x,y,size,col,align='center',w=700)=>{t=named(t);g.font=`${w} ${si
 function render(g,P){const now=G.now;G.now=lerp(G.nowP??now,now,between());const H=G.h,c=G.cam,q=G.prick;if(q){G.h={...H,...q,px:q.x,py:q.y,vx:0,vy:-60,ground:false};G.cam={x:q.cam[0],y:q.cam[1],px:q.cam[0],py:q.cam[1]};if(G.loss)Object.assign(G.loss,{x:q.x,y:q.y})}try{drawAll(g,P)}finally{G.now=now;if(q){G.h=H;G.cam=c;if(G.loss)Object.assign(G.loss,{x:H.x,y:H.y})}}}
 
 function drawAll(g,P){const v=FW.view(P.main.canvas),h=G.h,a=between(),m=middle(v),d=dayness(),px=1/v.s,test=W.id==='test',halfL=m.x-v.x0,halfT=m.y-v.y0;let cx=lerp(G.cam.px,G.cam.x,a),cy=Math.min(lerp(G.cam.py,G.cam.y,a),W.H*T-(v.h-halfT));
+  G.lim=!test&&W.W*T>v.w?{w:W,x0:halfL,x1:W.W*T-(v.w-halfL)+(thumbs()&&v.w>v.h?6*T:0),y1:(W.hub?Math.min(W.H,W.low+2.6):W.H)*T-(v.h-halfT)}:null;
   if(!test&&W.W*T>v.w){cx=Math.max(halfL,Math.min(W.W*T-(v.w-halfL)+(thumbs()&&v.w>v.h?6*T:0),cx));if(W.hub)cy=Math.min(cy,(W.low+2.6)*T-(v.h-halfT))}
-  /* whatever the edges of the place say: he himself is always well inside the picture (the pit of the gate city lies below its street) */{const X=lerp(h.px,h.x,a),Y=lerp(h.py,h.y,a),mx=Math.min(110,v.w*.2),my=Math.min(104,v.h*.24);cx=Math.max(X+mx-(v.w-halfL),Math.min(X-mx+halfL,cx));cy=Math.max(Y+my-(v.h-halfT),Math.min(Y-my+halfT,cy))}G.a=a;G.pic=[v.w,v.h];G.view=[cx-halfL,cy-halfT,cx-halfL+v.w,cy-halfT+v.h,G.now];
+  /* whatever the edges of the place say: he himself is always well inside the picture (the pit of the gate city lies below its street) */{const X=lerp(h.px,h.x,a),Y=lerp(h.py,h.y,a),mx=Math.min(110,v.w*.2),my=Math.min(84,v.h*.195);cx=Math.max(X+mx-(v.w-halfL),Math.min(X-mx+halfL,cx));cy=Math.max(Y+my-(v.h-halfT),Math.min(Y-my+halfT,cy))}G.a=a;G.pic=[v.w,v.h];G.view=[cx-halfL,cy-halfT,cx-halfL+v.w,cy-halfT+v.h,G.now];
   const x0=cx-halfL,y0=cy-halfT,c0=Math.floor(x0/T),c1=Math.floor((x0+v.w)/T),r0=Math.floor(y0/T),r1=Math.floor((y0+v.h)/T),fs=Math.max(14,13*px),see=(x,y,q=80)=>x>x0-q&&x<x0+v.w+q&&y>y0-q&&y<y0+v.h+q;
   if(W.kit&&!W.kit.sky&&!W.courts.some(q=>c1>=q.x&&c0<q.x1&&r1>=q.y&&r0<q.y1)){sky.moon=null;g.fillStyle=mix(PAL[W.id].sky[1][0],PAL[W.id].sky[0][0],d);g.fillRect(v.x0,v.y0,v.w,v.h)}else if(test)grayRoom(g,v,m,cx,cy,x0,y0,c0,c1,r0,r1,d,fs);else skyArt(g,v,d,x0,y0);
   g.save();g.translate(m.x-cx,m.y-cy);
@@ -3666,9 +3677,11 @@ const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel
 /* v0.23: wins without a hit from before, whose statues stayed stone because only a second fight counted: gold, once, on loading */
 function goldOwed(q){if(!q||!q.deeds||q.goldPaid)return;q.goldPaid=1;q.gold=q.gold||{};for(const k of Object.values(TABLE.foes))if(k.boss&&q.deeds[k.boss==='spire'?'nohit':k.boss+'Nohit']&&(q.clear||{})[one(k.boss)])q.gold[k.boss]=1}
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.25.1 demo',
+  id:'stone-by-day',name:'Stone by Day',version:'v0.26.1 demo',
  /* What's new, for players, newest first: one entry per version (framework/README.md, "What's new") */
  changes:[
+  {v:'v0.26.1',d:'2026-12-28',t:["The camera follows more smoothly. Stopping, turning, landing and long falls no longer tug at the picture, and it no longer slides back after a stop.","On a hit the picture glides on a little instead of stopping dead."]},
+  
   {v:'v0.25.1',d:'2026-12-28',t:["The way into a guardian's room is shut while the fight lasts, so a step too far no longer starts it over. Leave the fight in the menu still takes you out.","Falling off the roof of the Wind Spire costs one health now, and its guardian keeps the damage it took."]},
   
   
