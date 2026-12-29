@@ -114,26 +114,26 @@ const ABOUT={
  'stone-by-day':'You are a gargoyle who wakes up in a desert town. You glide, hold on to walls, and turn to stone when something is about to hit you. Some ways are only open by day, others only at night. This is a free demo of a longer game. The first town is all there, with a different way and a different guardian by day and by night.',
 };
 const GAMES=[
- {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
- {dir:'Patch-the-Wall',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Patch the Wall',line:'Wall in your island and hold the Keep against the ships.'},
- {dir:'Dungeon-Lair',best:'any',tags:'Building,Some taps,Early look,Controller',id:'dungeonlair2',name:'Dungeon Lair',line:'Dig, haul and build. Ring the bell when you are ready.'},// id dungeonlair is the old wave game
- {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself,Controller',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
- {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
-  // it has no How to play, so it leaves no mark when Play is pressed
-  on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
- {dir:'Good-Monster',best:'any',tags:'Idle,Few taps,Auto later,Controller',id:'chimera-spire',name:'Good Monster',line:'Train monsters, climb the spire and fuse the best.'},
- {dir:'Dont-Let-It-Land',best:'all',tags:'Action,Many taps,Early look,Controller',id:'dont-let-it-land',name:"Don't Let It Land",line:'Four warriors who keep every foe in the air.'},// id einherjars-seal is the old wave game
- {dir:'Pray-for-Rain',best:'keys',rough:1,tags:'Action,Many taps,Controller',id:'aether-sovereign',name:'Pray for Rain',line:'Grow a town from the sky, then go down and fight.'},
- {dir:'Please-Come-In',best:'keys',tags:'Defense,Many taps,Controller',id:'deception-grid',name:'Please Come In',line:'Spring traps on the intruders before they reach the lord.'},
- {dir:'Fist-and-Fang',best:'keys',tags:'Action,Many taps,Auto later,Controller',id:'altered-spirit',name:'Fist and Fang',line:'Punch your way down the lane, then turn into a beast.'},
- {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
-  // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
-  on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
- {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'},// id sevenrunes is the old tower climb
- {dir:'Rebound-Menagerie',best:'all',tags:'RPG,Some taps,Early look,Controller',id:'reboundrpg',name:'Spare Parts and Borrowed Teeth',line:'Bounce off four walls. Wear what you beat.'},// id rebound-menagerie is the old arena game, never public
  {dir:'Stone-by-Day',best:'side',tags:'Action,Many taps,Early look: demo,Controller',id:'stone-by-day',name:'Stone by Day',line:'Statue by day, gargoyle by night.',
   // it leaves the mark as soon as its page opens, so "started" asks that the statue has woken once
   on:()=>slots(GAMES.find(g=>g.id==='stone-by-day')).some(s=>JSON.parse(s.raw).state.opened>0)},
+ {dir:'Apex-Evo',best:'all',tags:'Action,Many taps,Auto later,Controller',id:'apex-evo',name:'Apex Evo',line:'Eat, grow new body parts and hunt every apex.'},
+ {dir:'Seven-Branched-Blade',best:'any',tags:'Idle,Few taps,Plays itself,Controller',id:'sbb',name:'Seven-Branched Blade',line:'A ninja runs the road while you sharpen the blade.'},
+ {dir:'Cube-Rift',best:'mouse',tags:'Idle,Some taps,Auto later',id:'cubeRift',name:'Cube Rift',line:'Blast cubes wave after wave with seven weapons.',
+  // its own repo and its own kind of save. It saves and even climbs a few waves by itself on the start screen, so "started" asks for a shot fired, a weapon bought, or a wave it can't reach alone
+  on:()=>[1,2,3].some(n=>{try{const s=JSON.parse(get('cubeRiftSave'+n)||'0');return !!s&&(s.stats?.clicks>0||(s.lv||[]).some((v,i)=>v>(i?0:1))||s.maxWave>=100)}catch(e){return false}})},
+ {dir:'Good-Monster',best:'any',tags:'Idle,Few taps,Auto later,Controller',id:'chimera-spire',name:'Good Monster',line:'Train monsters, climb the spire and fuse the best.'},
+ {dir:'Please-Come-In',best:'keys',tags:'Defense,Many taps,Controller',id:'deception-grid',name:'Please Come In',line:'Spring traps on the intruders before they reach the lord.'},
+ {dir:'Path-Carver',best:'any',tags:'Defense,Some taps,Auto later,Controller',id:'path-carver',name:'Path Carver',line:'Carve the road the enemy has to walk, then hold it.',
+  // it has no How to play, so it leaves no mark when Play is pressed
+  on:()=>slots(GAMES.find(g=>g.id==='path-carver')).some(s=>{const t=JSON.parse(s.raw).state;return t.runs>0||t.bestWave>0})},
+ {dir:'Patch-the-Wall',best:'mouse',rough:1,tags:'Defense,Some taps,Auto later,Controller',id:'bastion-breach',name:'Patch the Wall',line:'Wall in your island and hold the Keep against the ships.'},
+ {dir:'Fist-and-Fang',best:'keys',tags:'Action,Many taps,Auto later,Controller',id:'altered-spirit',name:'Fist and Fang',line:'Punch your way down the lane, then turn into a beast.'},
+ {dir:'Pray-for-Rain',best:'keys',rough:1,tags:'Action,Many taps,Controller',id:'aether-sovereign',name:'Pray for Rain',line:'Grow a town from the sky, then go down and fight.'},
+ {dir:'Dungeon-Lair',best:'any',tags:'Building,Some taps,Early look,Controller',id:'dungeonlair2',name:'Dungeon Lair',line:'Dig, haul and build. Ring the bell when you are ready.'},// id dungeonlair is the old wave game
+ {dir:'Rebound-Menagerie',best:'all',tags:'RPG,Some taps,Early look,Controller',id:'reboundrpg',name:'Spare Parts and Borrowed Teeth',line:'Bounce off four walls. Wear what you beat.'},// id rebound-menagerie is the old arena game, never public
+ {dir:'Seven-Runes',best:'all',tags:'RPG,Many taps,Early look,Controller',id:'sevenrunes2',name:'Seven Runes',line:'Seven apprentices race for seven runes.'},// id sevenrunes is the old tower climb
+ {dir:'Dont-Let-It-Land',best:'all',tags:'Action,Many taps,Early look,Controller',id:'dont-let-it-land',name:"Don't Let It Land",line:'Four warriors who keep every foe in the air.'},// id einherjars-seal is the old wave game
 ];
 /* best = what a game plays best on, shown on its picture: any (phone or computer), keys, mouse, pad (only for a game that really reads a controller), all (any of them, a controller too), side (keys or a controller, and a phone held sideways).
    rough:1 = hard to play on a phone; on a touch screen the badge then says so. Check both again whenever a game's controls or phone layout change. */

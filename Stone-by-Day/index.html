@@ -239,8 +239,8 @@ const TABLE={
   money:{keep:.7,offHour:1.5,dry:60,least:.25},                       // a fall in battle leaves the rest where it happened; the wrong hour pays more
   sites:{healer:[30,90],charms:[40],yard:[60],map:[70],mason:[110]},
   charms:{feather:{price:40,glide:.12},beetle:{price:60,chips:.25},thorns:{price:50,hurt:1},wrap:{price:35,mercy:.6}},
-  /* sunlight (seconds): until it has turned him to stone, on the ground and in the air (v0.35.1; both were .26); how long it must hold him before a jump cracks him free; how long it leaves him alone after that; the shortest time he is stone; how long a sun brick stays once the light has left it. In a fight (Duel) he greys slower, time for one strike, and is free sooner */
-  sun:{gray:.4,grayAir:.8,grayDuel:.4,hold:.8,duel:.45,shade:.9,least:.3,stay:.45},
+  /* sunlight (seconds): until it has turned him to stone, on the ground and in the air (v0.35.1; both were .26), the same in a fight since v0.35.2; how long it must hold him before a jump cracks him free; how long it leaves him alone after that; the shortest time he is stone; how long a sun brick stays once the light has left it. In a fight (duel) he is free sooner */
+  sun:{gray:.4,grayAir:.8,hold:.8,duel:.45,shade:.9,least:.3,stay:.45},
   plateHold:5,                       // seconds a gate stays open after the statue leaves its plate
   hop:465, turn:[.32,.15,.15,.25,.16], hold:[3,6], parry:.24, pourPush:430,  // the shell's burst in the air; how long a fresh statue throws attacks back; how hard falling sand pushes down; turn, the quick turn's patience (seconds): he hangs in the air as he turns to stone, once until he lands; a jump pressed this long before the stone, this long after it has landed, or this long after letting go of it still counts; the last number is the hang in a fight with a guardian, where a longer one made falling on them too good
   stormClock:[4,7],                  // how much faster the hours run inside the storm, and when Imdug is nearly beaten
@@ -249,7 +249,7 @@ const TABLE={
   foes:{dummy:{hp:1e9,w:30,h:46},walker:{hp:3,w:32,h:28,speed:55,back:4},flyer:{hp:2,w:30,h:24,speed:40,back:4},
     scarab:{hp:3,w:34,h:26,speed:62,hurt:1,chips:3},kite:{hp:2,w:34,h:26,speed:70,hurt:1,chips:4},reed:{hp:3,w:28,h:42,hurt:1,chips:5,every:2.6,warn:.6,shot:255},
     hound:{hp:4,w:38,h:30,speed:70,run:250,hurt:1,chips:5},pot:{hp:3,w:30,h:34,hurt:1,chips:6,every:2.2,open:1.15},borer:{hp:3,w:34,h:26,speed:130,hurt:1,chips:6,warn:.5},sentry:{hp:5,w:32,h:44,speed:45,lunge:330,hurt:1,chips:8,warn:.5},
-    shade:{boss:'market',title:'Keeper of the Market, by day',hp:100,w:36,h:66,hurt:1,chips:90,rest:.9,warn:.62,speed:95,dash:720,stun:1.9,open:1.3,angry:.5},
+    shade:{boss:'market',title:'Keeper of the Market, by day',hp:85,w:36,h:66,hurt:1,chips:90,rest:1.1,warn:.75,speed:95,dash:640,stun:2.3,open:1.3,angry:.5,glow:2.6,last:1}/* eased in v0.35.2 (README). glow: seconds the light stays on it and it can be hurt; last: what a blow costs once it has shut the awnings */,
     viper:{boss:'gate',title:'Keeper of the Gate, by day',hp:105,w:46,h:40,hurt:1,chips:90,rest:.8,warn:.7,speed:190,tall:104,stand:2.7,sly:1.2,wait:6,rush:430,stun:2.1,open:1.3,angry:.5},
     imdug:{boss:'storm',title:'Imdug, the Storm',hp:230,w:84,h:80,hurt:1,chips:200,rest:1,warn:.72,sit:1.35,swoop:560,high:210,gale:2.4,perch:3.1,stun:1.5,open:1.2,crack:1.7,drop:7,angry:.6,perches:[[13,17],[35,15]]},
     keeper:{boss:'spire',title:'Keeper of the Spire, by night',hp:64,w:58,h:52,hurt:1,chips:80,rest:1.15,warn:.75,swoop:520,fan:3,fanFast:270,gale:2.1,stun:1.6,open:1.3,lock:.28,high:122,angry:.5}},
@@ -734,7 +734,7 @@ function sunOn(h){if(!W.kit||!isDay())return false;for(const b of W.beams||[])if
 const sunHold=()=>gifted('lamps')?.1:G.boss?TABLE.sun.duel:TABLE.sun.hold;
 /* takes the keys and gives back what is left of them */
 function sunStep(h,inp,dt){if(h.numb>0){/* his shell was broken: no stone for a moment */h.numb-=dt;if(inp.stone)inp={...inp,stone:false}}const s=TABLE.sun,b=!h.asleep&&!(h.shade>0)&&sunOn(h),press=(inp.jump&&!h.sj)||(inp.hit&&!h.sh);h.sj=inp.jump;h.sh=inp.hit;h.shade=Math.max(0,(h.shade||0)-dt);h.want=press?.3:Math.max(0,(h.want||0)-dt);
-  if(!h.sun){if(h.stone){if(!b)h.gray=Math.max(0,(h.gray||0)-dt*2.5);return inp}h.gray=Math.max(0,(h.gray||0)+(b&&!h.hurt?dt/(G.boss?s.grayDuel:h.ground?s.gray:s.grayAir):-dt*2.5));if(h.gray<1)return inp;h.sun=1;h.sunT=0;h.want=0;h.turn=9;h.dash=0;if(!botInput)S.learned.sun=1}
+  if(!h.sun){if(h.stone){if(!b)h.gray=Math.max(0,(h.gray||0)-dt*2.5);return inp}h.gray=Math.max(0,(h.gray||0)+(b&&!h.hurt?dt/(h.ground?s.gray:s.grayAir):-dt*2.5));if(h.gray<1)return inp;h.sun=1;h.sunT=0;h.want=0;h.turn=9;h.dash=0;if(!botInput)S.learned.sun=1}
   h.sunT+=dt;h.gray=1;if(b||h.sunT<(gifted('lamps')?.1:s.least)){if(!(b&&h.sunT>=sunHold()&&press))return {...inp,x:0,jump:false,hit:false,stone:true};h.shade=s.shade;h.want=.3}
   h.sun=0;h.gray=b?0:.5;h.since=9;if(h.want>0&&h.ground){h.buf=F.buffer;h.want=0}if(inp.stone){/* he chose to stay stone */return inp}FW.fx.burst(h.x,h.y,10,'#cfc6cf');return inp}
 
@@ -1518,13 +1518,12 @@ KINDS.sentry={guard(f,n,d,how){if(how!=='claw'||f.tired>0)return n;const front=(
 TABLE.gate.foes.g='sentry';TABLE.foes.imdug.z=.6;TABLE.foes.imdug.mark=92;
 
 /* ---- the guardian of the market: nothing in the shade can be hurt ---- */
-/* v0.21, his note (Dec 28): in the light he is stone himself, so a win without a hit was close to impossible. What the light has touched glows on for two seconds, and can be hurt that long, in the shade too. glowArt says how much is left: eight rays round a small sun over its head, that go out one after the other, and a bright edge round its body */
-const GLOW=2;
-function glowArt(g,f){if(!f.seen||f.up||f.mode==='stun'||f.mode==='rise')return;const n=Math.ceil(f.glow/GLOW*8),Y=0;g.save();g.translate(f.x,f.y-76);for(let i=0;i<8;i++){g.save();g.rotate(-Math.PI/2-i*Math.PI/4);if(i<n){poly(g,[[9,-6],[25,0],[9,6]],INK);poly(g,[[11,-3],[20,0],[11,3]],'#ffe9a0')}else rect(g,INK,11,-1.5,4,3);g.restore()}g.fillStyle=INK;g.beginPath();g.arc(0,Y,9.5,0,7);g.fill();g.fillStyle='#fff4c9';g.beginPath();g.arc(0,Y,6.5,0,7);g.fill();g.restore()}
+/* v0.21, his note (Dec 28): in the light he is stone himself, so a win without a hit was close to impossible. What the light has touched glows on for a while (glow in table.js), and can be hurt that long, in the shade too. glowArt says how much is left: eight rays round a small sun over its head, that go out one after the other, and a bright edge round its body */
+function glowArt(g,f){if(!f.seen||f.up||f.mode==='stun'||f.mode==='rise')return;const n=Math.ceil(f.glow/f.k.glow*8),Y=0;g.save();g.translate(f.x,f.y-76);for(let i=0;i<8;i++){g.save();g.rotate(-Math.PI/2-i*Math.PI/4);if(i<n){poly(g,[[9,-6],[25,0],[9,6]],INK);poly(g,[[11,-3],[20,0],[11,3]],'#ffe9a0')}else rect(g,INK,11,-1.5,4,3);g.restore()}g.fillStyle=INK;g.beginPath();g.arc(0,Y,9.5,0,7);g.fill();g.fillStyle='#fff4c9';g.beginPath();g.arc(0,Y,6.5,0,7);g.fill();g.restore()}
 /* v0.23, his note (Dec 28: "our first exploitable moment and honestly this is the hardest boss in the entire game ... it teleports down all over the place, dashes through the sun while your frozen, changes move patterns mid strike"):
    it ends the move it has shown and shows the next one in full; it locks the place it comes down on early, and comes down once; it waits while the sun holds him and for the moment after; and the low chamber behind its hall belongs to its room now: where there is no height to drop from it rises out of the shadow on the floor. Clawed twice while it stands in a beam it steps out of the light */
 const headroom=x=>{for(let i=1;i<9;i++)if(full(tile(Math.floor(x/T),W.top-i)))return false;return true};
-KINDS.shade={guard:(f,n,d,how)=>{if(f.mode==='stun')return n*f.k.open;if(!f.seen)return 0;if(how==='claw'&&lit(f.x,f.y))f.lh=(f.lh||0)+1;return f.glow<GLOW&&how!=='claw'?n*.6/* or only falling on it would win */:n},fight(f,dt,h,{g,L,R,k}){if(f.mode==='stun'||lit(f.x,f.y))f.glow=GLOW;else{f.lh=0;if(f.glow>0)f.glow=Math.max(0,f.glow-dt)}f.seen=f.glow>0;const pace=f.mad?1.15:1,held=h.sun||h.shade>TABLE.sun.shade-.6;f.bite=f.dark?2:1;
+KINDS.shade={guard:(f,n,d,how)=>{if(f.mode==='stun')return n*f.k.open;if(!f.seen)return 0;if(how==='claw'&&lit(f.x,f.y))f.lh=(f.lh||0)+1;return f.glow<f.k.glow&&how!=='claw'?n*.6/* or only falling on it would win */:n},fight(f,dt,h,{g,L,R,k}){if(f.mode==='stun'||lit(f.x,f.y))f.glow=f.k.glow;else{f.lh=0;if(f.glow>0)f.glow=Math.max(0,f.glow-dt)}f.seen=f.glow>0;const pace=f.mad?1.15:1,held=h.sun||h.shade>TABLE.sun.shade-.6;f.bite=f.dark?k.last:1;
     /* nearly beaten, it pulls the awnings shut: one light is left */
     if(f.hp<k.hp*.35&&!f.dark){f.dark=1;const own=W.beams.filter(b=>b.x>W.arena[0]&&b.x<W.arena[1]);own.forEach((b,i)=>b.shut=i!==own.length>>1);FW.fx.shake(.4);sfx('smash')}
     if(f.mode==='rise'){if(f.m<=0)calm(f);return}
@@ -4040,10 +4039,11 @@ const SIDE=BUILD.demo?'Mouse and controller':'Tuning sliders'; // the side panel
 /* v0.23: wins without a hit from before, whose statues stayed stone because only a second fight counted: gold, once, on loading */
 function goldOwed(q){if(!q||!q.deeds||q.goldPaid)return;q.goldPaid=1;q.gold=q.gold||{};for(const k of Object.values(TABLE.foes))if(k.boss&&q.deeds[k.boss==='spire'?'nohit':k.boss+'Nohit']&&(q.clear||{})[one(k.boss)])q.gold[k.boss]=1}
 const GAME={
-  id:'stone-by-day',name:'Stone by Day',version:'v0.35.1 demo',
+  id:'stone-by-day',name:'Stone by Day',version:'v0.35.2 demo',
  /* What's new, for players, newest first: one entry per version (framework/README.md, "What's new") */
  changes:[
-  {v:'v0.35.1',d:'2026-12-29',t:["Sunlight takes longer to turn a gargoyle to stone, and twice as long again in the air. In a fight with a guardian it stays as it was."]},
+  {v:'v0.35.2',d:'2026-12-29',t:["The longer wait before sunlight turns a gargoyle to stone now counts in every fight with a guardian too: twice as long in the air as on the ground, the same as everywhere else.","The Keeper of the Market, by day, is easier. It has less health, warns earlier, dashes slower, rests longer, stays dazed longer, and can be hurt for longer after the light has touched it. Its blows no longer cost double near the end."]},
+  {v:'v0.35.1',d:'2026-12-29',t:["Sunlight takes longer to turn a gargoyle to stone, and twice as long again in the air. In a fight with a guardian it stayed as it was until v0.35.2."]},
   
   {v:'v0.35',d:'2026-12-29',t:["The desert town is whole now, for free: the Wind Spire, the market and the gate are two places each, one by day and one by night, each with its own way through and its own guardian. The hour at the door decides.","The desert's training yard teaches two tricks, once the skill behind each is high enough. Wins you already have count.","When a skill grows, a sign says which one and what is better now. Skills, in the menu, lists them all. A place also tells you when it has little left to teach.","Look around in the desert town. There is more to see there than before.","The bottom of the Buried Gate has a way back up.","A lock marks what is only in the full game."]},
   
